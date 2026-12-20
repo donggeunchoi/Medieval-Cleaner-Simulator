@@ -73,6 +73,8 @@ Assets/
 
 ## C# 스타일
 - 클래스, 구조체, 메서드, 프로퍼티: PascalCase.
+- 기능의 공통 정보나 상태를 중앙에서 관리하는 클래스는 `<기능명>Manager`로 명명한다. `Assets/_Project/Core/Managers/`에 클래스명과 같은 이름의 `.cs` 파일을 둔다.
+- 예를 들어 사용자 정보는 `UserManager`(`UserManager.cs`)가, UI 상태는 `UIManager`(`UIManager.cs`)가 담당한다.
 - 필드 및 지역 변수: camelCase. 매개변수: _camelCase.
 - 인터페이스: I 접두사, Enum 타입: E 접두사. Enum 멤버: PascalCase.
 - 중괄호는 다음 줄에 작성하고 공백 4칸으로 들여쓴다.
