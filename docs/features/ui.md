@@ -29,3 +29,4 @@ Play 전에 Canvas 또는 UI 프리팹을 열어 패널·버튼의 위치와 앵
 - [게시판과 미션 HUD](ux-ui/Preview/Missions.png) · 양피지 원본 4열 2행, 조준·조건 확인·승인 이동, 좌측 미니맵·잔액·작업별 비율과 상단 필수 평균 게이지 적용. Chrome에서 5종 게시판 선택 및 수거 전후 표식, 마구간 0→50→100%, 평판 잠금과 이동 실패 재시도 확인.
 - [거점 게시판 시점](ux-ui/Preview/Noticeboard.jpg) · 웹 시안 전용 CSS 3D 연출. 다섯 시안에서 8장 각각의 마우스 조준, 키보드 선택과 승인 이동 확인.
 - [통합 상점](ux-ui/Preview/Shop.png) · [흐름도](ux-ui/Flow/Shop-01-Guild.svg) · 5종에서 상인과 진열대 접근, 60금화 구매·장착, 취소·잔액 부족·보유 차단 및 게시판 복귀 검증. 웹 시안 전용.
+- [Unity UI 에셋](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Features/UI/MedievalUI) · 화면과 부품 5종, 의뢰서 포함 SVG 852개, 글꼴 3개와 각 라이선스. 웹 시안용 원본과 파일 일치, SVG XML 및 신규 메타 879개의 GUID 중복 없음 확인. Unity 6000.4.0f1 미설치로 에디터 임포트 미검증. 씬과 프리팹 변경 없음.
