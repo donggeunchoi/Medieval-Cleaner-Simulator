@@ -1,0 +1,17 @@
+# 기능별 작업 문서
+
+[프로젝트 안내](../../README.md) · [게임 기획서](../../features/README.md)
+
+기능을 선택해 담당 범위와 검증 방법을 확인한다. 구현 중 정한 내용과 실제 검사 결과는 해당 기능 파일의 작업 기록에 남긴다.
+
+- 플레이어와 조작
+  - [플레이어](player.md)
+  - [상호작용](interaction.md)
+- 청소와 현장
+  - [청소](cleaning.md)
+  - [도구](tools.md)
+  - [오염](dirt.md)
+  - [환경](environment.md)
+- 사용자와 화면
+  - [사용자 정보 · UserManager](user.md)
+  - [UI · UIManager](ui.md)
