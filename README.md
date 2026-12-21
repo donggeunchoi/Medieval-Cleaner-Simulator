@@ -6,7 +6,9 @@
 
 ## 개발 문서
 
+- [개발자와 AI의 작업 원칙](docs/developer-workflow.md)
 - [기능별 작업 문서 트리](docs/features/README.md)
+- [오류 해결 기록 목차](docs/troubleshooting/README.md)
 - [게임 기획서](features/README.md)
 - [공통 개발규칙](AGENTS.md)
 
