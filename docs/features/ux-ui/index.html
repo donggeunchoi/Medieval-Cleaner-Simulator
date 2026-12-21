@@ -53,7 +53,7 @@ main .store-target:hover{outline:none;background:transparent}
 <script src="Preview/store-map.js"></script><script src="Preview/shop.js"></script><script src="Preview/missions.js"></script><script src="Preview/map.js"></script><script src="Preview/special.js"></script>
 <script>
 const $=s=>document.querySelector(s),main=$('main'),select=$('select')
-themes.forEach(([id,name],i)=>select.add(new Option('0'+(i+1)+'   '+name,id)))
+themes.forEach(([id,name],i)=>select.add(new Option('0'+(i+1)+'   '+name+(id==='05-Forge'?' · 확정':' · 비교'),id,id==='05-Forge',id==='05-Forge')))
 let screen,job,gold,rep,day,owned,modal,isFlow=false,bonus,base,paid,timer,beforeRep
 function reset(){shopStep=shopSide=0;clearTimeout(timer);lower=false;hoverIndex=1;screen='lobby';job=-1;drag=null;gold=rep=day=0;owned=bonus=false;modal='';$('#loadFail').checked=$('#saveFail').checked=false}
 function img(src){const a=new Image();a.src=src;a.alt='';main.append(a)}
