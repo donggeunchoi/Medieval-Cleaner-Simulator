@@ -13,6 +13,12 @@ UX-01에서 의뢰 수락부터 장비 구매까지의 화면 전환과 상태�
 - 잔액은 시안의 현재 장부를 따른다. 전체 게이지는 필수 항목별 달성률을 동일 비중으로 평균한다. 창틀·창문은 제외한다. 표시는 소수 첫째 자리까지 버리며 완료 판정은 원래 수량을 사용한다.
 - Preview/missions.js는 상호작용과 동적 HUD를 담당한다. Unity용 noticeBase·expertBase는 게시판 틀, board·special은 서류 배치 예시다. job·xDetail 왼쪽에는 해당 Letters SVG를 배치한다. Map, Pin, ProgressFill은 분리 리소스다. Unity 런타임 및 실제 시선 추적은 포함하지 않는다.
 
+## 확정 디자인 · 05 대장간의 불씨
+
+[확정 화면](Preview/Forge.jpg) · [기본 흐름](Flow/05-Forge.svg) · [전문 작업](Flow/Special-05-Forge.svg) · [상점](Flow/Shop-05-Forge.svg)
+
+웹 시안은 05-Forge로 시작한다. 01~04는 과거 비교용이다. Unity 프로젝트에는 05-Forge와 공용 Fonts, Letters만 포함한다. 플레이어의 도구 휠은 기존 게임 도구 순서에 맞춘 전용 PNG 5장을 사용한다.
+
 ## 시안 선택
 
 압축 해제 후 index.html을 브라우저에서 연다. 상단에서 시안을 전환한다. ‘장면 바로보기’로 개별 상태를 열면 시안 장부가 예시 값으로 초기화된다. ‘플레이 시안’으로 흐름도에서 복귀한다. 첫 의뢰는 직접 선택한다. ‘처음부터’는 시안 장부를 초기화한다.
@@ -27,7 +33,7 @@ UX-01에서 의뢰 수락부터 장비 구매까지의 화면 전환과 상태�
 
 ## Unity 6.4
 
-1. Unity/Assets/MedievalUI 아래 원하는 시안 폴더와 Fonts를 대상 프로젝트의 Assets/MedievalUI에 복사한다. 기존 동명 파일이 있으면 별도 폴더를 사용한다.
+1. 별도 프로젝트에서 사용할 때는 Unity/Assets/MedievalUI 아래 05-Forge, Fonts, Letters만 복사한다. 기존 동명 파일이 있으면 별도 폴더를 사용한다.
 2. UI Toolkit 배경용 SVG의 Inspector에서 Generated Asset Type을 UI Toolkit Vector Image로 설정한다. [Unity 6.4 이미지 임포트 설정](https://docs.unity3d.com/6000.4/Documentation/Manual/UIE-image-import-settings.html)
 3. Screens는 1920×1080 기준 완성 시안이다. field는 투명 HUD, optional·exit·loading·saving·loadError·saveError는 화면 위에 얹는 창이다. 1280×720에서는 균등 축소한다.
 4. 실제 버튼과 수치는 Parts의 무문자 부품에 별도 레이블로 연결한다. ButtonNormal·Selected·Disabled·Busy는 기본·선택·비활성·처리 중이다. 선택 테두리 4px, 잠금과 처리 중은 입력 차단을 전제로 한다. 화면 SVG 속 글자는 윤곽선이며 게임 로직이나 입력 기능을 포함하지 않는다.
@@ -37,7 +43,7 @@ UX-01에서 의뢰 수락부터 장비 구매까지의 화면 전환과 상태�
 - 시안별 Screens 109개, Parts 59개. job 번호 0·1·2는 가정집·마구간·목공방이다. 마지막 상태 번호 0·1·2는 시작·첫 정산 후·구매 후다. 현장과 결과는 대표 상태를 재사용하며 클릭 시안이 실제 시안 장부 수치를 덧씌운다.
 - Chrome 1280×720에서 다섯 시안의 목공방 잠금, 마구간 수레 밖 내려놓기와 안쪽 처리, 구매 또는 절약 후 목공방 정산을 확인했다. 구매 경로 190금화, 절약 경로 250금화, 평판 13이다.
 - 가정집 필수만 완료하면 100금화, 창틀까지 완료하면 110금화다. 하단 체크박스로 다음 이동 또는 정산을 한 번 실패시킨 뒤 재시도할 수 있다. 정산 재시도 후 중복 지급이 없음을 확인했다.
-- Unity용 SVG 852개 XML 파싱 확인. Unity 6000.4.0f1과 대상 Unity 프로젝트가 없어 에디터 임포트는 미검증이다. 배경은 Codex ImageGen으로 생성한 정지 참고 이미지다. 게임 저장, 실제 3D 조작, 장기 경제는 검증 범위 밖이다.
+- Unity용 SVG 852개 XML 파싱 확인. 지정 버전 6000.4.0f1의 Play 모드는 미검증이다. 배경은 Codex ImageGen으로 생성한 정지 참고 이미지다. 게임 저장, 실제 3D 조작, 장기 경제는 검증 범위 밖이다.
 
 ## 글꼴
 
