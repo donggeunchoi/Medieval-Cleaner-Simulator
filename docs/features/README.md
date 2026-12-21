@@ -12,6 +12,7 @@
   - [도구](tools.md)
   - [오염](dirt.md)
   - [환경](environment.md)
+    - [가시성·오브젝트 풀링 개발 기준](visual-effects.md)
 - 사용자와 화면
   - [사용자 정보 · UserManager](user.md)
   - [UI · UIManager](ui.md)
