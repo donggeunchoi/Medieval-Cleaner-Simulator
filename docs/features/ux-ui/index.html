@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>중세 청소부 · 화면 흐름도 5종</title>
+<style>
+@font-face{font-family:G;src:url(Unity/Assets/MedievalUI/Fonts/gowundodum/GowunDodum-Regular.ttf)}
+*{box-sizing:border-box}body{background:#100f0d;color:#fff3d4;margin:0;font:16px G,sans-serif}
+header,footer{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;padding:12px}
+button,select,a{font:inherit;color:inherit;background:#261d16;border:1px solid #775839;padding:7px 14px;border-radius:5px;text-decoration:none;cursor:pointer}
+button:hover,select:hover,a:hover,:focus-visible{outline:2px solid #f5c66d}strong,a{color:#f5c66d}
+main{touch-action:none;position:relative;margin:auto;width:min(100vw,calc((100vh - 144px)*16/9));min-width:min(100%,640px);aspect-ratio:16/9;container-type:inline-size}
+img,.shade{position:absolute;width:100%;height:100%;inset:0;pointer-events:none}.shade{background:#080604bb}
+main button{position:absolute;opacity:0;padding:0;background:#ffda6612;border:0}
+main button:hover,main button:focus-visible{opacity:1;outline:3px solid #f5c66d;outline-offset:-4px}
+span{position:absolute;display:flex;align-items:center;white-space:pre;background:#261d16;pointer-events:none}
+label{color:#dac9a9}footer{color:#dac9a9}input{accent-color:#f5c66d}
+#reader{border:0;padding:0;background:transparent;max-height:100dvh;max-width:100vw;overflow:auto;color:#fff3d4}
+#reader::backdrop{background:#0f0c09e8}
+#reader nav{display:flex;justify-content:center;gap:6px;flex-wrap:wrap;padding:6px}
+#reader nav>*{font-size:15px;padding:7px 11px}
+#paper{position:static;display:block;margin:auto;height:auto;width:min(98vw,calc((100dvh - 62px)*.83333));min-width:min(95vw,420px);filter:drop-shadow(0 6px 10px #0006)}
+main .letter-action{opacity:1;font-size:1.55cqw;color:#472515;background:#f3d59a;border:0.18cqw double #986639;box-shadow:inset 0 0 0 .16cqw #ffe6b6,inset 0 0 0 .26cqw #b27a3d;clip-path:polygon(5% 0,95% 0,100% 15%,100% 85%,95% 100%,5% 100%,0 85%,0 15%)}
+main .letter-action:hover,main .letter-action:focus-visible{background:#ffeac1}
+.board-room{position:absolute;inset:0;overflow:hidden;perspective:112cqw;perspective-origin:50% 45%;background:#352015}
+.board-room>img{width:194%;height:194%;left:-72%;top:-18%;filter:blur(.21cqw) brightness(.86)}
+.board-room::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 46% 43%,transparent 50%,#24100566 100%)}
+.board-slab{position:absolute;inset:0;transform-style:preserve-3d;transform:translate3d(-3%,0,-21cqw) rotateY(-24deg) rotateX(-2deg) rotateZ(.6deg)}
+.board-slab::before{content:"";position:absolute;inset:3% 5.5%;transform:translateZ(-4cqw);background:#31190d;box-shadow:1.4cqw 1.7cqw 2cqw #1c0b05de}
+.board-slab::after{content:"";position:absolute;inset:3.2% auto 3.2% 94.55%;width:4cqw;transform-origin:left;transform:rotateY(90deg);background:linear-gradient(#503829 14%,transparent 14% 86%,#443124 86%),repeating-linear-gradient(90deg,#4f270e,#66300e .18cqw,#4a1f09 .34cqw);box-shadow:inset .45cqw 0 .3cqw #291408,inset -.24cqw 0 .16cqw #140803}
+.board-slab>img{clip-path:polygon(5.3% 4%,6% 2.6%,14.8% 2.3%,15% 3%,49% 1.3%,51% 1.3%,85.6% 3%,86% 2.3%,94% 3%,94.7% 5%,94.7% 82%,95.3% 82%,95.3% 95%,94.6% 96%,86% 96%,85.6% 95%,51% 98%,49% 98%,15% 96%,6% 96%,5.1% 95%,5.1% 82%,5.6% 82%,5.6% 17%,5.3% 17%)}
+.board-post{position:absolute;top:88%;width:6%;height:40%;transform:translateZ(-3.8cqw);background:linear-gradient(#150704 15%,transparent 46%),linear-gradient(90deg,#140702 16%,#da8c42 18%,transparent 23%,#2d1109a1),url(Preview/References/noticeboard.png) 7% 50% / 1650% auto;box-shadow:inset -.3cqw 0 .3cqw #301306}
+.board-post::before{content:"";position:absolute;left:-3%;width:106%;top:31%;height:11%;background:radial-gradient(circle at 60% 50%,#c99151 3%,#27150d 12%,transparent 13%),linear-gradient(90deg,#160a05 16%,#885a32 18%,#4b3220 28%,#26170f);box-shadow:0 .28cqw .23cqw #130905bb,inset 0 .13cqw #b58250}
+.board-light{position:absolute;inset:3% 5.5%;pointer-events:none;transform:translateZ(2.5cqw);background:linear-gradient(115deg,#ffce743d,transparent 35%,#25130729 87%)}
+main .paper{position:absolute;opacity:1;background:transparent center/contain no-repeat;transform-origin:50% 4%;transform:translateZ(.26cqw) rotateZ(var(--tilt)) rotateX(3deg);filter:drop-shadow(.16cqw .18cqw .08cqw #301207bb) drop-shadow(.55cqw .67cqw .36cqw #160a04a8);border-radius:0}
+main .paper::before{content:"";position:absolute;top:0;left:46%;width:8%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 34% 24%,#fff6cb 5%,#e7ad50 24%,#965828 56%,#4b2911 75%);box-shadow:.07cqw .13cqw #492909,.28cqw .35cqw .18cqw #2f170fb9}
+main .paper:hover,main .paper:focus-visible{outline:none}
+main .paper.aimed{filter:brightness(1.1) drop-shadow(0 0 .21cqw #ffec99) drop-shadow(0 0 .68cqw #ffae3c)}
+.unroll,main button[data-action="letter"]{transform:rotate(-1.6deg)}
+.unroll{filter:drop-shadow(1cqw 1.4cqw 1cqw #120701a6)}
+.boardHint,.boardReticle{z-index:3}.tracked{filter:drop-shadow(0 0 4px #fffcba)}
+@keyframes unfurl{from{clip-path:inset(45% 0 52%);transform:scale(.82) rotate(-4deg)}to{clip-path:inset(0);transform:rotate(-1.6deg)}}
+@keyframes reveal{from{transform:translateX(4%);opacity:0}to{transform:none;opacity:1}}
+@media(prefers-reduced-motion:no-preference){.unroll{animation:unfurl .35s ease-out}.terms{animation:reveal .24s .12s both}}
+.store-scene{position:absolute;inset:0;overflow:hidden}
+.store-scene:after{content:"";position:absolute;inset:0;background:radial-gradient(ellipse,transparent 48%,#14080180)}
+main .store-target:hover{outline:none;background:transparent}
+.tool-shade{background:radial-gradient(ellipse,#0f0a0466,#100b0570)}
+.wheel-layer{filter:drop-shadow(0 .24cqw .28cqw #10050299)}
+</style>
+<header><strong>중세 청소부 · UI 시안</strong><select aria-label="시안"></select><select id="scene" aria-label="참고 장면"><option value="">장면 바로보기</option><option value="items">도구 휠 · 가정집</option><option value="tools">도구 휠 · 목공방</option><option value="special">게시판 · 다음 의뢰</option><option value="HR">말 빗질</option><option value="CART">마차 장비 교환</option><option value="HMglass">창문 닦기</option><option value="YD">마당 청소</option><option value="GD">화분 관리</option><option value="PB">광장 환경 미화</option><option value="LS">정형 정원</option><option value="prune">관목 전정</option><option value="plant">꽃 배치</option><option value="Free">자유 조경 · 수형 선택</option><option value="npc1">NPC · 마구간 주인</option><option value="npc0">NPC · 마을 주민</option><option value="npc2">NPC · 목공 장인</option><option value="lobby">로비</option><option value="hub">거점</option><option value="board">게시판</option><option value="st">마구간 · 쓸기</option><option value="straw">마구간 · 집기</option><option value="cart">마구간 · 운반</option><option value="hm">가정집 · 닦기</option><option value="ws">목공방 · 쓸기</option><option value="result">작업 전후</option><option value="shop">통합 상점</option></select><button id="letters">의뢰서</button><button id="flow">흐름도</button><button id="play">플레이 시안</button><button id="reset">처음부터</button><a href="Gallery.html" target="_blank">모아보기</a><a id="file" target="_blank">SVG 열기 ↗</a></header>
+<main></main>
+<dialog id="reader" aria-label="의뢰서 열람"><nav><button id="prev" aria-label="이전 의뢰서">‹</button><select aria-label="의뢰서 목록" id="catalog"></select><button id="next" aria-label="다음 의뢰서">›</button><a id="original" target="_blank">원본 SVG</a><button id="dismiss">닫기</button></nav><img id="paper" alt=""></dialog>
+<footer><label><input type="checkbox" id="loadFail">다음 이동 실패</label><label><input type="checkbox" id="saveFail">다음 정산 실패</label><div id="note" aria-live="polite"></div></footer>
+<script src="Preview/store-map.js"></script><script src="Preview/shop.js"></script><script src="Preview/missions.js"></script><script src="Preview/map.js"></script><script src="Preview/special.js"></script>
+<script>
+const $=s=>document.querySelector(s),main=$('main'),select=$('select')
+themes.forEach(([id,name],i)=>select.add(new Option('0'+(i+1)+'   '+name,id)))
+let screen,job,gold,rep,day,owned,modal,isFlow=false,bonus,base,paid,timer,beforeRep
+function reset(){shopStep=shopSide=0;clearTimeout(timer);lower=false;hoverIndex=1;screen='lobby';job=-1;drag=null;gold=rep=day=0;owned=bonus=false;modal='';$('#loadFail').checked=$('#saveFail').checked=false}
+function img(src){const a=new Image();a.src=src;a.alt='';main.append(a)}
+function pos(a,x,y,w,h){Object.assign(a.style,{left:x/19.2+'%',top:y/10.8+'%',width:w/19.2+'%',height:h/10.8+'%'})}
+function text(x,y,w,s,z=28,color='fff3d4'){
+ const a=document.createElement('span');pos(a,x,y-26,w,52);a.style.fontSize=z/19.2+'cqw';a.style.color='#'+color;a.textContent=s;main.append(a)
+}
+const ref=name=>'Preview/References/'+name+'.png',sites=['hm','st','ws']
+let values,holding,inside,tool,aim,drag
+function enterField(){
+ screen='field';bonus=false;values=[0,0,0,0,0];holding=inside=false;tool=job===0?2:1;aim=job===0?1:0
+}
+function goals(){return [[['흙',10],['가구',5],['쓰레기',2],['창틀 · 추가',2],['창문 · 선택',1]],[['흙',10],['짚',1]],[['톱밥',20],['목재 조각',2]]][job]}
+function left(){return goals().filter(([,max],i)=>i<3&&values[i]<max).length}
+function target(){return job===0?2:1}
+function remaining(i){return values[i]<goals()[i][1]}
+function layout(){return job===0?0:job===2&&owned?2:1}
+function slots(){return [['기본 빗자루','천'],['기본 빗자루'],['넓은 빗자루','기본 빗자루']][layout()]}
+function equip(slot){
+ if(!holding&&slots()[slot-1]){drag=null;tool=slot;modal='';draw()}
+}
+function promptText(){
+ if(holding)return inside?'E    '+goals()[target()][0]+' 처리하기':'E    수거 구역 밖 · 내려놓기'
+ if(!remaining(aim))return aim===target()?'수거 완료':'청소 완료'
+ if(aim===target())return 'E    '+goals()[aim][0]+' 집기'
+ if(!tool)return job===0&&aim!==0?'천 필요':'빗자루 필요'
+ if((job===0&&tool!==(aim===0?1:2)))return aim===0?'1    빗자루 필요':'2    천 필요'
+ return '좌클릭 유지    '+goals()[aim][0].split(' ·')[0]+(aim===0?' 쓸기':' 닦기')
+}
+function npc(){return screen==='field'&&aim===goals().length}
+function talking(){return modal.startsWith('npc')}
+function surface(){
+ if(npc())return 'npc'+job
+ if(job===0&&aim>=3)return 'HMglass'
+ if(job===1&&holding)return 'cart'
+ if(!left())return sites[job]+'After'
+ if(job===1&&aim===1&&remaining(1))return 'straw'
+ return sites[job]
+}
+function label(x,y,w,s,size=28,col='#fff3d4',align='start'){
+ const el=document.createElement('span');pos(el,x,y-26,w,52);el.style.cssText+=';background:none;font-size:'+size/19.2+'cqw;color:'+col+';justify-content:'+align+';text-shadow:0 1px 3px #100e09'
+ el.textContent=s;main.append(el);return el
+}
+function fieldUI(){
+ const gold='#f5c66d'
+ missionHUD(basicIds[job],goals(),values,aim,holding,inside)
+ label(84,986,260,holding?goals()[target()][0]+' 운반 중':tool?tool+'    '+slots()[tool-1]:'맨손',28)
+ if(!holding)label(300,986,96,'우클릭',24,gold,'end')
+ label(1460,986,412,left()?'필수 작업 '+left()+'건 남음':'Enter    정산하기',29,left()?'#fff3d4':gold,'center')
+ if(npc()){
+  img('Unity/Assets/MedievalUI/'+select.value+'/Screens/npcFocus'+job+'.svg')
+  $('#note').textContent='E 대화 · A / D 다른 대상 조준'
+  return
+ }
+ img('Unity/Assets/MedievalUI/'+select.value+'/Parts/ActionPrompt.svg');pos(main.lastChild,754,915,412,72)
+ const hint=label(754,951,412,promptText(),28,'#fff3d4','center')
+ pos(hint,754,915,412,72)
+ $('#note').textContent=holding?'W 수거 구역 안 · S 밖 · E 놓기':'우클릭 유지 도구 휠 · A / D 조준 · 드래그 청소 · E 집기 / 대화 · Enter 정산'
+}
+function active(){return !isFlow&&screen==='field'&&!modal}
+main.onpointerdown=e=>{
+ if(wheel||e.buttons===3)return
+ if(e.button===2)return openWheel(e)
+ if(screen==="extra"&&!isFlow)return xpointer(e,true)
+ if(e.target.closest('button')||!active()||npc()||e.button!==0||holding||!tool||aim===target()||(job===0&&tool!==(aim===0?1:2)))return
+ main.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]
+}
+main.onpointermove=e=>{
+ if(wheel)return e.pointerId===wheel.id&&pointWheel(e)
+ if(screen==="extra"&&!isFlow)return xpointer(e,false)
+ if(!active()||npc()||!drag||!(e.buttons&1)||!remaining(aim)||holding||!tool||aim===target()||(job===0&&tool!==(aim===0?1:2)))return
+ if(Math.hypot(e.clientX-drag[0],e.clientY-drag[1])<main.clientWidth*.021)return
+ drag=[e.clientX,e.clientY];values[aim]=Math.min(goals()[aim][1],values[aim]+(job===2&&owned&&tool===1?2:1));draw()
+}
+</script><script src="Preview/wheel.js"></script><script>
+function fieldKey(k){
+ drag=null
+ if(k==='enter'&&!left()&&!holding)return act('pay')
+ if(holding){
+  if(k==='w')inside=true
+  if(k==='s')inside=false
+  if(k==='e'){if(inside)values[target()]++;holding=inside=false}
+ }else{
+  if(/^[123]$/.test(k))return equip(Number(k))
+  if(k==='a'||k==='d'){
+   const count=goals().length+1
+   aim=(aim+(k==='a'?-1:1)+count)%count
+  }
+  if(k==='e'&&npc())modal='npc'+(left()?'Talk':job===0&&remaining(3)?'Optional':'Ready')+job
+  if(k==='e'&&aim===target()&&remaining(aim))holding=true
+ }
+ draw()
+}
+$('#scene').onchange=e=>{
+ const s=e.target.value
+ if(!s)return
+ isFlow=false;reset()
+ if(s==='special'){lower=true;openX('list','list')}
+ else if(s==='CART')openX(s,'wagon')
+ else if(s==='HMglass'){job=0;enterField();aim=4}
+ else if(s==='prune'||s==='plant'){openX('LS');x.focus=s==='prune'?3:5;x.selected=2}
+ else if(contracts[s])openX(s,s==='Free'?'detail':'play')
+ else if(s==='hub')screen='hub'
+ else if(s==='board')screen='board'
+ else if(s==='shop'){rep=5;gold=100;day=1;screen='shop'}
+ else if(s!=='lobby'){
+  job=s==='items'?0:s==='tools'?2:s.startsWith('npc')?Number(s[3]):s==='hm'?0:s==='ws'?2:1
+  if(job===2){owned=true;rep=5;gold=40;day=1}
+  enterField()
+  if(s.startsWith('npc'))aim=goals().length
+  if(['straw','cart','result'].includes(s)){aim=1;values[0]=10}
+  if(s==='cart')holding=inside=true
+  if(s==='result'){values[1]=1;base=paid=beforeRep=0;gold=100;rep=5;day=1;screen='result'}
+ }
+ e.target.value='';e.target.blur();draw()
+}
+
+const scrolls=[["HM-01","가정집 생활 청소"],["ST-01","마구간 통로 정리"],["WS-01","목공방 개점 준비"],["YD-01","마당 청소"],["HR-01","말 청결 관리"],["GD-01","화분 관리"],["PB-01","광장 환경 미화"],["LS-01","저택의 정형 정원"],["LS-02","안뜰의 자유 조경"],["BF-01","전쟁터 사후 수습"],["PL-01","왕궁 연회장 정비"]]
+const reader=$('#reader'),paper=$('#paper'),catalog=$('#catalog')
+const scrollPath='Unity/Assets/MedievalUI/Letters/'
+for(const [key,title] of scrolls)catalog.add(new Option(key+'   '+title,key))
+function openLetter(code){
+ const i=scrolls.findIndex(([key])=>key===code)
+ const [key,title]=scrolls[i<0?0:i]
+ catalog.value=key;paper.src=scrollPath+key+'.svg';paper.alt=title+' 의뢰서'
+ $('#original').href=paper.src
+ if(!reader.open)reader.showModal()
+}
+function turnLetter(delta){
+ openLetter(scrolls[(catalog.selectedIndex+delta+scrolls.length)%scrolls.length][0])
+}
+function currentLetter(){
+ if(isFlow)return null
+ if(screen==='board'&&job>=0&&!modal)return ['HM-01','ST-01','WS-01'][job]
+ if(screen==='extra'&&x.mode==='detail')return x.code==='Free'||x.code==='Square'?'LS-02':x.code+'-01'
+ return null
+}
+$('#letters').onclick=()=>{drag=null;openLetter(currentLetter()||'ST-01')}
+$('#prev').onclick=()=>turnLetter(-1)
+$('#next').onclick=()=>turnLetter(1)
+$('#dismiss').onclick=()=>reader.close()
+catalog.onchange=()=>openLetter(catalog.value)
+reader.onclick=e=>{if(e.target===reader)reader.close()}
+function draw(){
+ main.onwheel=null;main.onmousemove=null;main.replaceChildren();main.style.userSelect='none'
+ const id=select.value,path='Unity/Assets/MedievalUI/'+id+'/Screens/',level=owned?2:rep>=5?1:0,fieldLevel=job===2?level:0
+ if(!isFlow&&screen==='shop')return drawShop(path)
+ if(!isFlow&&onBoard())return drawBoard(path,level)
+ if(!isFlow&&screen==="extra")return drawX(path)
+ let key=screen==='lobby'?'lobby':screen==='field'?'hud'+job:screen==='result'?'result'+job+'-'+Number(bonus)+'-'+fieldLevel:screen==='board'&&job>=0?'job'+job+'-'+level:screen+level
+ const src=isFlow?'Flow/'+(screen==='shop'?'Shop-':screen==='extra'||(screen==='field'&&job===0&&aim===4)?'Special-':'')+id+'.svg':path+key+'.svg'
+ $('#file').href=!isFlow&&(modal||npc())?path+(modal||'npcFocus'+job)+'.svg':src
+ $('#note').textContent=isFlow?'플레이 시안에서 의뢰 수락부터 장비 구매까지 확인':'3D 참고 이미지 · 메뉴 클릭 · Esc 이전'
+ if(isFlow){img(src);return}
+ if(screen==='field'&&job===0&&aim===4&&!modal)$('#file').href=path+'glass.svg'
+ if(screen==='field')img(ref(surface()))
+ if(screen==='lobby'||screen==='hub')img(ref(screen))
+ if(screen==='result'){
+  img(path.replace('Screens/','Parts/Backdrop.svg'))
+  for(let i=0;i<2;i++){img(ref(sites[job]+(i?'After':'')));pos(main.lastChild,64+928*i,144,864,486)}
+ }
+ img(src)
+ if(screen==='field')fieldUI()
+ if(screen==='hub'){
+  text(1176,88,198,'금화  '+gold);text(1436,88,177,'평판  '+rep);text(1620,88,195,'작업일  '+day+'일',28,'f5c66d')
+  if(screen==='hub'&&day>1)text(108,810,390,' 다음 납부     '+(7-day%7)+'일 후',28)
+ }
+ if(screen==='result'){
+  text(1028,716,760,'시작   '+base+'     기본   +'+(job===2?150:100)+'     추가   +'+(bonus?10:0),30)
+  text(1028,780,760,'세금   '+paid+'       미납 상환   0       월세   0',26,'dac9a9')
+  text(1028,869,474,'최종   '+gold+' 금화',36,'f5c66d')
+  if(job===0&&values[4])text(648,862,230,'창문 닦기 완료',24,'9dd9b9')
+  if(beforeRep>=5)text(102,1002,715,'의뢰 완료',24,'9dd9b9')
+ }
+ if(talking()){
+  main.replaceChildren();img(ref('npc'+job));img(path+modal+'.svg');$('#note').textContent='대화 선택 · Esc 현장 복귀'
+ }else if(modal){let shade=document.createElement('div');shade.className='shade';main.append(shade);img(path+modal+'.svg')}
+
+ for(const [x,y,w,h,k,s] of pages[modal||key]){
+  const a=document.createElement('button');a.setAttribute('aria-label',s);a.dataset.action=k;pos(a,x,y,w,h);a.onclick=()=>act(k);main.append(a)
+ }
+
+}
+function wait(kind){
+ modal=kind;draw()
+ timer=setTimeout(()=>{
+  const flag=$(kind==='loading'?'#loadFail':'#saveFail')
+  if(flag.checked){flag.checked=false;modal=kind==='loading'?'loadError':'saveError'}
+  else{
+   modal=''
+   if(kind==='loading'){if(screen==='extra')openX(pendingSite);else enterField()}
+   else{base=gold;beforeRep=rep;day++;paid=day%7===0?20:0;gold+=(job===2?150:bonus?110:100)-paid;rep+=job===2?8:bonus?6:5;screen='result'}
+  }
+  draw()
+ },520)
+}
+function act(k){
+ if(isFlow||['saving','loading'].includes(modal))return
+ modal=''
+ if(k==='cancelTerms'){job=-1;draw();return}
+ if(k==='special'){openX('list','list');draw();return}
+ if(k==='ask')modal='npcHint'+job
+ else if(k==='repeat')modal='npcTalk'+job
+ else if(k.startsWith('job'))job=Number(k[3])
+ else if(k==='accept')return wait('loading')
+ else if(k==='pay'&&job===0&&remaining(3))modal='optional'
+ else if(['pay','skip','retry'].includes(k)){bonus=job===0&&!remaining(3);return wait('saving')}
+ else if(k==='buy'&&screen==='shop'&&shopStep===2&&!owned&&gold>=60){gold-=60;owned=true}
+ else if(k==='end'){isFlow=true}
+ else if(['lobby','hub','shop','board'].includes(k)){screen=k;job=-1;shopStep=shopSide=0}
+ draw()
+}
+select.onchange=()=>{select.blur();draw()}
+$('#flow').onclick=()=>{isFlow=true;draw()}
+$('#play').onclick=()=>{isFlow=false;draw()}
+$('#reset').onclick=()=>{isFlow=false;reset();draw()}
+document.onkeydown=e=>{
+ if(wheel){e.preventDefault();if(e.key==='Escape')closeWheel(false);return}
+ if(reader.open){
+  if(e.target!==catalog&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();turnLetter(e.key==='ArrowLeft'?-1:1)}
+  return
+ }
+ if(e.target===select||e.target===$('#scene')){if(e.key==='Enter'||e.key.startsWith('Arrow'))return}
+ if(isFlow||e.repeat||['loading','saving','saveError'].includes(modal))return
+ if(screen==='shop')return shopKey(e)
+ if(onBoard())return boardKey(e)
+ if(screen==='extra'){if(e.key==='Tab'||e.key==='Enter')e.preventDefault();return xkey(e.key.toLowerCase())}
+ if(e.key==='Escape'){
+  if(modal)modal=''
+  else if(screen==='field')modal='exit'
+  else if(screen==='board'&&job>=0)job=-1
+  else if(screen!=='lobby')return act(screen==='hub'?'lobby':'hub')
+  draw()
+ }else if(screen==='field'&&!modal){
+  e.preventDefault();fieldKey(e.key.toLowerCase())
+ }
+}
+reset();draw()
+</script></html>
