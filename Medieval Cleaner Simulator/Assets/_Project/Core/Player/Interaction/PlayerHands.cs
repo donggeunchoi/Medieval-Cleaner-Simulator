@@ -1,0 +1,416 @@
+using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+#if ENABLE_INPUT_SYSTEM
+using UnityEngine.InputSystem;
+#endif
+
+public sealed class PlayerHands : MonoBehaviour
+{
+    [SerializeField] private Transform handRoot;
+    [SerializeField] private Transform crateGrip;
+    [SerializeField] private Transform broomGrip;
+    [SerializeField, Min(0f)] private float reach = 2f;
+    [SerializeField, Min(0f)] private float placementReach = 4f;
+
+    [SerializeField, Min(0f)] private float pickupDelay = 0.35f;
+    [SerializeField] private Shader glowShader;
+
+    [SerializeField] private HandItem broomItem;
+    [SerializeField] private LitterBag bag = new LitterBag();
+    private ToolWheel wheelMenu;
+    internal WindowCleaning Window { get; private set; }
+    private HandItem target;
+    private float holdTime;
+    private bool valid;
+    private InteractionGlow glow;
+    private HandItem held;
+    private bool ready;
+    [SerializeField] private UniversalAdditionalCameraData cameraData;
+    [SerializeField] private Transform bareGrip;
+    [SerializeField] private Transform leftHand;
+    [SerializeField] private Transform rightHand;
+    internal BareArms Arms { get; private set; }
+    private Vector3 gripRest;
+    private bool CarryingBundle => held != null && held.Kind == HandItem.EKind.Bundle;
+    private bool CarryingBody => held != null && held.Kind == HandItem.EKind.Body;
+
+    private void Awake()
+    {
+        gripRest = crateGrip.localPosition;
+        Arms = new BareArms(leftHand, rightHand);
+        bareGrip.gameObject.SetActive(true);
+        wheelMenu = GetComponent<ToolWheel>();
+        Window = new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
+    }
+
+    private void OnEnable()
+    {
+        glow = new InteractionGlow(glowShader);
+        RenderPipelineManager.beginCameraRendering += DrawGlow;
+    }
+
+    private void OnDisable()
+    {
+        wheelMenu.Close();
+        Window.Restore();
+        bareGrip.gameObject.SetActive(false);
+        RenderPipelineManager.beginCameraRendering -= DrawGlow;
+        glow.Dispose();
+    }
+
+    private void DrawGlow(ScriptableRenderContext _context, Camera _camera)
+    {
+        if (_camera.gameObject != gameObject)
+        {
+            return;
+        }
+
+        bool placing = held != null && held.UsesPlacement;
+        glow.Draw(placing ? held : target, !placing || valid, cameraData);
+    }
+
+    internal bool HandleWheel(bool _pressed, bool _holding, Vector2 _delta, float _scroll)
+    {
+        // 운반 중 우클릭은 배치 취소에만 사용한다.
+        if (bag.Busy || (held != null && (held.IsCargo || held.UsesPlacement)))
+        {
+            return false;
+        }
+
+        if (_pressed)
+        {
+            wheelMenu.Open(held != null);
+            target = null;
+            holdTime = 0f;
+            ready = false;
+        }
+        if (!wheelMenu.IsOpen)
+        {
+            return false;
+        }
+
+        wheelMenu.Select(_delta, _scroll);
+        if (!_holding)
+        {
+            Equip(wheelMenu.Selection);
+            wheelMenu.Close();
+        }
+        return true;
+    }
+
+    private void Equip(ToolWheel.ETool _tool)
+    {
+        if (held != null)
+        {
+            if (_tool == ToolWheel.ETool.Broom)
+            {
+                return;
+            }
+            // 빗자루를 보관했다가 같은 인스턴스를 다시 꺼낸다.
+            held.gameObject.SetActive(false);
+            Release();
+        }
+
+        wheelMenu.Equip(_tool);
+        if (_tool == ToolWheel.ETool.Broom && broomItem != null)
+        {
+            broomItem.gameObject.SetActive(true);
+            PickUp(broomItem);
+            return;
+        }
+
+        crateGrip.gameObject.SetActive(false);
+        broomGrip.gameObject.SetActive(false);
+        handRoot.gameObject.SetActive(wheelMenu.HasWipingTool);
+    }
+
+    private void LateUpdate()
+    {
+        UpdateInteraction();
+        bool empty = (held == null || CarryingBundle) && !wheelMenu.HasWipingTool && !Window.Active;
+        bool open = empty && !CarryingBundle && (bag.Busy || bag.Count > 0);
+        bag.Show(open);
+        if (open || CarryingBundle)
+        {
+            Arms.HoldBag(CarryingBundle);
+            if (bag.Busy)
+            {
+                Arms.Deposit(bag.Progress);
+            }
+        }
+        if (bareGrip.gameObject.activeSelf != empty)
+        {
+            bareGrip.gameObject.SetActive(empty);
+        }
+    }
+
+    private void UpdateInteraction()
+    {
+        if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
+        {
+            wheelMenu.Close();
+            Window.Restore();
+            wheelMenu.EndStroke();
+            holdTime = 0f;
+            target = null;
+            ready = false;
+            return;
+        }
+
+        if (bag.Busy)
+        {
+            HandItem full = bag.Tick();
+            if (full != null)
+            {
+                PickUp(full);
+            }
+            return;
+        }
+
+        if (wheelMenu.IsOpen || Window.Active)
+        {
+            return;
+        }
+
+#if ENABLE_INPUT_SYSTEM
+        bool interact = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        bool click = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
+        bool cancel = Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+        float wheel = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y;
+        bool fine = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
+        bool use = Mouse.current != null && Mouse.current.leftButton.isPressed;
+#else
+        bool interact = Input.GetKeyDown(KeyCode.E);
+        bool click = Input.GetMouseButtonDown(0);
+        bool cancel = Input.GetMouseButtonDown(1);
+        float wheel = Input.mouseScrollDelta.y;
+        bool fine = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
+        bool use = Input.GetMouseButton(0);
+#endif
+        // 커서를 다시 잠그는 클릭으로 쓰레기를 치우지 않는다.
+        if (!ready)
+        {
+            ready = !use;
+            return;
+        }
+
+        if (click && held == null && wheelMenu.CanWashWindow && Window.TryBegin())
+        {
+            target = null;
+            holdTime = 0f;
+            ready = false;
+            return;
+        }
+
+        if (wheelMenu.HasWipingTool)
+        {
+            target = null;
+            wheelMenu.Wipe(use);
+            return;
+        }
+
+        float turn = wheel == 0f ? 0f : Mathf.Sign(wheel) * (fine ? 1f : 15f);
+        Interact(interact, click, use, cancel, turn);
+    }
+
+    private RaycastHit Aim()
+    {
+        // 바닥을 조준할 때는 눈높이까지 포함한 사선 거리가 필요하다.
+        float distance = held == null ? reach : placementReach;
+        if (!Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        {
+            hit.point = transform.position + transform.forward * distance;
+        }
+
+        return hit;
+    }
+
+    private void Interact(bool _interact, bool _click, bool _use, bool _cancel, float _turn)
+    {
+        RaycastHit hit = Aim();
+        if (held != null)
+        {
+            if (held.Kind == HandItem.EKind.Broom)
+            {
+                if (_interact && held.TryPlace(hit))
+                {
+                    Release();
+                    return;
+                }
+                wheelMenu.Sweep(broomGrip, _use);
+                return;
+            }
+
+            if (_cancel)
+            {
+                held.Restore();
+                Release();
+                return;
+            }
+
+            if (held.IsCargo)
+            {
+                target = null;
+                if (hit.collider != null && hit.collider.TryGetComponent(out HandItem cart) && cart.CanReceive(held))
+                {
+                    target = cart;
+                    if (_click && held.TryDeliverTo(cart))
+                    {
+                        Release();
+                    }
+                }
+                return;
+            }
+
+            valid = held.Preview(hit, _turn);
+            if ((_click || _interact) && valid && held.TryPlace(hit))
+            {
+                Release();
+            }
+            return;
+        }
+
+        HandItem item = null;
+        if (hit.collider != null)
+        {
+            hit.collider.TryGetComponent(out item);
+        }
+        if (item != null && item.Kind == HandItem.EKind.Cart)
+        {
+            item = null;
+        }
+        if (item != target || !_use)
+        {
+            holdTime = 0f;
+        }
+        target = item;
+        if (target == null)
+        {
+            return;
+        }
+
+        if (target.IsCargo)
+        {
+            if (_click)
+            {
+                PickUp(target);
+            }
+            return;
+        }
+
+        if (target.Kind == HandItem.EKind.Litter)
+        {
+            if (_click)
+            {
+                bag.Collect(target, transform);
+                target = null;
+            }
+            return;
+        }
+
+        bool broom = target.Kind == HandItem.EKind.Broom;
+        if (!broom)
+        {
+            holdTime += _use ? Time.deltaTime : 0f;
+        }
+        if (!_interact && (broom || !_use || holdTime < pickupDelay))
+        {
+            return;
+        }
+
+        PickUp(target);
+    }
+
+    private void PickUp(HandItem _item)
+    {
+        bool broom = _item.Kind == HandItem.EKind.Broom;
+        if (broom)
+        {
+            broomItem = _item;
+        }
+        held = _item;
+        target = null;
+        holdTime = 0f;
+        crateGrip.localPosition = CarryingBody ? new Vector3(-0.51f, -0.155f, 0.55f) : gripRest;
+        crateGrip.gameObject.SetActive(!broom && !CarryingBundle);
+        broomGrip.gameObject.SetActive(broom);
+        handRoot.gameObject.SetActive(true);
+        held.Hold(held.IsCargo ? transform : broomGrip);
+        if (!broom && !held.IsCargo)
+        {
+            // 운반 대상의 충돌체를 끈 뒤 그 뒤쪽 바닥을 다시 조준한다.
+            valid = held.Preview(Aim(), 0f);
+        }
+    }
+
+    private void Release()
+    {
+        target = null;
+        crateGrip.localPosition = gripRest;
+        held = null;
+        handRoot.gameObject.SetActive(false);
+        wheelMenu.EndStroke();
+    }
+
+    private static void DrawHint(string _text, int _row)
+    {
+        const float width = 230f;
+        const float height = 23f;
+        Rect area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f + 22f + _row * height, width, height);
+        GUI.Box(area, _text);
+    }
+
+    private void OnGUI()
+    {
+        if (wheelMenu.IsOpen || Cursor.lockState != CursorLockMode.Locked || Event.current.type != EventType.Repaint)
+        {
+            return;
+        }
+
+        if (Window.Active)
+        {
+            Window.DrawProgress();
+            return;
+        }
+
+        if (CarryingBundle)
+        {
+            DrawHint(target == null ? "쓰레기 보따리를 수레로 운반하세요" : "좌클릭   수레에 싣기", 0);
+            DrawHint("우클릭   원위치", 1);
+        }
+        else if (target != null && target.Kind == HandItem.EKind.Bundle)
+        {
+            DrawHint("좌클릭   쓰레기 보따리 들기", 0);
+        }
+        else if (CarryingBody)
+        {
+            DrawHint(target == null ? "수레로 운반하세요" : "좌클릭   천으로 감싸 수레에 싣기", 0);
+            DrawHint("우클릭   원위치", 1);
+        }
+        else if (target != null && target.Kind == HandItem.EKind.Body)
+        {
+            DrawHint("좌클릭   시체 들기", 0);
+        }
+        else if (held != null && held.UsesPlacement)
+        {
+            DrawHint(valid ? "좌클릭 / E   놓기" : "이곳에는 놓을 수 없습니다", 0);
+            DrawHint("휠   회전     Shift + 휠   미세 회전", 1);
+            DrawHint("우클릭   원위치", 2);
+        }
+        else if (target != null && target.UsesPlacement)
+        {
+            DrawHint("좌클릭 길게 / E   옮기기", 0);
+        }
+
+        if (held == null && !wheelMenu.HasWipingTool && (bag.Count > 0 || bag.Busy || (target != null && target.Kind == HandItem.EKind.Litter)))
+        {
+            GUI.Box(new Rect(18f, Screen.height - 54f, 164f, 28f), $"쓰레기 보자기   {bag.Count} / {LitterBag.Capacity}");
+        }
+
+        const float size = 4f;
+        Rect dot = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size);
+        GUI.DrawTexture(new Rect(dot.x - 1f, dot.y - 1f, size + 2f, size + 2f), Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, Color.black, 0f, 0f);
+        GUI.DrawTexture(dot, Texture2D.whiteTexture);
+    }
+}

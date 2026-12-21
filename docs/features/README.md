@@ -9,6 +9,8 @@
 - 플레이어와 조작
   - [플레이어](player.md)
   - [상호작용](interaction.md)
+  - [시체 운반](body-delivery.md)
+  - [쓰레기 보자기](litter-bag.md)
 - 청소와 현장
   - [청소](cleaning.md)
   - [도구](tools.md)

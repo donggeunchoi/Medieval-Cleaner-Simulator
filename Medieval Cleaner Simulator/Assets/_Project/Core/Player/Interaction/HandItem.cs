@@ -1,0 +1,209 @@
+using System.Collections.Generic;
+using UnityEngine;
+
+[RequireComponent(typeof(BoxCollider))]
+public sealed class HandItem : MonoBehaviour
+{
+    public enum EKind
+    {
+        Litter,
+        Crate,
+        Broom,
+        Furniture,
+        Body,
+        Cart,
+        Bundle
+    }
+
+    [SerializeField] private EKind kind;
+    [SerializeField] private GameObject wrappedBody;
+    [SerializeField] private Transform cargo;
+    internal bool IsCargo => kind == EKind.Body || kind == EKind.Bundle;
+    public EKind Kind => kind;
+    internal bool UsesPlacement => kind == EKind.Crate || kind == EKind.Furniture;
+    internal Renderer[] Parts { get; private set; }
+
+    private const float clearance = 0.002f;
+    private readonly List<BoxCollider> movingParts = new List<BoxCollider>();
+    private Transform startParent;
+    private Vector3 startPosition;
+    private Quaternion startRotation;
+    private Bounds footprint;
+
+    private void Awake()
+    {
+        Parts = GetComponentsInChildren<Renderer>(true);
+        // 상판의 피벗이 아니라 모든 다리의 최하단을 바닥에 맞춘다.
+        BoxCollider[] boxes = GetComponents<BoxCollider>();
+        footprint = new Bounds(boxes[0].center, boxes[0].size);
+        foreach (BoxCollider box in boxes)
+        {
+            footprint.Encapsulate(new Bounds(box.center, box.size));
+        }
+    }
+
+    public void Hold(Transform _holder)
+    {
+        startParent = transform.parent;
+        startPosition = transform.position;
+        startRotation = transform.rotation;
+
+        // 함께 이동하는 상판 위 물건도 조준과 겹침 검사에서 제외한다.
+        GetComponentsInChildren(false, movingParts);
+        foreach (BoxCollider part in movingParts)
+        {
+            part.enabled = false;
+        }
+
+        if (kind == EKind.Body)
+        {
+            transform.SetParent(_holder, false);
+            transform.localPosition = new Vector3(-0.47f, -0.09f, 0.68f);
+            transform.localRotation = Quaternion.Euler(0f, 90f, -84f);
+        }
+        else if (kind == EKind.Bundle)
+        {
+            transform.SetParent(_holder, false);
+            transform.localPosition = new Vector3(-0.29f, -0.38f, 0.64f);
+            transform.localRotation = Quaternion.identity;
+        }
+        else if (kind == EKind.Broom)
+        {
+            transform.SetParent(_holder, false);
+            transform.localPosition = Vector3.zero;
+            transform.localRotation = Quaternion.identity;
+        }
+        else
+        {
+            transform.SetParent(null, true);
+        }
+    }
+
+    internal bool CanReceive(HandItem _item)
+    {
+        if (kind != EKind.Cart)
+        {
+            return false;
+        }
+        if (_item.Kind == EKind.Bundle)
+        {
+            return cargo != null;
+        }
+        return _item.Kind == EKind.Body && wrappedBody != null && !wrappedBody.activeSelf;
+    }
+
+    internal bool TryDeliverTo(HandItem _cart)
+    {
+        if (_cart == null || !_cart.CanReceive(this))
+        {
+            return false;
+        }
+
+        if (kind == EKind.Bundle)
+        {
+            Transform rack = _cart.cargo;
+            int slot = rack.childCount;
+            transform.SetParent(rack, false);
+            transform.localPosition = new Vector3(0.36f * (slot % 5), 0.34f * (slot / 5), 0f);
+            transform.localRotation = Quaternion.identity;
+            movingParts.Clear();
+            return true;
+        }
+
+        Restore();
+        gameObject.SetActive(false);
+        _cart.wrappedBody.SetActive(true);
+        return true;
+    }
+
+    public void Restore()
+    {
+        Finish(startParent, startPosition, startRotation);
+    }
+
+    private void Finish(Transform _parent, Vector3 _position, Quaternion _rotation)
+    {
+        transform.SetParent(_parent, true);
+        transform.SetPositionAndRotation(_position, _rotation);
+        foreach (BoxCollider part in movingParts)
+        {
+            part.enabled = true;
+        }
+        movingParts.Clear();
+    }
+
+    private Vector3 PlacementPosition(RaycastHit _hit, Quaternion _rotation)
+    {
+        Vector3 center = _hit.point;
+        if (_hit.collider != null)
+        {
+            center.y += footprint.extents.y + clearance;
+        }
+        return center - _rotation * footprint.center;
+    }
+
+    public bool Preview(RaycastHit _hit, float _turn)
+    {
+        Quaternion rotation = Quaternion.AngleAxis(_turn, Vector3.up) * transform.rotation;
+        Vector3 position = PlacementPosition(_hit, rotation);
+        transform.SetPositionAndRotation(position, rotation);
+        return CanPlace(_hit, position, rotation);
+    }
+
+    private bool CanPlace(RaycastHit _hit, Vector3 _position, Quaternion _rotation)
+    {
+        if (_hit.collider == null || _hit.normal.y < 0.99f)
+        {
+            return false;
+        }
+
+        if (_hit.collider.TryGetComponent(out HandItem support))
+        {
+            if (kind == EKind.Furniture || support.Kind != EKind.Furniture || !(_hit.collider is BoxCollider top))
+            {
+                return false;
+            }
+
+            // 회전한 물건도 네 모서리가 모두 상판 안에 있어야 한다.
+
+            Vector3 offset = support.transform.InverseTransformPoint(_hit.point) - top.center;
+            Quaternion relative = Quaternion.Inverse(support.transform.rotation) * _rotation;
+            Vector3 x = relative * Vector3.right * footprint.extents.x;
+            Vector3 z = relative * Vector3.forward * footprint.extents.z;
+            if (Mathf.Abs(offset.x) + Mathf.Abs(x.x) + Mathf.Abs(z.x) > top.size.x * 0.5f ||
+                Mathf.Abs(offset.z) + Mathf.Abs(x.z) + Mathf.Abs(z.z) > top.size.z * 0.5f)
+            {
+                return false;
+            }
+        }
+
+        Vector3 center = _position + _rotation * footprint.center;
+        if (Physics.CheckBox(center, footprint.extents, _rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+        {
+            return false;
+        }
+
+        foreach (BoxCollider part in movingParts)
+        {
+            if (part.transform != transform && Physics.CheckBox(part.transform.TransformPoint(part.center), part.size * 0.5f, part.transform.rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    public bool TryPlace(RaycastHit _hit)
+    {
+        Quaternion rotation = kind == EKind.Broom ? Quaternion.identity : transform.rotation;
+        Vector3 position = PlacementPosition(_hit, rotation);
+        if (!CanPlace(_hit, position, rotation))
+        {
+            return false;
+        }
+
+        Transform parent = _hit.collider.TryGetComponent(out HandItem support) ? support.transform : null;
+        Finish(parent, position, rotation);
+        return true;
+    }
+}
