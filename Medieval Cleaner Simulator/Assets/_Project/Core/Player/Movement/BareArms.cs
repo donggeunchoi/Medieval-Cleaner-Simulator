@@ -1,0 +1,71 @@
+using UnityEngine;
+
+internal sealed class BareArms
+{
+    private readonly Transform left;
+    private readonly Transform right;
+    private float phase;
+    private float stride;
+    private float crouch;
+    private float lift;
+    private float landing;
+    private float fallSpeed;
+
+    internal BareArms(Transform _left, Transform _right)
+    {
+        left = _left;
+        right = _right;
+        Pose(left, -1f);
+        Pose(right, 1f);
+    }
+
+    internal void Move(Vector3 _velocity, bool _grounded, bool _crouching, float _runSpeed)
+    {
+        float dt = Time.deltaTime;
+        float blend = 1f - Mathf.Exp(-13f * dt);
+        float speed = new Vector2(_velocity.x, _velocity.z).magnitude;
+        float pace = Mathf.Clamp01(speed / Mathf.Max(_runSpeed, 0.1f));
+        stride = Mathf.Lerp(stride, _grounded ? pace : 0f, blend);
+        crouch = Mathf.Lerp(crouch, _crouching ? 1f : 0f, blend);
+        if (_grounded)
+        {
+            phase = (phase + dt * (4f + 6.5f * pace)) % (Mathf.PI * 2f);
+            landing = Mathf.Max(landing, Mathf.Clamp01(fallSpeed / 5f));
+        }
+
+        // 상승과 낙하를 이어 주고 착지 충격은 직전 낙하 속도에 맞춘다.
+        fallSpeed = _grounded ? 0f : Mathf.Max(0f, -_velocity.y);
+        float air = _grounded ? 0f : Mathf.Clamp(0.55f + _velocity.y * 0.1f, 0.15f, 1f);
+        lift = Mathf.Lerp(lift, air - landing * 0.85f, blend);
+        landing *= Mathf.Exp(-10f * dt);
+        Pose(left, -1f);
+        Pose(right, 1f);
+    }
+
+    internal void HoldBag(bool _tied)
+    {
+        Vector3 grip = _tied ? new Vector3(-0.30f, -0.075f, 0.57f) : new Vector3(-0.39f, -0.125f, 0.55f);
+        left.SetLocalPositionAndRotation(grip, Quaternion.Euler(-10f, 18f, -24f));
+    }
+
+    internal void Deposit(float _progress)
+    {
+        // 입구에서 쓰레기를 놓은 뒤 손을 먼저 거둔다.
+        float reach = Mathf.SmoothStep(0f, 1f, _progress / 0.7f) * (1f - Mathf.SmoothStep(0f, 1f, (_progress - 0.7f) / 0.3f));
+        Vector3 position = Vector3.Lerp(right.localPosition, new Vector3(-0.122f, -0.02f, 0.58f), reach);
+        Quaternion rotation = Quaternion.Slerp(right.localRotation, Quaternion.Euler(-14f, -32f, -10f), reach);
+        right.SetLocalPositionAndRotation(position, rotation);
+    }
+
+    private void Pose(Transform _hand, float _side)
+    {
+        float swing = Mathf.Sin(phase) * stride * _side;
+        float breath = Mathf.Sin(Time.time * 1.8f) * 0.004f * (1f - stride);
+        float x = 0.29f - stride * 0.046f - swing * 0.024f + lift * 0.028f;
+        float y = -0.195f + breath + stride * 0.036f + swing * 0.055f + lift * 0.092f - crouch * 0.02f;
+        float z = 0.54f + swing * 0.08f - crouch * 0.03f;
+        Vector3 position = new Vector3(x * _side, y, z);
+        Quaternion rotation = Quaternion.Euler(-6f - swing * 12f - lift * 14f, -_side * (12f + swing * 8f), _side * (24f + swing * 9f));
+        _hand.SetLocalPositionAndRotation(position, rotation);
+    }
+}

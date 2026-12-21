@@ -1,0 +1,94 @@
+using UnityEngine;
+
+[RequireComponent(typeof(MeshRenderer), typeof(BoxCollider))]
+public abstract class DirtSurface : MonoBehaviour
+{
+    private const int resolution = 192;
+    protected abstract Color32 CleanColor { get; }
+    protected abstract Color32 Sample(float _u, float _v);
+    private readonly Color32[] pixels = new Color32[resolution * resolution];
+    private Texture2D surface;
+    private Vector2 size;
+    private Color32 clean;
+    private int initialDirty;
+    private int remaining;
+    internal bool IsClean => remaining == 0;
+    internal float Progress => initialDirty == 0 ? 1f : 1f - (float)remaining / initialDirty;
+
+    protected void Awake()
+    {
+        size = transform.lossyScale;
+        surface = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+        surface.wrapMode = TextureWrapMode.Clamp;
+        clean = CleanColor;
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                Color32 sample = Sample((x + 0.5f) / resolution, (y + 0.5f) / resolution);
+                pixels[y * resolution + x] = sample;
+                if (sample.a != clean.a)
+                {
+                    remaining++;
+                }
+            }
+        }
+        initialDirty = remaining;
+        Upload();
+        MaterialPropertyBlock properties = new MaterialPropertyBlock();
+        properties.SetTexture("_MainTex", surface);
+        GetComponent<MeshRenderer>().SetPropertyBlock(properties);
+    }
+
+    private void Upload()
+    {
+        surface.SetPixels32(pixels);
+        surface.Apply(false);
+    }
+
+    internal void Wipe(Vector2 _from, Vector2 _to, float _radius)
+    {
+        // 오염 평면의 두 접촉점 사이를 연결해 빠른 마우스 이동에도 빈틈을 남기지 않는다.
+        Vector2 start = Vector2.Scale(_from + Vector2.one * 0.5f, size);
+        Vector2 end = Vector2.Scale(_to + Vector2.one * 0.5f, size);
+        Vector2 path = end - start;
+        Vector2 cell = size / resolution;
+        Vector2 min = Vector2.Min(start, end) - Vector2.one * _radius;
+        Vector2 max = Vector2.Max(start, end) + Vector2.one * _radius;
+        int xMin = Mathf.Max(0, Mathf.FloorToInt(min.x / cell.x));
+        int yMin = Mathf.Max(0, Mathf.FloorToInt(min.y / cell.y));
+        int xMax = Mathf.Min(resolution, Mathf.CeilToInt(max.x / cell.x));
+        int yMax = Mathf.Min(resolution, Mathf.CeilToInt(max.y / cell.y));
+        bool changed = false;
+        for (int y = yMin; y < yMax; y++)
+        {
+            for (int x = xMin; x < xMax; x++)
+            {
+                int index = y * resolution + x;
+                if (pixels[index].a == clean.a)
+                {
+                    continue;
+                }
+
+                Vector2 offset = new Vector2((x + 0.5f) * cell.x, (y + 0.5f) * cell.y) - start;
+                float t = path.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(offset, path) / path.sqrMagnitude) : 0f;
+                if ((offset - path * t).sqrMagnitude <= _radius * _radius)
+                {
+                    pixels[index] = clean;
+                    remaining--;
+                    changed = true;
+                }
+            }
+        }
+
+        if (changed)
+        {
+            Upload();
+        }
+    }
+
+    protected void OnDestroy()
+    {
+        Destroy(surface);
+    }
+}

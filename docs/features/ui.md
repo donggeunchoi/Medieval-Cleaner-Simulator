@@ -16,6 +16,25 @@ Play 전에 Canvas 또는 UI 프리팹을 열어 패널·버튼의 위치와 앵
 
 <!-- 작업할 때 관련 파일, 결정 사항, 실제 검증 결과와 해결 기록 링크를 여기에 추가한다. -->
 
+### 물건 배치 안내
+
+PlayerHands.cs와 Player_Test.unity에서 상자를 조준하면 집기 안내, 이동 중에는 배치·회전·복귀 안내를 표시한다.
+
+### 상호작용 강조
+
+- Player.prefab의 PlayerHands.cs가 InteractionGlow.cs와 InteractionGlow.shader로 빈손일 때 화면 중앙 점에서 2m 이내에 처음 맞은 HandItem 하나만 파랗게 강조한다. 조준을 벗어나거나 커서를 해제하면 강조가 사라진다. 상자나 책상을 옮기는 동안에는 배치 가능하면 파란색, 불가능하면 빨간색으로 표시한다.
+- Player_Test에서 상자, 빗자루, 가운데 쓰레기, 빈 바닥을 순서대로 조준한다. Unity 6000.4.0f1 기본 렌더링 파이프라인과 Direct3D 11의 Play 모드에서 각 대상 선택과 빈 바닥 선택 해제를 확인했다. 캡처에서 가운데 쓰레기만 빛나고 바닥 조준 시 강조가 사라졌다. [배경이 파랗게 덮이는 문제](../troubleshooting/interaction-glow-background.md)
+
+### 도구 휠
+
+ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림을 화면 중앙에 표시한다. 밝은 금색 아이콘과 가운데 이름으로 선택을 확인한다. Play 모드에서 작은 천 추가 후 5개 구역을 확인하고 천·작은 솔·대걸레 전환을 검사했다. [도구 조작과 검증](tools.md)
+
+창문 확대 중 PlayerHands.cs는 중앙 점 대신 WindowCleaning.cs의 하단 진행 막대를 표시한다. Play 모드에서 남은 오염량과 완료 시 자동 복귀를 확인했다.
+
+PlayerHands.cs에서 [시체 운반](body-delivery.md) 중 조준한 빈 수레를 강조하고 좌클릭 인계 및 우클릭 복귀를 안내한다. 실제 마우스로 안내 문구는 확인하지 않았다.
+
+PlayerHands.cs에서 [보자기](litter-bag.md) 수량은 화면 왼쪽 아래에, 보따리 운반과 수레 적재는 중앙에 안내한다. 수량 로직을 검사했고 실제 UI 문구는 미검증이다.
+
 ### UX-01 · P1-B 화면 흐름과 상태
 
 - [시안 5종 비교](ux-ui/Overview.png) · [오프라인 클릭 시안](ux-ui/index.html) · [Unity 적용과 검증 범위](ux-ui/README.md)
