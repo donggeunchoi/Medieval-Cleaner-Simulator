@@ -31,7 +31,7 @@ ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림�
 
 창문 확대 중 PlayerHands.cs는 중앙 점 대신 WindowCleaning.cs의 하단 진행 막대를 표시한다. Play 모드에서 남은 오염량과 완료 시 자동 복귀를 확인했다.
 
-PlayerHands.cs에서 [시체 운반](body-delivery.md) 중 조준한 빈 수레를 강조하고 좌클릭 인계 및 우클릭 복귀를 안내한다. 실제 마우스로 안내 문구는 확인하지 않았다.
+PlayerHands.cs에서 [시체 운반](body-delivery.md) 중 조준한 빈 수레를 강조하고 좌클릭 인계 및 우클릭 내려놓기를 안내한다. 실제 마우스로 안내 문구는 확인하지 않았다.
 
 PlayerHands.cs에서 [보자기](litter-bag.md) 수량은 화면 왼쪽 아래에, 보따리 운반과 수레 적재는 중앙에 안내한다. 수량 로직을 검사했고 실제 UI 문구는 미검증이다.
 

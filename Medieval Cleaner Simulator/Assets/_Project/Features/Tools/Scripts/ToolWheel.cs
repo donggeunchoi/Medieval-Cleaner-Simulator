@@ -165,7 +165,7 @@ public sealed class ToolWheel : MonoBehaviour
 
         const float approachTime = 0.15f;
         const float returnSpeed = 0.8f;
-        if (!_use || activeGrip == clothGrip)
+        if (!_use)
         {
             phase = 0f;
             EndStroke();
@@ -186,7 +186,7 @@ public sealed class ToolWheel : MonoBehaviour
         activeGrip.localPosition = Vector3.Lerp(brushStart, contact, t);
         if (phase >= approachTime)
         {
-            CleanFloor(ETool.Brush);
+            CleanFloor(equipped);
         }
     }
 

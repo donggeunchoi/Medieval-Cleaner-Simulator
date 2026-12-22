@@ -2,17 +2,34 @@ using UnityEngine;
 
 public sealed class FloorDirt : DirtSurface
 {
-    private enum EResidue
+    internal enum EResidue
     {
         Dust,
         Mud,
         Crust,
         DriedBlood,
         FreshBlood,
-        HoofMud
+        HoofMud,
+        HoofClod,
+        Ink,
+        FishScales,
+        Ash,
+        Straw,
+        Leaves,
+        Water,
+        Wine,
+        Slop,
+        Moss,
+        Wax,
+        Rust,
+        Soot,
+        Grease,
+        Handprints,
+        DriedDroppings
     }
 
     [SerializeField] private EResidue residue;
+    [SerializeField, Range(0, 2)] private int variation;
     private ToolWheel.ETool RequiredTool => residue switch
     {
         EResidue.Dust => ToolWheel.ETool.Broom,
@@ -21,6 +38,22 @@ public sealed class FloorDirt : DirtSurface
         EResidue.Crust => ToolWheel.ETool.Brush,
         EResidue.DriedBlood => ToolWheel.ETool.Brush,
         EResidue.FreshBlood => ToolWheel.ETool.Mop,
+        EResidue.DriedDroppings => ToolWheel.ETool.Brush,
+        EResidue.HoofClod => ToolWheel.ETool.Mop,
+        EResidue.Ink => ToolWheel.ETool.Cloth,
+        EResidue.FishScales => ToolWheel.ETool.Brush,
+        EResidue.Ash => ToolWheel.ETool.Broom,
+        EResidue.Straw => ToolWheel.ETool.Broom,
+        EResidue.Leaves => ToolWheel.ETool.Broom,
+        EResidue.Water => ToolWheel.ETool.Mop,
+        EResidue.Wine => ToolWheel.ETool.Mop,
+        EResidue.Slop => ToolWheel.ETool.Mop,
+        EResidue.Moss => ToolWheel.ETool.Brush,
+        EResidue.Wax => ToolWheel.ETool.Brush,
+        EResidue.Rust => ToolWheel.ETool.Brush,
+        EResidue.Soot => ToolWheel.ETool.Cloth,
+        EResidue.Grease => ToolWheel.ETool.Cloth,
+        EResidue.Handprints => ToolWheel.ETool.Cloth,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -63,17 +96,40 @@ public sealed class FloorDirt : DirtSurface
 
     protected override Color32 Sample(float _u, float _v)
     {
-        float grain = Mathf.PerlinNoise(_u * 96f, _v * 96f);
-        float clump = Mathf.PerlinNoise(_u * 12f, _v * 12f);
+        // 모양 번호마다 다른 위치의 잡음을 읽는다. 0번은 원래 모양이다.
+        float seed = variation * 31.7f;
+        float grain = Mathf.PerlinNoise(_u * 96f + seed, _v * 96f + seed);
+        float clump = Mathf.PerlinNoise(_u * 12f + seed, _v * 12f + seed);
         Vector2 point = new Vector2(_u - 0.5f, _v - 0.5f);
         float fade = Mathf.Clamp01((0.49f - point.magnitude) * 14f);
         if (residue == EResidue.HoofMud)
         {
             return SampleHoofMud(point, grain, clump);
         }
+        if (residue == EResidue.DriedDroppings)
+        {
+            return SampleDroppings(point, grain, clump);
+        }
+        if (residue >= EResidue.Ash)
+        {
+            return DirtPatterns.Sample(residue, variation, point, grain, clump);
+        }
         if (residue == EResidue.FreshBlood)
         {
             return SampleFreshBlood(point);
+        }
+        // 의뢰 소품은 모델이 윤곽과 명암을 정하므로 바탕색만 칠한다.
+        if (residue == EResidue.HoofClod)
+        {
+            return Color.Lerp(new Color32(70, 42, 25, 255), new Color32(128, 82, 50, 255), clump * 0.6f + grain * 0.4f);
+        }
+        if (residue == EResidue.Ink)
+        {
+            return Color.Lerp(new Color32(9, 11, 24, 255), new Color32(22, 27, 52, 255), clump);
+        }
+        if (residue == EResidue.FishScales)
+        {
+            return Color.Lerp(new Color32(168, 180, 188, 255), new Color32(226, 231, 230, 255), grain);
         }
         if (residue == EResidue.Crust || residue == EResidue.DriedBlood)
         {
@@ -82,8 +138,9 @@ public sealed class FloorDirt : DirtSurface
 
         if (residue == EResidue.Dust)
         {
-            float specks = Mathf.SmoothStep(0f, 1f, (grain - 0.57f) * 6f);
-            float powder = Mathf.Clamp01((clump - point.magnitude - 0.12f) * 2f);
+            float spread = DirtShapes.Dust(point, variation);
+            float specks = Mathf.SmoothStep(0f, 1f, (grain - 0.57f) * 6f) * (variation == 0 ? 1f : Mathf.Clamp01((0.49f - spread) * 14f));
+            float powder = Mathf.Clamp01((clump - spread - 0.12f) * 2f);
             Color dust = Color.Lerp(new Color32(131, 81, 30, 255), new Color32(224, 176, 93, 255), grain);
             dust.a = fade * Mathf.Max(powder * 0.85f, specks);
             return dust;
@@ -91,11 +148,10 @@ public sealed class FloorDirt : DirtSurface
 
         // 좌우로 엇갈린 발자국에 밑창 홈과 가장자리 튄 진흙을 더한다.
         float coverage = 0f;
-        for (int i = -1; i <= 1; i++)
+        foreach (Vector3 print in DirtShapes.Footprints(variation))
         {
-            float side = i == 0 ? 1f : -1f;
-            float y = point.y - i * 0.28f;
-            float x = point.x - side * (0.115f + y * 0.2f);
+            float y = point.y - print.y;
+            float x = point.x - print.x - print.z * y * 0.2f;
             float sole = new Vector2(x * 12f, (y - 0.035f) * 10f).magnitude;
             float heel = new Vector2(x * 15f, (y + 0.095f) * 22f).magnitude;
             float distance = Mathf.Min(sole, heel);
@@ -107,6 +163,7 @@ public sealed class FloorDirt : DirtSurface
             float splash = Mathf.Clamp01((grain + clump * 0.45f - distance * 0.14f - 0.65f) * 8f);
             coverage = Mathf.Max(coverage, Mathf.Max(footprint, splash));
         }
+        coverage = Mathf.Max(coverage, MudSmear(point, grain, clump));
 
         Color mud = Color.Lerp(new Color32(57, 32, 19, 255), new Color32(130, 76, 43, 255), clump);
         mud.a = coverage * fade * 0.95f;
@@ -137,15 +194,51 @@ public sealed class FloorDirt : DirtSurface
         return mud;
     }
 
-    private static Color32 SampleFreshBlood(Vector2 _point)
+    private float MudSmear(Vector2 _point, float _grain, float _clump)
     {
-        float ripple = Mathf.PerlinNoise(7f + _point.x * 6f, 3f + _point.y * 6f);
+        if (variation == 1)
+        {
+            // 왼발이 미끄러지며 뒤로 길게 끌린 자국
+            Vector2 skid = new Vector2((_point.x + 0.13f + (_point.y - 0.1f) * 0.12f) * 15f, (_point.y - 0.13f) * 4.2f);
+            float streak = Mathf.PerlinNoise(_point.x * 70f + 40f, _point.y * 5f + 40f);
+            return Mathf.Clamp01((1f - skid.magnitude + (streak - 0.5f) * 0.9f) * 5f) * (0.55f + streak * 0.45f);
+        }
+        if (variation == 2)
+        {
+            // 두 발 사이에 밟혀 퍼진 진흙 웅덩이
+            float puddle = new Vector2(_point.x + 0.02f, _point.y * 1.35f).magnitude;
+            return Mathf.Clamp01((0.185f - puddle + (_clump - 0.5f) * 0.2f + (_grain - 0.5f) * 0.05f) * 30f);
+        }
+        return 0f;
+    }
+
+    // 윤곽은 굳은 똥 모델이 정하므로 색만 칠한다. 흰 가장자리 안쪽에 어두운 덩어리를 둔다.
+    private static Color32 SampleDroppings(Vector2 _point, float _grain, float _clump)
+    {
+        float core = _point.magnitude + (_clump - 0.5f) * 0.14f + (_grain - 0.5f) * 0.05f;
+        Color chalk = Color.Lerp(new Color32(176, 170, 150, 255), new Color32(238, 234, 220, 255), _grain * 0.6f + _clump * 0.4f);
+        Color dark = Color.Lerp(new Color32(58, 52, 34, 255), new Color32(116, 104, 66, 255), _grain);
+        return Color.Lerp(dark, chalk, Mathf.SmoothStep(0f, 1f, (core - 0.075f) * 16f));
+    }
+
+    private Color32 SampleFreshBlood(Vector2 _point)
+    {
+        float ripple = Mathf.PerlinNoise(7f + variation * 9f + _point.x * 6f, 3f + _point.y * 6f);
         Vector2 pool = new Vector2(_point.x + 0.05f, _point.y * 1.25f + _point.x * 0.24f);
         float distance = pool.magnitude - 0.31f + (ripple - 0.5f) * 0.21f;
         distance = Mathf.Min(distance, (_point - new Vector2(0.28f, -0.12f)).magnitude - 0.093f);
         distance = Mathf.Min(distance, (_point - new Vector2(0.38f, 0.065f)).magnitude - 0.034f);
         distance = Mathf.Min(distance, (_point - new Vector2(-0.2f, 0.35f)).magnitude - 0.041f);
+        if (variation > 0)
+        {
+            distance = DirtShapes.FreshBlood(_point, variation) + (ripple - 0.5f) * 0.045f;
+        }
         float rim = Mathf.Clamp01(1f - Mathf.Abs(distance + 0.018f) * 90f);
+        if (variation > 0)
+        {
+            // 작은 방울이 고리처럼 보이지 않도록 반사를 약하게 한다.
+            rim *= 0.2f;
+        }
         Color blood = Color.Lerp(new Color32(108, 5, 12, 255), new Color32(189, 20, 26, 255), ripple);
         blood = Color.Lerp(blood, new Color32(255, 170, 150, 255), rim * Mathf.Clamp01(_point.y * 3f));
         blood.a = Mathf.Clamp01(-distance * 120f);
@@ -155,12 +248,8 @@ public sealed class FloorDirt : DirtSurface
     private Color32 SampleStain(Vector2 _point, float _grain, float _clump, float _fade)
     {
         bool blood = residue == EResidue.DriedBlood;
-        Vector2 shape = new Vector2(_point.x, _point.y * 1.32f + _point.x * 0.34f);
-        if (blood)
-        {
-            shape = new Vector2((_point.x + 0.06f) * 1.2f, _point.y - _point.x * 0.48f);
-        }
-        float edge = shape.magnitude + (_clump - 0.5f) * 0.23f + (_grain - 0.5f) * 0.06f;
+        float spread = blood ? new Vector2((_point.x + 0.06f) * 1.2f, _point.y - _point.x * 0.48f).magnitude : DirtShapes.Crust(_point, variation);
+        float edge = spread + (_clump - 0.5f) * 0.23f + (_grain - 0.5f) * 0.06f;
         float coverage = Mathf.Clamp01((0.33f - edge) * 55f);
         if (blood)
         {
@@ -168,6 +257,19 @@ public sealed class FloorDirt : DirtSurface
             float smear = new Vector2((_point.x - 0.18f) * 4f, (_point.y - 0.5f * _point.x) * 14f).magnitude;
             float trail = Mathf.Clamp01((1f - smear + (_grain - 0.5f) * 0.4f) * 6f);
             coverage = Mathf.Max(coverage, Mathf.Max(drops, trail));
+            if (variation == 1)
+            {
+                // 한쪽으로 튀어 말라붙은 방울
+                coverage = Mathf.Clamp01((0.004f - DirtShapes.DriedSpatter(_point) + (_grain - 0.5f) * 0.012f) * 160f);
+            }
+            else if (variation == 2)
+            {
+                // 무언가를 끌고 가며 갈라진 핏줄기
+                float bend = _point.y - 0.16f * Mathf.Sin(_point.x * 4.5f);
+                float width = Mathf.Lerp(0.15f, 0.05f, _point.x + 0.5f);
+                float streak = Mathf.PerlinNoise(_point.x * 5f + 20f, bend * 85f + 20f);
+                coverage = Mathf.Clamp01((width - Mathf.Abs(bend) + (streak - 0.5f) * 0.12f) * 26f) * Mathf.Clamp01((streak - 0.16f - (_point.x + 0.5f) * 0.3f) * 6f);
+            }
             Color stain = Color.Lerp(new Color32(57, 13, 15, 255), new Color32(139, 36, 28, 255), _clump);
             stain.a = _fade * coverage * (0.86f + _grain * 0.14f);
             return stain;

@@ -39,3 +39,5 @@ ToolWheel.cs의 작은 천은 [창문 확대](cleaning.md) 중 사용한다. 빈
 Player_Test에서 뒤돌아 바닥을 본다. 휠 왼쪽 아래의 작은 솔을 고르고 굳은 때나 마른 핏자국을 조준해 좌클릭을 유지한다. ToolWheel.cs가 0.15초 준비 후 약 1.85초간 15cm 폭으로 두 차례 왕복한다. 별도 세정제 없이 도구 한 개로 닦는다. [검증 결과](cleaning.md)
 
 ToolWheel.cs와 PlayerHands.cs에서 물통 상호작용과 헹굼 상태를 제거했다. 대걸레는 바로 사용할 수 있다. [검증 결과](cleaning.md)
+
+ToolWheel.cs의 작은 천은 창문 외에 표면의 잉크도 닦는다. [검증 결과](quest-stains.md)
