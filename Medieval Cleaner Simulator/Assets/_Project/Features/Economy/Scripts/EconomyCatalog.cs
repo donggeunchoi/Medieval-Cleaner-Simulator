@@ -1,0 +1,253 @@
+using System.Collections.Generic;
+
+// ECO-01 경제 정의 데이터. 원본은 features/systems.md의 P1 계약 원장·상점과 보관·DEMO-DATA이며,
+// 웹 시제품 web/economy/data.js와 같은 값이다. 플레이 테스트 후 값 조정은 이 파일에서만 한다.
+public static class EconomyConfig
+{
+    public const int TaxPeriodDays = 7;
+    public const int MonthDays = 28;
+    // 월세는 정수 백분율로 계산해 부동소수 반올림 차이를 막는다(웹: Math.floor(잔액 × 0.10)).
+    public const int RentPercent = 10;
+    public const int CarrySlots = 3;
+    public const int CartSlots = 3;
+    public const int CleanerStack = 5;
+    public const string CleanerId = "CL-01";
+    public const string CartId = "CART";
+    public const string DepotId = "DEPOT";
+    public const string HomeId = "HOME";
+
+    public static readonly int[] DepotSlots = { 6, 12 };
+    public static readonly int[] HomeCells = { 4, 8 };
+    public static readonly int[] TaxByTier = { 20, 40 };
+    public static readonly string[] TierNames = { "초기 작은 집", "확장된 집" };
+}
+
+public sealed class ItemDef
+{
+    public string Id { get; }
+    public string Name { get; }
+    public int Price { get; }
+    public EItemKind Kind { get; }
+    public bool Starter { get; }
+    public string Effect { get; }
+
+    public ItemDef(string _id, string _name, int _price, EItemKind _kind, string _effect, bool _starter = false)
+    {
+        Id = _id;
+        Name = _name;
+        Price = _price;
+        Kind = _kind;
+        Effect = _effect;
+        Starter = _starter;
+    }
+}
+
+public sealed class RegionDef
+{
+    public string Name { get; }
+    public int MinRep { get; }
+    public bool NeedsDepot { get; }
+
+    public RegionDef(string _name, int _minRep, bool _needsDepot)
+    {
+        Name = _name;
+        MinRep = _minRep;
+        NeedsDepot = _needsDepot;
+    }
+}
+
+public sealed class TargetDef
+{
+    public string Id { get; }
+    public string Label { get; }
+    public string Kind { get; }
+    public int Amount { get; }
+    public bool Required { get; }
+    public int BonusGold { get; }
+    public int BonusRep { get; }
+
+    public TargetDef(string _id, string _label, string _kind, int _amount, int _bonusGold = 0, int _bonusRep = 0, bool _required = true)
+    {
+        Id = _id;
+        Label = _label;
+        Kind = _kind;
+        Amount = _amount;
+        Required = _required;
+        BonusGold = _bonusGold;
+        BonusRep = _bonusRep;
+    }
+}
+
+public sealed class ContractDef
+{
+    public string Id { get; }
+    public string Title { get; }
+    public string Client { get; }
+    public string Region { get; }
+    public int Grade { get; }
+    public int MinRep { get; }
+    public int Gold { get; }
+    public int Rep { get; }
+    // 그룹 간 모두 충족, 그룹 안 하나 이상 충족
+    public string[][] Tools { get; }
+    public TargetDef[] Targets { get; }
+
+    public ContractDef(string _id, string _title, string _client, string _region, int _grade, int _minRep, int _gold, int _rep, string[][] _tools, TargetDef[] _targets)
+    {
+        Id = _id;
+        Title = _title;
+        Client = _client;
+        Region = _region;
+        Grade = _grade;
+        MinRep = _minRep;
+        Gold = _gold;
+        Rep = _rep;
+        Tools = _tools;
+        Targets = _targets;
+    }
+}
+
+public static class EconomyCatalog
+{
+    public static readonly Dictionary<string, RegionDef> Regions = new Dictionary<string, RegionDef>
+    {
+        { "village", new RegionDef("작은 마을", 0, false) },
+        { "city", new RegionDef("대도시", 5, false) },
+        { "manor", new RegionDef("귀족 저택", 25, true) },
+        { "battlefield", new RegionDef("전쟁 후 현장", 35, false) },
+        { "palace", new RegionDef("왕궁", 50, true) },
+    };
+
+    // 등급 조건은 지역 조건과 별도로 관리한다. IV 등급은 왕궁 조건과 같다.
+    public static readonly Dictionary<int, RegionDef> Grades = new Dictionary<int, RegionDef>
+    {
+        { 1, new RegionDef("I", 0, false) },
+        { 2, new RegionDef("II", 0, false) },
+        { 3, new RegionDef("III", 0, false) },
+        { 4, new RegionDef("IV", 50, true) },
+    };
+
+    public static readonly ItemDef[] ItemList =
+    {
+        new ItemDef("BR-01", "기본 빗자루", 0, EItemKind.Equipment, "좁은 통로·작은 면적 접근, 유효 폭 0.5m", true),
+        new ItemDef("CT-01", "천", 0, EItemKind.Equipment, "가구·창틀·금속 장식 닦기", true),
+        new ItemDef("BR-02", "넓은 빗자루", 60, EItemKind.Equipment, "유효 폭 1m, 좁은 구역 접근 제한"),
+        new ItemDef("RK-01", "갈퀴", 30, EItemKind.Equipment, "낙엽 한 묶음 수거"),
+        new ItemDef("HB-01", "말 전용 솔", 40, EItemKind.Equipment, "말의 지정 부위 오염 제거"),
+        new ItemDef("SB-01", "작은 솔", 25, EItemKind.Equipment, "화분 외벽·석재 얼룩"),
+        new ItemDef("GR-01", "잔디 도구", 65, EItemKind.Equipment, "잔디 높이·가장자리 정돈"),
+        new ItemDef("SH-01", "전정가위", 75, EItemKind.Equipment, "돌출 가지·관목 수형 다듬기"),
+        new ItemDef("LT-01", "들것", 90, EItemKind.Equipment, "전사자 이송·인계"),
+        new ItemDef("CL-01", "세정제", 10, EItemKind.Consumable, "석재 얼룩 1회분, 한 칸 최대 5회분"),
+        new ItemDef("CART", "말과 마차", 180, EItemKind.Upgrade, "현장 적재 +3칸"),
+        new ItemDef("DEPOT", "거점 확장", 200, EItemKind.Upgrade, "장비 보관 6 → 12칸"),
+        new ItemDef("HOME", "주택 확장", 240, EItemKind.Upgrade, "배치 영역 확대, 주기 세액 20 → 40"),
+        new ItemDef("BED", "침대", 70, EItemKind.Furniture, "생활 가구"),
+        new ItemDef("TABLE", "탁자", 45, EItemKind.Furniture, "생활 가구"),
+        new ItemDef("CHAIR", "의자", 20, EItemKind.Furniture, "생활 가구"),
+        new ItemDef("CHEST", "수납장", 50, EItemKind.Furniture, "생활 가구"),
+        new ItemDef("VASE", "장식", 15, EItemKind.Furniture, "장식품"),
+    };
+
+    public static readonly Dictionary<string, ItemDef> Items = BuildItemMap();
+
+    public static readonly ContractDef[] Contracts =
+    {
+        new ContractDef("HM-01", "가정집 생활 청소", "마을 주민", "village", 1, 0, 100, 5, Groups(new[] { "BR-01" }, new[] { "CT-01" }), new[]
+        {
+            new TargetDef("soil", "바닥 흙", "SurfaceDirt", 10),
+            new TargetDef("desk", "가구 먼지", "SurfaceDirt", 5),
+            new TargetDef("trash", "쓰레기", "Waste", 2),
+            new TargetDef("sill", "창틀 먼지", "SurfaceDirt", 2, 10, 1, false),
+        }),
+        new ContractDef("ST-01", "마구간 통로 정리", "마구간지기", "village", 1, 0, 100, 5, Groups(new[] { "BR-01" }), new[]
+        {
+            new TargetDef("soil", "흙", "SurfaceDirt", 10),
+            new TargetDef("straw", "짚", "Waste", 1),
+        }),
+        new ContractDef("WS-01", "목공방 개점 준비", "목공 장인", "city", 2, 5, 150, 8, Groups(new[] { "BR-01", "BR-02" }), new[]
+        {
+            new TargetDef("dust", "톱밥", "SurfaceDirt", 20),
+            new TargetDef("scrap", "목재 조각", "Waste", 2),
+        }),
+        new ContractDef("YD-01", "상인 마당 정리", "상인", "village", 1, 5, 130, 6, Groups(new[] { "RK-01" }, new[] { "BR-01" }), new[]
+        {
+            new TargetDef("leaf", "낙엽", "Waste", 3),
+            new TargetDef("weed", "잡초", "Weeding", 4),
+            new TargetDef("soil", "흙", "SurfaceDirt", 10),
+        }),
+        new ContractDef("HR-01", "말 털 관리", "마구간지기", "village", 1, 5, 120, 6, Groups(new[] { "HB-01" }), new[]
+        {
+            new TargetDef("body", "말 몸통", "Grooming", 10),
+            new TargetDef("leg", "다리", "Grooming", 5),
+            new TargetDef("mane", "갈기", "Grooming", 5),
+        }),
+        new ContractDef("GD-01", "정원 화분 관리", "정원사", "village", 2, 10, 140, 7, Groups(new[] { "SB-01" }), new[]
+        {
+            new TargetDef("pot", "화분 외벽", "SurfaceDirt", 6),
+            new TargetDef("dry", "마른 잎", "Weeding", 3),
+            new TargetDef("planter", "화분 정렬", "Arrangement", 2),
+        }),
+        new ContractDef("PB-01", "마을 광장 미화", "집사", "village", 2, 15, 190, 9, Groups(new[] { "SB-01" }), new[]
+        {
+            new TargetDef("stain", "석재 얼룩", "SurfaceDirt", 20),
+            new TargetDef("trash", "쓰레기", "Waste", 5),
+            new TargetDef("planter", "화분 정렬", "Arrangement", 3),
+        }),
+        new ContractDef("LS-01", "귀족 정원 조경", "귀족", "manor", 3, 25, 300, 12, Groups(new[] { "GR-01" }, new[] { "SH-01" }), new[]
+        {
+            new TargetDef("lawn", "잔디 구획", "GrassTrimming", 10),
+            new TargetDef("edge", "가장자리", "GrassTrimming", 4),
+            new TargetDef("hedge", "울타리 전정", "Pruning", 8),
+            new TargetDef("globe", "구형 관목", "Pruning", 6),
+            new TargetDef("tree", "나무 외곽 잎", "Pruning", 4),
+            new TargetDef("flower", "꽃 배치", "Arrangement", 4),
+            new TargetDef("stone", "경계석 배치", "Arrangement", 6),
+        }),
+        new ContractDef("LS-02", "저택 안뜰 자유 조경", "정원사", "manor", 3, 30, 240, 10, Groups(new[] { "SH-01" }), new[]
+        {
+            new TargetDef("flower", "꽃 자유 배치", "Arrangement", 4),
+            new TargetDef("stone", "경계석 자유 배치", "Arrangement", 6),
+            new TargetDef("globe", "선택 수형 전정", "Pruning", 6),
+        }),
+        new ContractDef("BF-01", "전쟁 후 수습", "집사", "battlefield", 3, 35, 280, 12, Groups(new[] { "LT-01" }, new[] { "BR-01" }), new[]
+        {
+            new TargetDef("fallen", "전사자 인계", "Recovery", 2),
+            new TargetDef("rubble", "잔해", "Waste", 6),
+            new TargetDef("soil", "통로 흙", "SurfaceDirt", 20),
+        }),
+        new ContractDef("PL-01", "왕궁 대연회장", "귀족", "palace", 4, 50, 350, 15, Groups(new[] { "BR-01" }, new[] { "SB-01" }, new[] { "CT-01" }), new[]
+        {
+            new TargetDef("soil", "연회장 흙", "SurfaceDirt", 20),
+            new TargetDef("stain", "석재 얼룩", "SurfaceDirt", 20),
+            new TargetDef("brass", "금속 장식", "SurfaceDirt", 5),
+        }),
+    };
+
+    public static readonly Dictionary<string, ContractDef> ContractById = BuildContractMap();
+
+    private static string[][] Groups(params string[][] _groups)
+    {
+        return _groups;
+    }
+
+    private static Dictionary<string, ItemDef> BuildItemMap()
+    {
+        Dictionary<string, ItemDef> map = new Dictionary<string, ItemDef>();
+        foreach (ItemDef item in ItemList)
+        {
+            map[item.Id] = item;
+        }
+        return map;
+    }
+
+    private static Dictionary<string, ContractDef> BuildContractMap()
+    {
+        Dictionary<string, ContractDef> map = new Dictionary<string, ContractDef>();
+        foreach (ContractDef contract in Contracts)
+        {
+            map[contract.Id] = contract;
+        }
+        return map;
+    }
+}
