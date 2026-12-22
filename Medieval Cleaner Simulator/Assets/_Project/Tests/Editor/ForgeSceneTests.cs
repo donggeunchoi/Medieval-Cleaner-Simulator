@@ -157,9 +157,9 @@ public sealed class ForgeSceneTests
         var roots = scene.GetRootGameObjects();
         var floors = roots.SelectMany(_root => _root.GetComponentsInChildren<FloorDirt>(true)).ToArray();
         var windows = roots.SelectMany(_root => _root.GetComponentsInChildren<WindowDirt>(true)).ToArray();
-        Assert.AreEqual(69, floors.Length);
+        Assert.AreEqual(75, floors.Length);
         Assert.AreEqual(3, windows.Length);
-        var expected = new[] { new { Name = "Cobweb", Count = 3 }, new { Name = "ReedFluff", Count = 2 }, new { Name = "WoodShavings", Count = 2 }, new { Name = "FloorWater", Count = 2 } };
+        var expected = new[] { new { Name = "Cobweb", Count = 3 }, new { Name = "ReedFluff", Count = 2 }, new { Name = "WoodShavings", Count = 2 }, new { Name = "FloorWater", Count = 2 }, new { Name = "PaintChips", Count = 2 }, new { Name = "RustWater", Count = 2 }, new { Name = "BrassTarnish", Count = 2 } };
         foreach (var item in expected)
         {
             Assert.AreEqual(item.Count, floors.Count(_floor =>
@@ -188,10 +188,10 @@ public sealed class ForgeSceneTests
         var remaining = progress.transform.parent.Find("Remaining/Count").GetComponent<Text>();
         var floors = Object.FindObjectsByType<FloorDirt>();
         var windows = Object.FindObjectsByType<WindowDirt>();
-        Assert.AreEqual(69, floors.Length);
+        Assert.AreEqual(75, floors.Length);
         Assert.AreEqual(3, windows.Length);
         Assert.AreEqual("0%", percentage.text);
-        StringAssert.Contains("72 / 72", remaining.text);
+        StringAssert.Contains("78 / 78", remaining.text);
         var clean = typeof(FloorDirt).GetMethod("Clean", BindingFlags.Instance | BindingFlags.NonPublic);
         var required = typeof(FloorDirt).GetProperty("RequiredTool", BindingFlags.Instance | BindingFlags.NonPublic);
         var progressValue = typeof(FloorDirt).GetProperty("Progress", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -206,7 +206,7 @@ public sealed class ForgeSceneTests
         Assert.AreEqual(0f, progressValue.GetValue(cobweb));
         clean.Invoke(cobweb, new object[] { required.GetValue(cobweb), 1f });
         Assert.AreEqual("1%", percentage.text);
-        StringAssert.Contains("71 / 72", remaining.text);
+        StringAssert.Contains("77 / 78", remaining.text);
         // EnterPlayMode의 도메인 재로드를 넘는 로컬 변수를 람다로 캡처하지 않는다.
         foreach (var floor in floors)
         {
@@ -217,7 +217,7 @@ public sealed class ForgeSceneTests
             clean.Invoke(floor, new object[] { required.GetValue(floor), 1f });
             Assert.IsFalse(floor.gameObject.activeSelf, floor.name);
         }
-        Assert.AreEqual("95%", percentage.text);
+        Assert.AreEqual("96%", percentage.text);
         var wipe = typeof(DirtSurface).GetMethod("Wipe", BindingFlags.Instance | BindingFlags.NonPublic);
         foreach (var window in windows)
         {
