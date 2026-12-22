@@ -25,13 +25,70 @@ public sealed class FirstMorningTests
             Assert.AreEqual(camera, morning.GetComponentInChildren<Canvas>(true).worldCamera);
             Assert.AreEqual(camera.GetComponent<ToolWheel>(), data.FindProperty("wheel").objectReferenceValue);
 
+            var frames = morning.GetComponentsInChildren<ForgeVector>(true);
+            Assert.GreaterOrEqual(frames.Length, 8);
+            foreach (var frame in frames)
+            {
+                var mesh = new SerializedObject(frame).FindProperty("geometry").objectReferenceValue as Mesh;
+                Assert.IsNotNull(mesh, frame.name);
+                Assert.Greater(mesh.vertexCount, 0, frame.name);
+                Assert.IsFalse(frame.raycastTarget, frame.name);
+            }
+            foreach (var label in morning.GetComponentsInChildren<UnityEngine.UI.Text>(true))
+            {
+                Assert.IsNotNull(label.font, label.name);
+            }
+
             var property = data.GetIterator();
             while (property.NextVisible(true))
             {
-                if (property.propertyType == SerializedPropertyType.ObjectReference)
+                if (property.propertyType == SerializedPropertyType.ObjectReference && property.propertyPath != "onFinished.m_PersistentCalls.m_Calls.Array.data[0].m_Arguments.m_ObjectArgument")
                 {
                     Assert.IsTrue(property.objectReferenceValue != null, property.propertyPath);
                 }
+            }
+        }
+        finally
+        {
+            EditorSceneManager.ClosePreviewScene(scene);
+        }
+    }
+
+    [Test]
+    public void MainConnectsTheExistingPlayerToTheVillageAfterTheTutorial()
+    {
+        var scene = EditorSceneManager.OpenPreviewScene(Main);
+        try
+        {
+            var roots = scene.GetRootGameObjects();
+            var morning = roots.SelectMany(_root => _root.GetComponentsInChildren<FirstMorning>(true)).Single();
+            var hud = roots.Single(_root => _root.name == "Forge HUD");
+            Assert.IsFalse(hud.activeSelf);
+            var callback = new SerializedObject(morning).FindProperty("onFinished.m_PersistentCalls.m_Calls");
+            Assert.AreEqual(1, callback.arraySize);
+            var call = callback.GetArrayElementAtIndex(0);
+            Assert.AreEqual(hud, call.FindPropertyRelative("m_Target").objectReferenceValue);
+            Assert.AreEqual("SetActive", call.FindPropertyRelative("m_MethodName").stringValue);
+            Assert.AreEqual((int)UnityEngine.Events.PersistentListenerMode.Bool, call.FindPropertyRelative("m_Mode").intValue);
+            Assert.IsTrue(call.FindPropertyRelative("m_Arguments.m_BoolArgument").boolValue);
+            var player = roots.SelectMany(_root => _root.GetComponentsInChildren<FirstPersonPlayer>(true)).Single();
+            var field = new SerializedObject(hud.GetComponent<FieldHudView>());
+            Assert.AreEqual(player.transform, field.FindProperty("targets").GetArrayElementAtIndex(0).objectReferenceValue);
+            var interaction = new SerializedObject(hud.GetComponent<VillageInteractionView>());
+            Assert.AreEqual(player.GetComponentInChildren<Camera>().transform, interaction.FindProperty("eyes").objectReferenceValue);
+            Assert.IsNotNull(interaction.FindProperty("board").objectReferenceValue);
+            var products = interaction.FindProperty("products");
+            var ids = interaction.FindProperty("itemIds");
+            Assert.AreEqual(16, products.arraySize);
+            Assert.AreEqual(products.arraySize, ids.arraySize);
+            for (int i = 0; i < products.arraySize; i++)
+            {
+                var product = (Transform)products.GetArrayElementAtIndex(i).objectReferenceValue;
+                Assert.AreEqual("Display " + ids.GetArrayElementAtIndex(i).stringValue, product.name);
+                Assert.AreEqual("Tool shop", product.parent.name);
+                Assert.LessOrEqual(Mathf.Abs(product.localPosition.x), 3f, product.name);
+                Assert.LessOrEqual(Mathf.Abs(product.localPosition.z), 3f, product.name);
+                Assert.AreEqual(1.55f, product.localPosition.y, 0.01f, product.name);
             }
         }
         finally

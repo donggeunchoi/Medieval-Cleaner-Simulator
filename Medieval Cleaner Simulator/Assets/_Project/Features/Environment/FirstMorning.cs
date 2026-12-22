@@ -36,6 +36,29 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private Text objective;
     [SerializeField] private Text reward;
 
+    [SerializeField] private GameObject washTrack;
+    [SerializeField] private Text washPercent;
+    [SerializeField] private GameObject bakeryPrompt;
+    [SerializeField] private Text bakeryHint;
+    [SerializeField] private UnityEngine.Events.UnityEvent onFinished = new UnityEngine.Events.UnityEvent();
+    private int lastProgress = -1;
+
+    // 완료 후 튜토리얼 루프가 멈춰도 같은 플레이어의 빵집 안내는 유지한다.
+    private void OnBakeryPrompt(FirstPersonPlayer _player, string _message)
+    {
+        if (_player != movement)
+        {
+            return;
+        }
+        bakeryHint.text = _message;
+        bakeryPrompt.SetActive(_message != null);
+    }
+
+    private void OnDestroy()
+    {
+        BakeryEntrance.PromptChanged -= OnBakeryPrompt;
+    }
+
     private const float WakeDuration = 3.6f;
     private const float FadeDuration = 0.4f;
     private const float WalkDistance = 0.85f;
@@ -48,6 +71,7 @@ public sealed class FirstMorning : MonoBehaviour
 
     private void Start()
     {
+        BakeryEntrance.PromptChanged += OnBakeryPrompt;
         bedside = body.transform.position;
         standingEye = eyes.transform.position;
         standingLook = eyes.transform.rotation;
@@ -108,6 +132,7 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 guide.SetActive(false);
                 enabled = false;
+                onFinished.Invoke();
             }
             return;
         }
@@ -123,6 +148,7 @@ public sealed class FirstMorning : MonoBehaviour
                 return;
             }
             stage = Stage.Wash;
+            washTrack.SetActive(true);
         }
         if (stage == Stage.Wash)
         {
@@ -130,10 +156,16 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 PointAt(mud.transform);
                 washProgress.anchorMax = new Vector2(mud.Progress, 0f);
+                int percent = Mathf.FloorToInt(mud.Progress * 100f);
+                if (lastProgress != percent)
+                {
+                    lastProgress = percent;
+                    washPercent.text = $"{percent}%";
+                }
                 Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
-            washProgress.gameObject.SetActive(false);
+            washTrack.SetActive(false);
             stage = Stage.Exit;
         }
         if (stage == Stage.Exit)

@@ -22,3 +22,4 @@
 | 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |
 | 첫 아침 | 확장 후 빈 바닥에 검은 사각형이 남음 | [해결 기록](first-morning-floor.md) |
 | 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |
+| Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
