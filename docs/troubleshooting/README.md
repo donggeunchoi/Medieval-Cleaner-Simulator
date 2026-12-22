@@ -14,3 +14,5 @@
 | 로비 통합 | 경제 매니저와 로비 UI 추가 후 Lobby.unity 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
 | 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
+| 플레이어 | 벽에 붙으면 손과 도구가 벽을 뚫고 사라짐 | [해결 기록](held-item-wall-clipping.md) |
+| 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
