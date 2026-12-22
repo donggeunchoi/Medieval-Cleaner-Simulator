@@ -195,7 +195,7 @@ public sealed class HandItem : MonoBehaviour
 
     public bool TryPlace(RaycastHit _hit)
     {
-        Quaternion rotation = kind == EKind.Broom ? Quaternion.identity : transform.rotation;
+        Quaternion rotation = transform.rotation;
         Vector3 position = PlacementPosition(_hit, rotation);
         if (!CanPlace(_hit, position, rotation))
         {

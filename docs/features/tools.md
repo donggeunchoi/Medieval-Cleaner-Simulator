@@ -14,17 +14,17 @@
 
 ### 빗자루와 대걸레
 
-Player_Test에서 화면 아래 중앙의 한 손과 도구 끝이 조준점 쪽으로 움직인다. PlayerHands.cs와 ToolWheel.cs가 Player.prefab의 BroomGrip 및 MopGrip을 재사용한다. 좌클릭을 유지하면 빗자루는 좌우로 쓸고 대걸레는 앞뒤로 밀고 당긴다. 놓으면 원위치로 돌아간다. 빗자루는 빈 바닥에서 E로 내려놓을 수 있다.
+Player_Test에서 화면 아래 중앙의 한 손과 도구 끝이 조준점 쪽으로 움직인다. PlayerHands.cs와 ToolWheel.cs가 Player.prefab의 BroomGrip 및 MopGrip을 재사용한다. 좌클릭을 유지하면 빗자루와 대걸레를 같은 동작으로 앞뒤로 밀고 당긴다. 놓으면 원위치로 돌아간다. 빗자루는 E로 내려놓지 않고 휠에서 빈손이나 다른 도구를 골라 넣는다.
 
 Play 모드에서 도구를 교체하며 먼지와 진흙을 각각 지우고 반대 도구로는 지워지지 않는 것을 확인했다. [바닥 청소 검증](cleaning.md) · [기존 대걸레 화면 잘림 해결](../troubleshooting/mop-visibility.md)
 
 ### 원형 도구 선택
 
 - Player_Test에서 마우스 오른쪽 버튼을 누른 채 방향을 가리키거나 휠을 한 칸씩 굴린 뒤 놓는다. 위는 빈손, 오른쪽 위는 빗자루, 오른쪽 아래는 대걸레, 왼쪽 아래는 작은 솔, 왼쪽 위는 창문용 작은 천이다. 빈손으로 돌아가면 기존 물건 상호작용이 가능하다. 좌클릭을 유지하면 바닥 먼지는 빗자루로, 진흙 발자국은 대걸레로, 창문 얼룩은 작은 천으로 제거한다.
-- Features/Tools/Scripts/ToolWheel.cs와 UI/Wheel0~4.png, Player.prefab의 ClothGrip, MopGrip과 BrushGrip을 재사용한다. PlayerHands.cs의 Broom Item은 Player_Test.unity의 기존 Broom을 연결했다. 다른 씬에서도 이 참조를 지정한다. 휠에서 빗자루를 선택하면 거리에 관계없이 꺼내고 다른 도구로 전환하면 보관한다. E로 내려놓을 수 있다.
+- Features/Tools/Scripts/ToolWheel.cs와 UI/Wheel0~4.png, Player.prefab의 ClothGrip, MopGrip과 BrushGrip을 재사용한다. PlayerHands.cs의 Broom Item은 Player_Test.unity의 기존 Broom을 연결했다. 다른 씬에서도 이 참조를 지정한다. 휠에서 빗자루를 선택하면 거리에 관계없이 꺼내고 다른 도구로 전환하면 보관한다. E로는 내려놓지 않는다.
 - Unity 6000.4.0f1 Play 모드에서 입력값을 직접 전달해 그림 네 장의 연결, 스크롤과 방향 선택, 네 가지 장착 상태, 빗자루 재사용 및 내려놓기, 운반 중 우클릭 우선순위를 확인했다. 실제 장치와 새 Input System 경로는 미검증이다.
 
-Player_Test.unity에서 Broom은 처음부터 비활성 상태로 보관한다. Play 모드에서 시작 시 바닥에 보이지 않고 휠로 장착, 빈손 전환으로 보관, 다시 장착되는 것을 확인했다. 직접 E로 내려놓은 빗자루는 다시 집을 수 있다.
+Player_Test.unity에서 Broom은 처음부터 비활성 상태로 보관한다. Play 모드에서 시작 시 바닥에 보이지 않고 휠로 장착, 빈손 전환으로 보관, 다시 장착되는 것을 확인했다.
 
 ### 창문용 작은 천
 
