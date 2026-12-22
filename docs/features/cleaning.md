@@ -50,3 +50,7 @@ Player_Test에서 대걸레로 젖은 피를 조준하고 좌클릭을 유지한
 ### 마구간의 발굽 자국
 
 [남문 마구간](medieval-village.md)의 FloorDirt.cs에 HoofMud를 열거형 마지막에 추가했다. 기존 장면의 직렬화 값과 신발 자국은 유지한다. 발굽 한 쌍을 한 묶음으로 두고 기존 대걸레만 허용한다. SouthStable_Test에서 빗자루와 솔로 제거 차단, 대걸레 부분 진행 후 재개와 전체 여섯 묶음 제거를 Play 모드에서 확인했다.
+
+### 테스트 씬 HUD
+
+DirtSurface의 닦기 마스크 변경과 FloorDirt의 오염 제거량 변경 때 ProgressChanged로 [테스트 씬 HUD](ui.md)에 알린다. 바닥은 누적 제거량, 창문은 제거 픽셀 비율을 사용한다. SouthStable_Test에서 대걸레로 한 묶음 제거 시 남은 오염 5/6과 16%, 여섯 묶음 모두 제거 시 100%를 확인한다.

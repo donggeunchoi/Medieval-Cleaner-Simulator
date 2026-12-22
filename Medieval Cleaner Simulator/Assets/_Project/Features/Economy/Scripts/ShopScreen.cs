@@ -32,6 +32,7 @@ public sealed class ShopScreen : MonoBehaviour
 
     [Header("상단 정보")]
     [SerializeField] private Text goldText;
+    [SerializeField] private Text silverText;
     [SerializeField] private Text reputationText;
     [SerializeField] private Text dayText;
 
@@ -136,6 +137,7 @@ public sealed class ShopScreen : MonoBehaviour
     private void Refresh()
     {
         goldText.text = "금화  " + user.Gold;
+        silverText.text = "은화  " + user.Silver;
         reputationText.text = "평판  " + user.Reputation;
         dayText.text = "작업일  " + store.Day + "일";
         foreach (ShopItemCard card in tabs.SelectMany(_tab => _tab.Cards))
@@ -150,14 +152,27 @@ public sealed class ShopScreen : MonoBehaviour
     {
         ItemDef item = EconomyCatalog.Items[selected.ItemId];
         PurchaseResult check = store.CheckPurchase(item.Id);
-        bool affordable = user.Gold >= item.Price;
+        int goldLeft = user.Gold - item.Price;
+        int silverLeft = user.Silver - item.SilverPrice;
+        bool affordable = goldLeft >= 0 && silverLeft >= 0;
         detailIcon.sprite = selected.Icon;
         detailName.text = item.Name;
         detailEffect.text = item.Effect;
-        priceText.text = item.Price + " 금화";
+        priceText.text = ShopItemCard.PriceLabel(item.Price, item.SilverPrice);
         ownedText.text = item.Kind == EItemKind.Consumable ? user.CountOf(item.Id) + " / " + EconomyConfig.CleanerStack : user.Has(item.Id) ? "보유" : "없음";
         balanceLabel.text = affordable ? "구매 후 잔액" : "부족한 금액";
-        balanceText.text = Math.Abs(user.Gold - item.Price) + " 금화";
+        if (!affordable)
+        {
+            balanceText.text = ShopItemCard.PriceLabel(Math.Max(0, -goldLeft), Math.Max(0, -silverLeft));
+        }
+        else if (item.SilverPrice == 0)
+        {
+            balanceText.text = $"{goldLeft} 금화";
+        }
+        else
+        {
+            balanceText.text = item.Price == 0 ? $"{silverLeft} 은화" : $"{goldLeft} 금화 · {silverLeft} 은화";
+        }
         depotText.text = user.DepotUsed + " / " + user.DepotCapacity + "칸";
         buyButton.interactable = check.Ok;
         buyLabel.text = check.Reason == EPurchaseFailReason.Limit ? "보유 중" : "구매";

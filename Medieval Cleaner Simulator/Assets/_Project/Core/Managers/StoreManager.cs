@@ -12,6 +12,7 @@ public sealed class StoreManager : MonoBehaviour
     public static StoreManager Instance { get; private set; }
 
     [SerializeField] private UserManager user;
+    [SerializeField] private TextAsset shopData;
 
     private readonly List<LedgerRow> ledger = new List<LedgerRow>();
     private readonly Dictionary<int, SettleResult> settled = new Dictionary<int, SettleResult>();
@@ -59,6 +60,7 @@ public sealed class StoreManager : MonoBehaviour
 
     public void StartNewGame()
     {
+        EconomyCatalog.LoadShop(shopData.text);
         ledger.Clear();
         settled.Clear();
         nextRunId = 1;
@@ -74,7 +76,7 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 상점 ----------
 
-    // 검사 순서: 장소, 소유 한도, 보관 칸, 금화
+    // 검사 순서: 장소, 소유 한도, 보관 칸, 금화, 은화
     public PurchaseResult CheckPurchase(string _itemId)
     {
         ItemDef item = EconomyCatalog.Items[_itemId];
@@ -99,7 +101,14 @@ public sealed class StoreManager : MonoBehaviour
             result.Shortfall = item.Price - user.Gold;
             return result;
         }
-        return new PurchaseResult { Price = item.Price };
+        if (user.Silver < item.SilverPrice)
+        {
+            int shortage = item.SilverPrice - user.Silver;
+            PurchaseResult result = Reject(EPurchaseFailReason.Silver, $"은화 부족 (부족액 {shortage})");
+            result.Shortfall = shortage;
+            return result;
+        }
+        return new PurchaseResult { Price = item.Price, SilverPrice = item.SilverPrice };
     }
 
     public PurchaseResult Purchase(string _itemId)
@@ -110,9 +119,22 @@ public sealed class StoreManager : MonoBehaviour
             return result;
         }
         ItemDef item = EconomyCatalog.Items[_itemId];
-        int before = user.Gold;
-        user.ApplyPurchase(item, result.Price);
-        ledger.Add(CreateRow("buy-" + nextPurchaseId, 1, Day, _itemId, ECurrency.Gold, before, -result.Price, 0, Arrears, item.Name));
+        int gold = user.Gold;
+        int silver = user.Silver;
+        if (!user.TrySpend(result.Price, result.SilverPrice))
+        {
+            return CheckPurchase(_itemId);
+        }
+        user.ApplyPurchase(item);
+        string key = "buy-" + nextPurchaseId;
+        if (result.Price > 0 || result.SilverPrice == 0)
+        {
+            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, gold, -result.Price, 0, Arrears, item.Name));
+        }
+        if (result.SilverPrice > 0)
+        {
+            ledger.Add(CreateRow(key, result.Price > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, silver, -result.SilverPrice, 0, Arrears, item.Name));
+        }
         nextPurchaseId++;
         NotifyChanged();
         purchased.OnNext(_itemId);

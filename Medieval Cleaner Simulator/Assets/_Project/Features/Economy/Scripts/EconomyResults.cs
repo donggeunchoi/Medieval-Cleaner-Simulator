@@ -16,6 +16,7 @@ public sealed class PurchaseResult
     public EPurchaseFailReason Reason { get; internal set; }
     public string Message { get; internal set; }
     public int Price { get; internal set; }
+    public int SilverPrice { get; internal set; }
     public int Shortfall { get; internal set; }
 }
 
