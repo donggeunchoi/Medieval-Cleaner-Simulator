@@ -29,3 +29,5 @@ Player_Test.unity에서 물통을 제거하고 시작점 뒤편의 젖은 피 �
 Player_Test.unity의 시작점 오른쪽 뒤에 [시체와 임시 수레](body-delivery.md)를 배치하고 인계 전후 모습을 확인했다.
 
 Player_Test.unity 왼쪽에 쓰레기 10개를 추가했다. Cart 측면 선반에 [보따리와 시체를 함께 실어 확인했다](litter-bag.md).
+
+- [버들나루 마을 기획안](medieval-village.md)에 거점 동선, 현장 연결, VARCO 3D 제작 순서와 검수 기준을 기록했다.
