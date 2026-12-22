@@ -9,11 +9,11 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 | [UserManager](user.md) | 금화, 은화, 의뢰서 목록, 평판, 장비·세정제·가구, 집·거점·마차 단계 | 보유 확인, 보관·적재 칸, 가구 배치·회수 |
 | StoreManager | 작업일, 미납금, 장부, 진행 중 의뢰, 정산 결과 | 구매, 해금, 수락, 진척, 정산, 포기, 예정 지출 |
 
-금화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다. 가격과 계약 수치는 `Features/Economy/Scripts/EconomyCatalog.cs`에서만 고친다.
+금화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다. 판매 상품의 가격은 ShopData.csv에서, 계약 수치는 `Features/Economy/Scripts/EconomyCatalog.cs`에서 고친다.
 
 [상점 판매 목록](../../features/systems.md#상점과-보관)에서 상품별 ID·이름·가격을 확인한다. 기획서 정리 시 시작 지급품 2종을 제외한 판매 상품 16종을 Unity 카탈로그와 대조했다.
 
-[ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)는 판매 상품 열람용이다. CSV를 다시 읽어 16개 상품의 ID, 이름, 분류, 금화 가격, 효과가 Unity 카탈로그와 일치하는지 확인했다.
+[ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)는 판매 상품의 원본이다. EconomyManagers.prefab의 StoreManager에 연결된 TextAsset을 새 게임 시작 시 읽는다. 기본 지급품 2개는 카탈로그에 유지한다.
 
 ## 다른 기능에서 호출하기
 
@@ -41,14 +41,14 @@ private void Start()
 ## 검증 방법
 
 - `Economy_Test` 씬에서 Play하면 도달 검산 7건을 자동 진행한다. Console 마지막 줄이 `[Economy_Test] 통과`이고 직전 단계가 7일, 955금화, 평판 65, 미납 0이면 정상이다.
-- `Shop_Test` 씬에서 Play하고 `테스트: 마구간 의뢰 완료`를 누르면 100금화가 생긴다. 넓은 빗자루를 사면 40금화가 남고 카드와 버튼이 `보유 중`으로 바뀐다. 금화가 모자란 상품은 부족액을 표시하고 구매 버튼이 잠긴다.
+- `Shop_Test` 씬에서 Play하고 `마구간 의뢰 완료`를 누르면 100금화가 생긴다. 넓은 빗자루를 사면 40금화가 남고 카드와 버튼이 `보유 중`으로 바뀐다. 금화가 모자란 상품은 부족액을 표시하고 구매 버튼이 잠긴다.
 - Test Runner의 EditMode에서 `EconomyManagersTests`와 `ShopScreenTests`를 실행한다.
 
 ## 작업 기록
 
 ### 2026-12-22 · UserManager와 StoreManager 구현
 
-- 추가: `Core/Managers`의 `UserManager.cs`, `StoreManager.cs`, `EconomyManagers.prefab`. `Core/Enums`의 `EItemKind`, `EPurchaseFailReason`, `EContractPhase`. `Features/Economy/Scripts`의 `EconomyCatalog.cs`, `EconomyResults.cs`. `Scenes/TestScenes/Economy_Test.unity`, `Tests/EconomyTest.cs`, `Tests/Editor/EconomyManagersTests.cs`.
+- 추가: `Core/Managers`의 `UserManager.cs`, `StoreManager.cs`와 `Prefabs/Managers`의 `EconomyManagers.prefab`. `Core/Enums`의 `EItemKind`, `EPurchaseFailReason`, `EContractPhase`. `Features/Economy/Scripts`의 `EconomyCatalog.cs`, `EconomyResults.cs`. `Scenes/TestScenes/Economy_Test.unity`, `Tests/EconomyTest.cs`, `Tests/Editor/EconomyManagersTests.cs`.
 - 결정: 금화와 평판은 유저가 가진 정보로 보아 UserManager에 둔다. 같은 `runId`로 다시 정산하면 저장된 결과를 돌려주고 보상은 다시 주지 않는다. 씬을 옮겨도 유지되고, 중복 생성된 매니저는 제거된다.
 - 검증: main 35fcf4a를 복사한 임시 프로젝트의 Unity 6000.4.0f1에서 20건 통과. 기획 검수 시험(T04~T70)의 금액, 실제 Play에서 도달 검산, Main 씬 이동 뒤 유지와 중복 제거, Lobby에서 시작해 Main에서 정산하고 Lobby로 돌아와도 진행이 유지되는지를 포함한다.
 - main 37d2097(대장간 UI) 반영 후 팀 프로젝트의 Unity 6000.4.0f1에서 같은 20건을 다시 실행해 모두 통과했다.
@@ -58,7 +58,7 @@ private void Start()
 
 ### 2026-12-22 · 도구 상점 화면
 
-- 추가: `Features/Economy/Prefabs`의 `ShopScreen.prefab`, `ShopItemCard.prefab`. `Features/Economy/Scripts`의 `ShopScreen.cs`, `ShopItemCard.cs`. `Features/Economy/UI`의 PNG 31장. `Scenes/TestScenes/Shop_Test.unity`, `Tests/ShopTest.cs`, `Tests/Editor/ShopScreenTests.cs`.
+- 추가: `Prefabs/Economy`의 `ShopScreen.prefab`, `ShopItemCard.prefab`. `Features/Economy/Scripts`의 `ShopScreen.cs`, `ShopItemCard.cs`. `Features/Economy/UI`의 PNG 31장. `Scenes/TestScenes/Shop_Test.unity`, `Tests/ShopTest.cs`, `Tests/Editor/ShopScreenTests.cs`.
 - 사용: 씬에 `ShopScreen.prefab`과 EventSystem을 놓고 `Open()`으로 연다. 닫히면 `Closed`가 발행된다. 매니저가 있는 상태에서만 동작한다. 플레이어 입력 차단과 커서 표시는 여는 쪽이 맡는다.
 - 결정: [05 대장간의 불씨](ui.md)의 shop 화면 구성을 따르되, 판매 상품이 16종이어서 왼쪽을 청소 도구·확장·가구 목록으로 바꿨다. 구매 가능 여부와 거부 사유는 StoreManager의 `CheckPurchase` 결과를 그대로 보여 준다.
 - 그림: 05-Forge 부품 SVG를 PNG로 변환했고 원본 SVG는 바꾸지 않았다. 들것, 세정제, 마차, 침대, 탁자, 의자, 수납장, 장식은 원본이 없어 같은 색으로 새로 그렸다. UI 담당자의 확인이 필요하다.
@@ -71,3 +71,15 @@ private void Start()
 - PR #18의 EconomyManagers와 PR #19의 로비 UI를 Lobby.unity에 함께 유지하고 씬 루트 참조를 합쳤다.
 - `LobbyIntegrationTests.cs`로 Inspector 참조, 설정·크레딧과 게임 시작 후 경제 상태 유지를 확인한다. Unity 6000.4.0f1 배치 EditMode에서 기존 경제·상점 24건과 신규 통합 2건, 총 26건이 통과했다(실패·건너뜀 0). 게임 시작 버튼으로 Main에 이동한 뒤 같은 매니저, 100금화·1작업일 유지도 확인했다. 실제 장치 입력과 독립 실행 빌드 종료는 이번 검사에 포함하지 않았다.
 - [병합 충돌 해결 기록](../troubleshooting/lobby-economy-ui-merge.md)
+
+### 상점 CSV와 통화별 결제
+
+- 열 순서는 `id,name,kind,priceGold,priceSilver,effect`다. 16개 상품의 기존 금화 가격은 유지했고 은화는 모두 0이다. 쉼표를 포함한 설명은 큰따옴표로 감싼다. CsvRows.cs를 의뢰서와 공유한다.
+- 상품 ID는 프리팹 카드의 ItemId와 일치해야 한다. 새 상품은 카드와 탭 연결이 필요하다. 잘못된 헤더·분류·중복 번호·음수 가격은 카탈로그 교체 전에 거부한다.
+- ShopScreen과 ShopItemCard가 같은 상품 데이터를 읽는다. 두 가격이 모두 양수면 두 통화를 동시에 지불한다. 구매 전에 두 잔액을 검사하고 UserManager.TrySpend 성공 후 보유품과 장부를 갱신한다. 통화별 행은 같은 거래 키를 공유한다.
+- Shop_Test에서 의뢰 완료 → 100금화 → 넓은 빗자루 구매 → 40금화. EconomyManagersTests에서 임시 CSV의 37금화·4은화 상품을 80금화·3은화로 구매 거부, 80금화·6은화로 구매 후 43금화·2은화와 장부 2행을 확인한다.
+- Unity 6000.4.0f1에서 상품 카드 일치, 좌표 클릭 구매, 혼합 가격의 잔액 부족·성공, 은화 단독 결제와 통화별 장부 검사 통과. 테스트용 가격은 메모리에서만 적용했다.
+
+### 마을 게시판·상점
+
+Village_Test에서 [현장 게이지와 마을 상호작용](ui.md#24-이후-현장-게이지와-마을-상호작용)을 검사한다. 수락은 Accept, 상품 표시는 CheckPurchase, 결제는 Purchase를 사용한다. 기존 경제 규칙에 따라 의뢰 도중에는 구매가 차단된다. 별도 시험에서 정산 후 넓은 빗자루 1개 구매와 60금화 차감을 확인했다.

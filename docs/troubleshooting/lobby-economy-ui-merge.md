@@ -1,4 +1,4 @@
-Lobby 씬에서 경제 매니저와 로비 UI를 함께 추가할 때 발생한 Git 병합 충돌을 해결했다.
+Unity 씬에 서로 다른 기능이 오브젝트와 루트 참조를 추가할 때 발생한 Git 병합 충돌을 양쪽 기능을 유지하여 해결했다.
 
 ## 증상과 재현 조건
 
@@ -27,3 +27,22 @@ Test Runner의 EditMode에서 `LobbyIntegrationTests`, `EconomyManagersTests`, `
 [오류 해결 기록 목차](README.md)
 
 [후속 로비 프리팹·메시 검증](lobby-ui-assets.md)
+
+## Player_Test에서 같은 원인 재발 · PR #25와 #26
+
+### 재현 조건과 원인
+
+`2109f68`의 HUD와 `74fe53b`의 의뢰 오염을 함께 병합하면 `Assets/_Project/Scenes/TestScenes/Player_Test.unity`의 `SceneRoots` 한 곳에서 내용 충돌이 발생한다. #25는 HUD와 경제 매니저 루트 2개, #26은 오염·창문·천장 관련 루트 13개를 같은 목록 끝에 추가했다. 한쪽을 선택하면 상대 기능이 씬에서 빠진다.
+
+씬 루트만 합쳐도 #25의 HUD에는 기존 오염 61개만 연결된다. #26의 새 바닥 오염·거미줄 9개와 창문 2개도 집계하려면 `FieldHudView`와 `SurfaceProgressView`의 Inspector 목록을 함께 보완해야 한다.
+
+### 수정과 확인 절차
+
+- 양쪽 루트와 모든 기존 오브젝트 블록을 보존했다. 자동 병합된 `FloorDirt.cs`는 #25의 진행률 이벤트와 #26의 새 오염 종류·도구 판정을 함께 유지한다.
+- Unity 에디터에서 두 HUD의 `surfaces`에 새 오염 11개를 직접 연결해 각각 72개로 저장했다. 저장 전후를 비교해 기존 두 HUD 블록만 바뀌고 새 오염 참조용 블록 11개만 추가된 것을 확인했다. 런타임 검색이나 자동 참조 생성은 추가하지 않았다.
+- `ForgeSceneTests`에 오염 69개·창문 3개, 벽 관통 방지 컴포넌트와 팔 참조 보존, 오도구 차단 및 HUD의 0→1→95→100% 진행 검사를 추가했다. 기존 13개 씬의 참조 검사도 유지한다.
+- 정적 검사: 두 PR에서 변경한 직렬화 파일 64개의 로컬 ID 중복·누락 및 참조 GUID 누락 없음. 새 GUID 중복 없음. Main 씬, Unity 버전, Packages와 ProjectSettings 변경 없음.
+- Unity 6000.4.0f1 배치 EditMode에서 EconomyManagersTests·ShopScreenTests·LobbyIntegrationTests·ForgeSceneTests 총 47건 통과, 실패·건너뜀 0건, 종료 코드 0. 기존 45건과 신규 통합 2건을 포함한다. 최초 신규 검사 코드의 도메인 재로드 문제는 [별도 기록](unity-test-domain-reload-closure.md)처럼 수정 후 전체를 다시 실행했다.
+- 실제 마우스·키보드 조작, 소매 외형의 모든 화면 비율, 독립 실행 빌드는 이번 통합 검사에 포함하지 않는다.
+
+재발 확인: EditMode에서 `ForgeSceneTests`, `EconomyManagersTests`, `ShopScreenTests`, `LobbyIntegrationTests`를 실행한다. 새 청소 대상을 씬에 배치하면 두 HUD의 surfaces 목록에도 연결한다. Player_Test에서 새 오염을 지정 도구로 청소하고 HUD 잔여 수가 감소하는지 확인한다.

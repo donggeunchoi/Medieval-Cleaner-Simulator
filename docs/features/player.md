@@ -15,7 +15,7 @@
 
 ## 작업 기록
 
-- Assets/_Project/Features/Player 아래 Scripts/FirstPersonPlayer.cs와 Prefabs/Player.prefab을 추가했다. 눈높이 1.6m, 수직 시야각 65°, 상하 ±80°, 보행 3m/s다. Inspector에서 Sensitivity를 조절한다.
+- Assets/_Project/Features/Player 아래 Scripts/FirstPersonPlayer.cs를 추가하고, Player.prefab은 Assets/_Project/Prefabs/Player에 둔다. 눈높이 1.6m, 수직 시야각 65°, 상하 ±80°, 보행 3m/s다. Inspector에서 Sensitivity를 조절한다.
 - 별도 Unity 프로젝트의 기본 입력 설정으로 컴파일했다. Play 모드에서 이동과 회전 메서드에 값을 직접 넣어 접지 후 60fps에서 대각선 0.4초에 약 1.2m, 장애물 앞 Z 3.15m 정지, 좌우 90° 회전과 상하 제한을 확인했다. 에디터 SearchDatabase 예외가 별도로 기록됐다. 실제 장치 입력과 새 Input System 경로, 메뉴 연동은 미검증이다.
 - [고프레임에서 이동이 끊기는 문제](../troubleshooting/player-high-fps.md)
 
@@ -52,7 +52,7 @@ Player_Test에서 빈손으로 WASD, Shift, Space, C를 사용한다. Unity 6000
 
 ## 공용 Unity 프로젝트에 통합
 
-저장소 안의 Medieval Cleaner Simulator 프로젝트에서 Assets/_Project/Core/Player/Movement에 FirstPersonPlayer.cs와 BareArms.cs를 두고 [상호작용 코드](interaction.md)는 옆의 Interaction 폴더에 두었다. 프리팹과 재질은 Features/Player 아래에 유지했다. Player.prefab에서 BareGrip과 양손 및 URP 카메라 참조를 확인한다.
+저장소 안의 Medieval Cleaner Simulator 프로젝트에서 Assets/_Project/Core/Player/Movement에 FirstPersonPlayer.cs와 BareArms.cs를 두고 [상호작용 코드](interaction.md)는 옆의 Interaction 폴더에 두었다. 재질은 Features/Player 아래에 유지하고 프리팹은 Prefabs/Player에 둔다. Player.prefab에서 BareGrip과 양손 및 URP 카메라 참조를 확인한다.
 
 Unity 6000.4.0f1에서 Player_Test를 Play하여 9개 테스트 그룹의 자동 검사 107개를 통과했다. 6개 스크립트 GUID가 이전과 동일하며 씬에 누락된 스크립트가 없었다. 테스트 중 에디터 SearchDatabase에서 인덱스 예외가 한 번 기록됐다. Lobby와 Main의 빌드 순서를 유지했다.
 
@@ -147,6 +147,12 @@ Player.prefab의 BroomGrip 아래에 SK_FPArms_Worker_Grip 인스턴스 FPArms�
 검증 결과: Unity 6000.4.0f1 배치 Play 모드에서 이동·장착·상호작용 메서드를 직접 호출해 맨손, 걷기, 빗자루, 앉기 화면을 캡처했다. 전신 그림자가 보였고 E 입력 뒤에도 빗자루를 들고 있었다. 실제 키 입력으로는 확인하지 않았다.
 
 PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에서 다시 확인했다. 맨손과 도구 4종, 상자 운반에서 팔과 전신 그림자가 보였고, E 입력 뒤 빗자루 유지, 빈손 선택 시 보관, 상자 배치가 동작했다. 빗자루와 대걸레의 쓸기 궤적은 같았고 시점 0°·30°·60°에서 소매 절단면이 보이지 않았다. 스크립트에서 메서드를 호출한 검사이며 실제 키 입력은 포함하지 않는다.
+
+### 벽 앞의 손과 도구
+
+벽에 붙어 서도 손과 도구가 벽을 뚫지 않게 Main Camera에 HeldItemClearance.cs를 붙였다. [원인과 검증 결과](../troubleshooting/held-item-wall-clipping.md)
+
+도구를 뻗을 때 소매 끝이 보이지 않도록 SK_FPArms_Worker_Grip.fbx의 상완을 연장했다. [원인과 검증 결과](../troubleshooting/tool-sleeve-cut-end.md)
 
 ## 빵집 입장 시점
 

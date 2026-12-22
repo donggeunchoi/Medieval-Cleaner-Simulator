@@ -160,9 +160,20 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
-    internal void ApplyPurchase(ItemDef _item, int _price)
+    // 두 통화 모두 결제 가능한 경우에만 한 번에 차감한다.
+    internal bool TrySpend(int _gold, int _silver)
     {
-        Gold -= _price;
+        if (_gold < 0 || _silver < 0 || Gold < _gold || Silver < _silver)
+        {
+            return false;
+        }
+        Gold -= _gold;
+        Silver -= _silver;
+        return true;
+    }
+
+    internal void ApplyPurchase(ItemDef _item)
+    {
         switch (_item.Kind)
         {
             case EItemKind.Furniture:

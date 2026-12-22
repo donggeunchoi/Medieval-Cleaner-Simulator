@@ -1,7 +1,9 @@
+using System;
+using System.Linq;
 using System.Collections.Generic;
 
 // ECO-01 경제 정의 데이터. 원본은 features/systems.md의 P1 계약 원장·상점과 보관·DEMO-DATA이며,
-// 웹 시제품 web/economy/data.js와 같은 값이다. 플레이 테스트 후 값 조정은 이 파일에서만 한다.
+// 웹 시제품 web/economy/data.js와 같은 값이다. 판매 상품은 ShopData.csv에서 읽는다.
 public static class EconomyConfig
 {
     public const int TaxPeriodDays = 7;
@@ -27,15 +29,17 @@ public sealed class ItemDef
     public string Id { get; }
     public string Name { get; }
     public int Price { get; }
+    public int SilverPrice { get; }
     public EItemKind Kind { get; }
     public bool Starter { get; }
     public string Effect { get; }
 
-    public ItemDef(string _id, string _name, int _price, EItemKind _kind, string _effect, bool _starter = false)
+    public ItemDef(string _id, string _name, int _price, EItemKind _kind, string _effect, bool _starter = false, int _silverPrice = 0)
     {
         Id = _id;
         Name = _name;
         Price = _price;
+        SilverPrice = _silverPrice;
         Kind = _kind;
         Effect = _effect;
         Starter = _starter;
@@ -127,29 +131,39 @@ public static class EconomyCatalog
         { 4, new RegionDef("IV", 50, true) },
     };
 
-    public static readonly ItemDef[] ItemList =
-    {
-        new ItemDef("BR-01", "기본 빗자루", 0, EItemKind.Equipment, "좁은 통로·작은 면적 접근, 유효 폭 0.5m", true),
-        new ItemDef("CT-01", "천", 0, EItemKind.Equipment, "가구·창틀·금속 장식 닦기", true),
-        new ItemDef("BR-02", "넓은 빗자루", 60, EItemKind.Equipment, "유효 폭 1m, 좁은 구역 접근 제한"),
-        new ItemDef("RK-01", "갈퀴", 30, EItemKind.Equipment, "낙엽 한 묶음 수거"),
-        new ItemDef("HB-01", "말 전용 솔", 40, EItemKind.Equipment, "말의 지정 부위 오염 제거"),
-        new ItemDef("SB-01", "작은 솔", 25, EItemKind.Equipment, "화분 외벽·석재 얼룩"),
-        new ItemDef("GR-01", "잔디 도구", 65, EItemKind.Equipment, "잔디 높이·가장자리 정돈"),
-        new ItemDef("SH-01", "전정가위", 75, EItemKind.Equipment, "돌출 가지·관목 수형 다듬기"),
-        new ItemDef("LT-01", "들것", 90, EItemKind.Equipment, "전사자 이송·인계"),
-        new ItemDef("CL-01", "세정제", 10, EItemKind.Consumable, "석재 얼룩 1회분, 한 칸 최대 5회분"),
-        new ItemDef("CART", "말과 마차", 180, EItemKind.Upgrade, "현장 적재 +3칸"),
-        new ItemDef("DEPOT", "거점 확장", 200, EItemKind.Upgrade, "장비 보관 6 → 12칸"),
-        new ItemDef("HOME", "주택 확장", 240, EItemKind.Upgrade, "배치 영역 확대, 주기 세액 20 → 40"),
-        new ItemDef("BED", "침대", 70, EItemKind.Furniture, "생활 가구"),
-        new ItemDef("TABLE", "탁자", 45, EItemKind.Furniture, "생활 가구"),
-        new ItemDef("CHAIR", "의자", 20, EItemKind.Furniture, "생활 가구"),
-        new ItemDef("CHEST", "수납장", 50, EItemKind.Furniture, "생활 가구"),
-        new ItemDef("VASE", "장식", 15, EItemKind.Furniture, "장식품"),
-    };
+    public static ItemDef[] ItemList { get; private set; } = Array.Empty<ItemDef>();
+    public static Dictionary<string, ItemDef> Items { get; private set; } = new Dictionary<string, ItemDef>();
 
-    public static readonly Dictionary<string, ItemDef> Items = BuildItemMap();
+    internal static void LoadShop(string _csv)
+    {
+        List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
+        string[] header = { "id", "name", "kind", "priceGold", "priceSilver", "effect" };
+        if (rows.Count < 2 || !rows[0].SequenceEqual(header))
+        {
+            throw new FormatException("ShopData.csv 열 이름 또는 상품 목록 오류");
+        }
+
+        List<ItemDef> items = new List<ItemDef>
+        {
+            new ItemDef("BR-01", "기본 빗자루", 0, EItemKind.Equipment, "좁은 통로·작은 면적 접근, 유효 폭 0.5m", true),
+            new ItemDef("CT-01", "천", 0, EItemKind.Equipment, "가구·창틀·금속 장식 닦기", true),
+        };
+        HashSet<string> ids = new HashSet<string>(items.Select(_item => _item.Id));
+        for (int i = 1; i < rows.Count; i++)
+        {
+            string[] row = rows[i];
+            if (row.Length != header.Length || string.IsNullOrWhiteSpace(row[0]) || string.IsNullOrWhiteSpace(row[1]) ||
+                !ids.Add(row[0]) || !Enum.TryParse(row[2], out EItemKind kind) || kind.ToString() != row[2] || !Enum.IsDefined(typeof(EItemKind), kind) ||
+                !int.TryParse(row[3], out int gold) || gold < 0 || !int.TryParse(row[4], out int silver) || silver < 0)
+            {
+                throw new FormatException($"ShopData.csv {i + 1}행의 상품 번호, 이름, 분류 또는 가격 오류");
+            }
+            items.Add(new ItemDef(row[0], row[1], gold, kind, row[5], false, silver));
+        }
+
+        ItemList = items.ToArray();
+        Items = BuildItemMap();
+    }
 
     public static readonly ContractDef[] Contracts =
     {

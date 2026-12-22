@@ -45,6 +45,7 @@ public sealed class ShopScreenTests
         yield return null;
         yield return null;
         UserManager user = UserManager.Instance;
+        Assert.AreEqual("은화  0", TextOf("Silver"));
         Assert.AreEqual("넓은 빗자루", TextOf("DetailName"));
         Assert.IsFalse(Find("BuyButton").GetComponent<Button>().interactable);
         Assert.AreEqual("금화 부족 (부족액 60)", TextOf("Message"));
@@ -106,6 +107,7 @@ public sealed class ShopScreenTests
     {
         EditorSceneManager.OpenScene(TestScene);
         ShopItemCard[] cards = Object.FindObjectsByType<ShopItemCard>(FindObjectsInactive.Include);
+        Object.FindAnyObjectByType<StoreManager>().StartNewGame();
         IEnumerable<string> forSale = EconomyCatalog.ItemList.Where(_item => !_item.Starter).Select(_item => _item.Id);
         CollectionAssert.AreEquivalent(forSale, cards.Select(_card => _card.ItemId));
     }

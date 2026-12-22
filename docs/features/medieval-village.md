@@ -25,7 +25,7 @@ Unity에서 `Assets/_Project/Scenes/TestScenes/PlayerHome_Test.unity`를 연다.
 | Hearth | 1.82 × 0.79 × 2.88 | `c13febdf-0bfc-4245-87d8-273e39b2bb72` |
 | Hutch | 1.25 × 0.49 × 1.94 | `f22c4af2-9497-4b5e-8ab2-b94133d5ec06` |
 
-가구별 원본은 삼각형 25,000개와 2048×2048 색상 텍스처를 사용한다. Blender에서 제작한 나머지 구조와 소품을 함께 배치하고 Unity의 `Assets/_Project/Art/House/CottageInterior/CottageInterior.prefab`에 옮겼다. Scene 뷰에서 Ceiling, Front wall, Chandelier를 숨기면 전체 배치를 볼 수 있다. 벽걸이 직물, 창가 화분, 허브 다발, 구리 팬, 식탁 음식과 촛대를 추가했다. Unity에서 바닥과 벽, 식탁 등 15개 오브젝트에는 Blender의 재질과 조명을 구운 SunAndHearth.png를 적용했다. 배치를 바꾸면 그림자를 다시 구워야 한다. 전체 구도를 위해 씬의 Front wall 렌더러는 Shadows Only로 설정했다. 실내 시점에서는 On으로 바꾼다.
+가구별 원본은 삼각형 25,000개와 2048×2048 색상 텍스처를 사용한다. Blender에서 제작한 나머지 구조와 소품을 함께 배치하고 Unity의 `Assets/_Project/Prefabs/Art/House/CottageInterior/CottageInterior.prefab`에 옮겼다. Scene 뷰에서 Ceiling, Front wall, Chandelier를 숨기면 전체 배치를 볼 수 있다. 벽걸이 직물, 창가 화분, 허브 다발, 구리 팬, 식탁 음식과 촛대를 추가했다. Unity에서 바닥과 벽, 식탁 등 15개 오브젝트에는 Blender의 재질과 조명을 구운 SunAndHearth.png를 적용했다. 배치를 바꾸면 그림자를 다시 구워야 한다. 전체 구도를 위해 씬의 Front wall 렌더러는 Shadows Only로 설정했다. 실내 시점에서는 On으로 바꾼다.
 
 Unity 6000.4.0f1에서 씬을 다시 열어 하위 오브젝트 28개의 메시와 재질 참조를 확인했다. Blender에서 Unity로 좌표축을 바꾸면서 삼각형 순서를 반전해 표면이 보이도록 했다. 반경 0.30m 캡슐을 X=-0.96m에서 Z=-1.75m부터 1.20m까지 이동시켜 러그 통로가 비어 있음을 확인했다.
 
@@ -108,7 +108,7 @@ Generate Image로 기준 시안을 잡고 Generate 3D로 입체화한다. 뒷면
 
 [농가 시안](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/client-house-farm.png>) · [정면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/farmhouse-front.png>) · [측면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/farmhouse-side.png>) · [마을 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/farmhouse-village.png>)
 
-VARCO 3D 작업 `bc511c95-1680-4f9b-92d4-5fb676ac1d0f`에서 만든 모델을 Blender로 변환해 `Assets/_Project/Art/House/Farmhouse/Farmhouse.prefab`으로 저장했다. 폭 8.4m, 높이 5.4m, 깊이 6.65m이며 삼각형 181,846개와 4096×4096 색상 텍스처를 사용한다. 본채, 창고, 문 앞 돌바닥에 Box Collider를 하나씩 배치했다.
+VARCO 3D 작업 `bc511c95-1680-4f9b-92d4-5fb676ac1d0f`에서 만든 모델을 Blender로 변환해 `Assets/_Project/Prefabs/Art/House/Farmhouse/Farmhouse.prefab`으로 저장했다. 폭 8.4m, 높이 5.4m, 깊이 6.65m이며 삼각형 181,846개와 4096×4096 색상 텍스처를 사용한다. 본채, 창고, 문 앞 돌바닥에 Box Collider를 하나씩 배치했다.
 
 Unity 6000.4.0f1에서 `Farmhouse_Test`의 정면과 측면을 촬영했다. `Village_Test`를 다시 열고 기존 Farmhouse가 비활성화된 자리 (7, 0, 48)에서 Farmhouse - VARCO가 길 쪽을 향하는 것을 확인했다. 두 씬은 Assets/_Project/Scenes에 있다. 시안의 발자국과 짚은 모델에서 생략됐다. 실내 진입, 오염 제거, 플레이 중 충돌 검증은 이번 외관 작업에 포함하지 않았다.
 
@@ -132,7 +132,7 @@ OpenBakery/EntryWall0.asset에서 양쪽 통로 위 회벽을 들보보다 안�
 
 [첨부 시안](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/client-house-bakery.png>) · [정면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-front.png>) · [측면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-side.png>) · [판매대와 화덕](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-detail.png>) · [시장 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-village.png>)
 
-VARCO 3D 작업 `3113bc0c-0f9d-49ad-8d59-cd7bcba40f33`의 GLB를 Blender에서 변환하고 Unity 6000.4.0f1에서 `Assets/_Project/Art/House/Bakery/Bakery.prefab`으로 저장했다. 폭 8.4m, 높이 6.5m, 깊이 6.6m, 삼각형 185,152개, 4096×4096 색상 텍스처다. 본체와 화덕, 판매대 및 계단에 Box Collider 총 5개를 배치했다.
+VARCO 3D 작업 `3113bc0c-0f9d-49ad-8d59-cd7bcba40f33`의 GLB를 Blender에서 변환하고 Unity 6000.4.0f1에서 `Assets/_Project/Prefabs/Art/House/Bakery/Bakery.prefab`으로 저장했다. 폭 8.4m, 높이 6.5m, 깊이 6.6m, 삼각형 185,152개, 4096×4096 색상 텍스처다. 본체와 화덕, 판매대 및 계단에 Box Collider 총 5개를 배치했다.
 
 `Assets/_Project/Scenes/TestScenes/Bakery_Test.unity`에서 외관을 촬영했다. `Village_Test.unity`를 다시 열고 (58.5, 0, 11.25)의 Bakery - VARCO가 시장을 향하는지 확인했다. 가판대와 기존 건물 위치는 유지했다. 실내, 오염 제거 및 플레이 중 충돌 검증은 이번 외관 작업에 포함하지 않았다.
 
@@ -142,7 +142,7 @@ VARCO 3D 작업 `3113bc0c-0f9d-49ad-8d59-cd7bcba40f33`의 GLB를 Blender에서 �
 
 Assets/_Project/Scenes/TestScenes/BakeryInterior_Test.unity에서 Play를 누른다. 10×8m 독립 실내이며 외관에서 자동으로 전환되지는 않는다. 입구에서 왼쪽은 제빵실, 오른쪽은 재료 창고이고 두 방 사이에도 통로가 있다. 우클릭을 유지하고 도구를 선택한 뒤 놓는다. 좌클릭을 유지해 빗자루로 먼지 5곳, 대걸레로 진흙 발자국 4곳, 작은 솔로 굳은 얼룩 5곳을 제거한다. 창문 4곳은 천이나 빈손으로 클릭 후 드래그하고, 쓰레기 10개는 빈손으로 클릭한다. 실내 의뢰 정산과 쓰레기 인계는 별도 작업이다.
 
-Assets/_Project/Art/House에 기존 ThatchHome, CottageInterior, Farmhouse, Bakery를 메타 파일과 함께 옮겼다. Bakehouse/Bakehouse.prefab은 Blender로 제작한 실내에 VARCO 3D 화덕, 진열장, 작업대를 결합한다. 모델당 30,000삼각형, 2048×2048 색상 텍스처다. Source~에 둔 GLB는 파일 탐색기에서 열며 Unity가 중복 임포트하지 않는다. Previews에 시안과 Unity 촬영 이미지를 저장한다.
+Assets/_Project/Art/House에 기존 ThatchHome, CottageInterior, Farmhouse, Bakery를 메타 파일과 함께 옮겼다. 현재 프리팹 `Assets/_Project/Prefabs/Art/House/Bakehouse/Bakehouse.prefab`은 Blender로 제작한 실내에 VARCO 3D 화덕, 진열장, 작업대를 결합한다. 모델당 30,000삼각형, 2048×2048 색상 텍스처다. Source~에 둔 GLB는 파일 탐색기에서 열며 Unity가 중복 임포트하지 않는다. Previews에 시안과 Unity 촬영 이미지를 저장한다.
 
 Unity 6000.4.0f1 별도 검증 프로젝트의 Play 모드에서 플레이어, 빗자루 참조를 확인했다. 바닥 14곳과 창문 4곳의 중심 조준을 레이캐스트로 확인했다. 바닥 청소 메서드에 도구와 진행량을 전달해 잘못된 도구 차단, 부분 진행, 완료 후 비활성화를 확인했다. 실제 마우스 조작, 쓰레기 수거 및 전 구간 이동은 미검증이다. 촬영 때 플레이어를 숨겼고 배치도에서만 천장과 샹들리에를 숨겼다. 테스트 중 UnityEditor.Search.SearchDatabase 예외가 기록됐지만 검사는 완료됐다. 최종 프로젝트의 짧은 경로 일괄 임포트는 예외 없이 종료됐다.
 
@@ -152,7 +152,7 @@ Unity 6000.4.0f1 별도 검증 프로젝트의 Play 모드에서 플레이어, �
 
 QuestLetters.csv 13번의 1단계 대걸레 의뢰를 위한 독립 테스트 공간이다. Assets/_Project/Scenes/TestScenes/SouthStable_Test.unity에서 Play 후 우클릭으로 대걸레를 선택한다. 문간에서 안장걸이까지 이어진 여섯 묶음을 2.5m 안에서 차례로 조준하고 왼쪽 버튼을 누르고 있으면 한 묶음당 약 2초에 사라진다. 짚과 말은 청소 대상이 아니다. 마을에서의 진입, 의뢰 수락과 보상 지급, 말 애니메이션은 포함하지 않았다.
 
-Blender로 8×8m 규모의 목조 말 칸, 여물통, 건초 더미, 안장 보관실을 제작했다. VARCO 3D 망아지(ba9f5ef8-7bd5-47e8-85c3-52a38b70a392)와 안장걸이(1ecd9f00-4e74-436b-bd2e-cc0de8f7b475)는 각각 삼각형 45,000개, 2K 색상 텍스처를 쓴다. Assets/_Project/Art/House/Stable/SouthStable.prefab이 실내 프리팹이다. Source~ 폴더에 원본 GLB, Previews에 Unity 촬영본을 저장했다.
+Blender로 8×8m 규모의 목조 말 칸, 여물통, 건초 더미, 안장 보관실을 제작했다. VARCO 3D 망아지(ba9f5ef8-7bd5-47e8-85c3-52a38b70a392)와 안장걸이(1ecd9f00-4e74-436b-bd2e-cc0de8f7b475)는 각각 삼각형 45,000개, 2K 색상 텍스처를 쓴다. Assets/_Project/Prefabs/Art/House/Stable/SouthStable.prefab이 실내 프리팹이다. Source~ 폴더에 원본 GLB, Previews에 Unity 촬영본을 저장했다.
 
 Unity 6000.4.0f1 별도 검증 프로젝트의 Play 모드에서 기존 ToolWheel.CleanFloor를 호출해 조준과 제거를 검사했다. 빗자루와 솔은 지우지 못했고 대걸레로 중간 진행 후 재개하여 6/6을 지웠다. 수동 입력은 미검증이다. 검증 중 UnityEditor.Search.SearchDatabase 예외가 기록됐으나 최종 프로젝트의 일괄 임포트는 예외 없이 종료됐다.
 
@@ -162,7 +162,7 @@ Unity 6000.4.0f1 별도 검증 프로젝트의 Play 모드에서 기존 ToolWhee
 
 QuestLetters.csv 03번의 건축 및 가구 시안이다. Assets/_Project/Scenes에서 BellTower_Test는 외관, BellTowerInterior_Test는 플레이어가 있는 실내다. 두 씬 간 자동 이동은 없다. 1층 입구 왼쪽에서 올라가며 단높이 0.17m, 깊이 0.4m, 폭 1.8m인 목재 계단을 12단씩 여섯 구간으로 배치했다. 최상층 바닥은 12.24m에 있다. 동쪽 창턱에 둥지와 알 두 개를 두었다. 오염과 청소 판정은 별도 팀 작업이며 종과 밧줄은 정적인 소품이다.
 
-Assets/_Project/Art/House/BellTower에 AbbeyTower 및 Belfry 프리팹을 저장했다. VARCO 3D 원본은 Abbey.glb(499133bf-b998-4198-be92-2687b0327721, 95,000삼각형, 4K), Bell.glb(117fcc0e-9b35-4582-aa79-44cc9bd38ac4, 35,000삼각형, 2K)다.
+Assets/_Project/Prefabs/Art/House/BellTower에 AbbeyTower 및 Belfry 프리팹을 저장했다. VARCO 3D 원본은 Abbey.glb(499133bf-b998-4198-be92-2687b0327721, 95,000삼각형, 4K), Bell.glb(117fcc0e-9b35-4582-aa79-44cc9bd38ac4, 35,000삼각형, 2K)다.
 
 Unity 6000.4.0f1 별도 검증 프로젝트에서 Play 모드로 CharacterController.Move를 호출해 1층에서 최상층까지 왕복하고 FloorDirt가 0개임을 확인했다. 수동 입력은 미검증이다. UnityEditor.Search.SearchDatabase 예외가 검증 중 기록됐으나 왕복 및 캡처를 완료했고 최종 프로젝트 임포트는 정상 종료했다.
 

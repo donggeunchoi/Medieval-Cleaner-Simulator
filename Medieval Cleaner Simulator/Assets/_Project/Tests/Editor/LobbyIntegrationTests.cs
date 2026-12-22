@@ -89,7 +89,7 @@ public sealed class LobbyIntegrationTests
         Assert.IsFalse(Field<GameObject>(ui, "settingsPopup").activeSelf);
 
         const string root = "Assets/_Project/Features/UI/";
-        const string prefab = root + "Lobby/LobbyUI.prefab";
+        const string prefab = "Assets/_Project/Prefabs/UI/Lobby/LobbyUI.prefab";
         Assert.AreEqual(prefab, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(ui.gameObject));
         string[] dependencies = AssetDatabase.GetDependencies(prefab);
         Assert.AreEqual(5, dependencies.Count(_path => _path.EndsWith(".ttf")));

@@ -22,7 +22,7 @@ Unity 6000.4.0f1 Play 모드에서 조준 방향과 입력을 지정해 한 번 
 
 ## 시체 모델 (VARCO)
 
-임시 도형으로 만든 Player_Test의 Body를 VARCO 3D로 생성한 마을 사람 시체로 교체했다. 프리팹은 Art/Corpse/Corpse_Villager.prefab이며 HandItem 유형은 Body다. 씬의 오브젝트 이름과 위치는 그대로다.
+임시 도형으로 만든 Player_Test의 Body를 VARCO 3D로 생성한 마을 사람 시체로 교체했다. 프리팹은 Prefabs/Art/Corpse/Corpse_Villager.prefab이며 HandItem 유형은 Body다. 씬의 오브젝트 이름과 위치는 그대로다.
 
 - 제작: 기준 이미지(T_Corpse_Villager_Concept.png)를 Generate Image로 만들고 Generate 3D(삼각형 25,000, PBR 2048)로 변환했다. 비용은 50+200포인트다.
 - 보정: Blender 5.2에서 선 자세를 하늘을 보고 눕도록 돌리고 길이를 1.8m로 맞췄다. 떠 있던 머리와 발꿈치를 약 4cm 내려 바닥에 닿게 했다. 원점은 바닥면 중앙이고 머리는 -X 방향이다.
@@ -55,7 +55,7 @@ Unity 6000.4.0f1 Play 모드에서 조준 방향과 입력을 지정해 한 번 
 
 ### 천으로 감싼 시체
 
-Cart 아래의 임시 도형 WrappedBody를 Art/Corpse/Corpse_Wrapped.prefab으로 교체하고 Cart의 Wrapped Body 참조를 새 오브젝트에 연결했다. 평소에는 꺼져 있고 시체를 인계하면 켜진다. 조준은 Cart의 충돌체가 받으므로 이 프리팹에는 충돌체가 없다.
+Cart 아래의 임시 도형 WrappedBody를 Prefabs/Art/Corpse/Corpse_Wrapped.prefab으로 교체하고 Cart의 Wrapped Body 참조를 새 오브젝트에 연결했다. 평소에는 꺼져 있고 시체를 인계하면 켜진다. 조준은 Cart의 충돌체가 받으므로 이 프리팹에는 충돌체가 없다.
 
 - 제작: 기준 이미지(T_Corpse_Wrapped_Concept.png)를 Generate 3D(삼각형 15,000, PBR 2048)로 변환했다. 비용은 50+200포인트다.
 - 보정: 생성 결과에서 밧줄이 얼룩으로 뭉개져 Blender 5.2에서 밧줄 다섯 줄과 매듭을 따로 만들어 묶었다. 묶인 자리의 천을 조이고 바닥면을 평평하게 했다. 밧줄은 기존 Binding.mat을 사용한다.

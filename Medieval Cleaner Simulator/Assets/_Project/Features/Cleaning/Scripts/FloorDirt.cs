@@ -25,12 +25,16 @@ public sealed class FloorDirt : DirtSurface
         Soot,
         Grease,
         Handprints,
-        DriedDroppings
+        DriedDroppings,
+        Cobweb,
+        ReedFluff,
+        WoodShavings,
+        FloorWater
     }
 
     [SerializeField] private EResidue residue;
     [SerializeField, Range(0, 2)] private int variation;
-    private ToolWheel.ETool RequiredTool => residue switch
+    internal ToolWheel.ETool RequiredTool => residue switch
     {
         EResidue.Dust => ToolWheel.ETool.Broom,
         EResidue.HoofMud => ToolWheel.ETool.Mop,
@@ -54,12 +58,17 @@ public sealed class FloorDirt : DirtSurface
         EResidue.Soot => ToolWheel.ETool.Cloth,
         EResidue.Grease => ToolWheel.ETool.Cloth,
         EResidue.Handprints => ToolWheel.ETool.Cloth,
+        EResidue.Cobweb => ToolWheel.ETool.Broom,
+        EResidue.ReedFluff => ToolWheel.ETool.Broom,
+        EResidue.WoodShavings => ToolWheel.ETool.Broom,
+        EResidue.FloorWater => ToolWheel.ETool.Mop,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
 
     private static readonly int opacity = Shader.PropertyToID("_Opacity");
     private float progress;
+    internal override float Progress => progress;
     private MeshRenderer surfaceRenderer;
     private MaterialPropertyBlock properties;
 
@@ -86,6 +95,7 @@ public sealed class FloorDirt : DirtSurface
         progress = Mathf.Clamp01(progress + _amount);
         properties.SetFloat(opacity, 1f - progress);
         surfaceRenderer.SetPropertyBlock(properties);
+        NotifyProgressChanged();
         if (progress >= 1f)
         {
             gameObject.SetActive(false);
@@ -109,6 +119,10 @@ public sealed class FloorDirt : DirtSurface
         if (residue == EResidue.DriedDroppings)
         {
             return SampleDroppings(point, grain, clump);
+        }
+        if (residue >= EResidue.Cobweb)
+        {
+            return SampleModel(grain, clump);
         }
         if (residue >= EResidue.Ash)
         {
@@ -168,6 +182,18 @@ public sealed class FloorDirt : DirtSurface
         Color mud = Color.Lerp(new Color32(57, 32, 19, 255), new Color32(130, 76, 43, 255), clump);
         mud.a = coverage * fade * 0.95f;
         return mud;
+    }
+
+    // 거미줄과 별 2개 의뢰의 모델도 윤곽과 명암을 모델이 정한다. 물만 바닥이 비치도록 반투명하다.
+    private Color32 SampleModel(float _grain, float _clump)
+    {
+        return residue switch
+        {
+            EResidue.Cobweb => Color.Lerp(new Color32(196, 194, 188, 255), new Color32(246, 245, 240, 255), _grain),
+            EResidue.ReedFluff => Color.Lerp(new Color32(196, 178, 142, 255), new Color32(236, 224, 196, 255), _grain),
+            EResidue.WoodShavings => Color.Lerp(new Color32(186, 126, 66, 255), new Color32(232, 184, 116, 255), _clump * 0.6f + _grain * 0.4f),
+            _ => Color.Lerp(new Color32(46, 66, 80, 150), new Color32(74, 102, 118, 165), _clump)
+        };
     }
 
     private static Color32 SampleHoofMud(Vector2 _point, float _grain, float _clump)

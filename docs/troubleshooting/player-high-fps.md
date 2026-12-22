@@ -6,7 +6,7 @@ Unity 6000.4.0f1의 그래픽 없는 Play 모드에서 Player_Test를 실행하�
 
 ## 원인과 수정
 
-3m/s에서 프레임당 이동량 약 0.0006m가 CharacterController의 기본 최소 이동 거리 0.001m보다 작았다. Assets/_Project/Features/Player/Prefabs/Player.prefab의 Min Move Distance를 0으로 설정했다.
+3m/s에서 프레임당 이동량 약 0.0006m가 CharacterController의 기본 최소 이동 거리 0.001m보다 작았다. Assets/_Project/Prefabs/Player/Player.prefab의 Min Move Distance를 0으로 설정했다.
 
 ## 검증 결과
 

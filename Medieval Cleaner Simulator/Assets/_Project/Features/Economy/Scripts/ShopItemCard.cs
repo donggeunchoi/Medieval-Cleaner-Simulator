@@ -27,12 +27,21 @@ public sealed class ShopItemCard : MonoBehaviour
         frame.sprite = _selected ? selectedFrame : normalFrame;
     }
 
+    internal static string PriceLabel(int _gold, int _silver)
+    {
+        if (_silver == 0)
+        {
+            return $"{_gold} 금화";
+        }
+        return _gold == 0 ? $"{_silver} 은화" : $"{_gold} 금화 · {_silver} 은화";
+    }
+
     public void Refresh(StoreManager _store)
     {
         ItemDef item = EconomyCatalog.Items[itemId];
         PurchaseResult check = _store.CheckPurchase(itemId);
         nameText.text = item.Name;
-        stateText.text = check.Reason == EPurchaseFailReason.Limit ? "보유 중" : item.Price + " 금화";
+        stateText.text = check.Reason == EPurchaseFailReason.Limit ? "보유 중" : PriceLabel(item.Price, item.SilverPrice);
         stateText.color = check.Ok ? AffordableColor : BlockedColor;
     }
 }

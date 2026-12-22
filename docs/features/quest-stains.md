@@ -4,7 +4,7 @@
 
 ## 동작과 에셋
 
-| 의뢰 | 프리팹(Features/Dirt/Prefabs) | FloorDirt 종류 | 도구 | 모델·재질 | 삼각형(A/B) |
+| 의뢰 | 프리팹(Prefabs/Dirt) | FloorDirt 종류 | 도구 | 모델·재질 | 삼각형(A/B) |
 |---|---|---|---|---|---|
 | 13 범인은 발굽이 넷 | MudHoofprints_A, B | HoofClod | 대걸레 | Art/13 | 1,983 / 1,418 |
 | 16 한 줄짜리 왕명 | InkSpill_A, B | Ink | 작은 천 | Art/16 | 1,728 / 1,944 |
