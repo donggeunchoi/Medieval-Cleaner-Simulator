@@ -12,3 +12,4 @@
 | 대걸레 | 걸레 머리가 잘림 | [해결 기록](mop-visibility.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
 | 로비 통합 | 경제 매니저와 로비 UI 추가 후 Lobby.unity 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
+| 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
