@@ -43940,19 +43940,19 @@ PrefabInstance:
     m_Modifications:
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalPosition.x
-      value: 59.1
+      value: -1.85
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalPosition.y
-      value: 0
+      value: -29.96
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalPosition.z
-      value: 23.15
+      value: 1.46
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalRotation.w
-      value: 0
+      value: 0.190809
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalRotation.x
@@ -43960,7 +43960,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalRotation.y
-      value: 1
+      value: 0.9816272
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalRotation.z
@@ -43972,7 +43972,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalEulerAnglesHint.y
-      value: 180
+      value: 158
       objectReference: {fileID: 0}
     - target: {fileID: 1766275224240736364, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
       propertyPath: m_LocalEulerAnglesHint.z
@@ -46711,6 +46711,57 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: d518737a18549064786b37a705052675, type: 3}
   m_Name:
   m_EditorClassIdentifier: Assembly-CSharp::ToolWheel
+--- !u!20 &779999965 stripped
+Camera:
+  m_CorrespondingSourceObject: {fileID: 1204976428057174276, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
+  m_PrefabInstance: {fileID: 8545392107347348589}
+  m_PrefabAsset: {fileID: 0}
+--- !u!4 &779999966 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 8357441012859169990, guid: 81c090f9995687e4a9ccf1db21edd491, type: 3}
+  m_PrefabInstance: {fileID: 8545392107347348589}
+  m_PrefabAsset: {fileID: 0}
+--- !u!1001 &779999967
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: movement
+      value:
+      objectReference: {fileID: 779999961}
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: body
+      value:
+      objectReference: {fileID: 779999960}
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: hands
+      value:
+      objectReference: {fileID: 779999962}
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: eyes
+      value:
+      objectReference: {fileID: 779999965}
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: wheel
+      value:
+      objectReference: {fileID: 779999964}
+    - target: {fileID: 5819099898447210393, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: mop
+      value:
+      objectReference: {fileID: 779999966}
+    - target: {fileID: 4653793172254575797, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
+      propertyPath: m_Camera
+      value:
+      objectReference: {fileID: 779999965}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: 6219b6ddc453c4545be73dd7dfe3f4f6, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
@@ -46757,3 +46808,4 @@ SceneRoots:
   - {fileID: 312541376}
   - {fileID: 854822112}
   - {fileID: 779999991}
+  - {fileID: 779999967}
