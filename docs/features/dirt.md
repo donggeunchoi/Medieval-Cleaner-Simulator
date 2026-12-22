@@ -40,7 +40,7 @@ HoofClod는 모델이 윤곽을 정하고, 남문 마구간의 [HoofMud](cleanin
 
 ### 공통 오염 프리팹
 
-여러 의뢰에서 재사용할 오염을 Art/CommonDust에 프리팹으로 모았다. DryDust, MudTracks, Crust, DriedBlood, FreshBlood와 줍는 쓰레기 Scraps다. Player_Test의 기존 오브젝트 21개를 같은 이름과 위치로 프리팹에 연결했다. 모양은 기존처럼 FloorDirt.cs와 기본 도형이 만들며 공용 재질은 원래 폴더에 둔다. 창문 얼룩과 시체는 제외했다. 시체는 별도로 모델링할 예정이다.
+여러 의뢰에서 재사용할 오염을 Prefabs/Art/CommonDust에 프리팹으로 모았다. DryDust, MudTracks, Crust, DriedBlood, FreshBlood와 줍는 쓰레기 Scraps다. Player_Test의 기존 오브젝트 21개를 같은 이름과 위치로 프리팹에 연결했다. 모양은 기존처럼 FloorDirt.cs와 기본 도형이 만들며 공용 재질은 원래 폴더에 둔다. 창문 얼룩과 시체는 제외했다. 시체는 별도로 모델링할 예정이다.
 
 Unity 6000.4.0f1에서 연결 전후 씬의 배치·메시·재질·충돌체·설정값이 같음을 비교했다. Play 모드에서 메서드를 직접 호출해 오염 8곳의 도구별 제거, 다른 도구 한 종류 차단, 쓰레기 3개 줍기, 시체를 들어 수레에 싣기를 확인했다. 실제 마우스 입력은 검사하지 않았다.
 
@@ -48,7 +48,7 @@ DirtSurface.cs는 Play 전에도 오염을 실제 색으로 보여 준다. [해�
 
 ### 공통 오염의 모양 3가지
 
-같은 종류를 여러 개 놓아도 반복돼 보이지 않도록 FloorDirt.cs에 Variation(0~2)을 추가하고 윤곽을 DirtShapes.cs에 모았다. Art/CommonDust의 이름 없는 프리팹이 원래 모양(0)이고 `_B`(1), `_C`(2)는 그 프리팹의 변형이다. 도구와 청소 시간은 모양과 관계없이 같다. 굳은 똥 등 의뢰 전용 오염은 모델 A·B로 모양을 나누며, Variation은 색 무늬에만 영향을 준다.
+같은 종류를 여러 개 놓아도 반복돼 보이지 않도록 FloorDirt.cs에 Variation(0~2)을 추가하고 윤곽을 DirtShapes.cs에 모았다. Prefabs/Art/CommonDust의 이름 없는 프리팹이 원래 모양(0)이고 `_B`(1), `_C`(2)는 그 프리팹의 변형이다. 도구와 청소 시간은 모양과 관계없이 같다. 굳은 똥 등 의뢰 전용 오염은 모델 A·B로 모양을 나누며, Variation은 색 무늬에만 영향을 준다.
 
 | 종류 | 0 | _B | _C |
 |---|---|---|---|
@@ -65,7 +65,7 @@ Unity 6000.4.0f1 Play 모드에서 메서드를 직접 호출해 바닥·표면 
 
 ### 도구별 공통 오염 12종
 
-도구마다 3종류씩, 종류마다 Variation 0~2의 모양 3가지를 추가했다. 그림은 DirtPatterns.cs가 그리고 FloorDirt.cs가 도구를 정한다. 프리팹은 Art/CommonDust에 있으며 이름 규칙은 위와 같다(이름만 = 0, `_B` = 1, `_C` = 2).
+도구마다 3종류씩, 종류마다 Variation 0~2의 모양 3가지를 추가했다. 그림은 DirtPatterns.cs가 그리고 FloorDirt.cs가 도구를 정한다. 프리팹은 Prefabs/Art/CommonDust에 있으며 이름 규칙은 위와 같다(이름만 = 0, `_B` = 1, `_C` = 2).
 
 | 도구 | 종류 | 0 | _B | _C |
 |---|---|---|---|---|

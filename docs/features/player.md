@@ -15,7 +15,7 @@
 
 ## 작업 기록
 
-- Assets/_Project/Features/Player 아래 Scripts/FirstPersonPlayer.cs와 Prefabs/Player.prefab을 추가했다. 눈높이 1.6m, 수직 시야각 65°, 상하 ±80°, 보행 3m/s다. Inspector에서 Sensitivity를 조절한다.
+- Assets/_Project/Features/Player 아래 Scripts/FirstPersonPlayer.cs를 추가하고, Player.prefab은 Assets/_Project/Prefabs/Player에 둔다. 눈높이 1.6m, 수직 시야각 65°, 상하 ±80°, 보행 3m/s다. Inspector에서 Sensitivity를 조절한다.
 - 별도 Unity 프로젝트의 기본 입력 설정으로 컴파일했다. Play 모드에서 이동과 회전 메서드에 값을 직접 넣어 접지 후 60fps에서 대각선 0.4초에 약 1.2m, 장애물 앞 Z 3.15m 정지, 좌우 90° 회전과 상하 제한을 확인했다. 에디터 SearchDatabase 예외가 별도로 기록됐다. 실제 장치 입력과 새 Input System 경로, 메뉴 연동은 미검증이다.
 - [고프레임에서 이동이 끊기는 문제](../troubleshooting/player-high-fps.md)
 
@@ -52,7 +52,7 @@ Player_Test에서 빈손으로 WASD, Shift, Space, C를 사용한다. Unity 6000
 
 ## 공용 Unity 프로젝트에 통합
 
-저장소 안의 Medieval Cleaner Simulator 프로젝트에서 Assets/_Project/Core/Player/Movement에 FirstPersonPlayer.cs와 BareArms.cs를 두고 [상호작용 코드](interaction.md)는 옆의 Interaction 폴더에 두었다. 프리팹과 재질은 Features/Player 아래에 유지했다. Player.prefab에서 BareGrip과 양손 및 URP 카메라 참조를 확인한다.
+저장소 안의 Medieval Cleaner Simulator 프로젝트에서 Assets/_Project/Core/Player/Movement에 FirstPersonPlayer.cs와 BareArms.cs를 두고 [상호작용 코드](interaction.md)는 옆의 Interaction 폴더에 두었다. 재질은 Features/Player 아래에 유지하고 프리팹은 Prefabs/Player에 둔다. Player.prefab에서 BareGrip과 양손 및 URP 카메라 참조를 확인한다.
 
 Unity 6000.4.0f1에서 Player_Test를 Play하여 9개 테스트 그룹의 자동 검사 107개를 통과했다. 6개 스크립트 GUID가 이전과 동일하며 씬에 누락된 스크립트가 없었다. 테스트 중 에디터 SearchDatabase에서 인덱스 예외가 한 번 기록됐다. Lobby와 Main의 빌드 순서를 유지했다.
 

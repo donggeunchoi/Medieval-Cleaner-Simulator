@@ -6,6 +6,13 @@ Unity 개발 환경의 에디터 버전, 공통 패키지, 씬 구성과 빌드 
 
 Unity Hub에서 저장소 안의 `Medieval Cleaner Simulator` 폴더를 추가하고 Unity `6000.4.0f1`로 연다. Universal 3D 템플릿의 렌더 설정과 입력 설정을 사용한다. 기능별 에셋은 `Assets/_Project` 아래에 둔다.
 
+## 프리팹 관리
+
+프로젝트의 프리팹은 `Assets/_Project/Prefabs/` 아래 기능별 폴더에 둔다. `Managers`, `Economy`, `Player`, `Interaction`, `Dirt`, `UI/Lobby`, `Art/Corpse`, `Art/CommonDust`, `Art/House`로 구분하고, 건물은 `Art/House` 아래에서 종류별로 나눈다. 메시·재질·텍스처와 스크립트는 기존 기능 폴더에 둔다. 이동 시 프리팹과 `.meta`를 함께 옮겨 GUID를 보존하고 경로를 직접 지정하는 코드도 갱신한다.
+
+- 변경: 프로젝트의 프리팹 84개와 각 `.meta`를 새 폴더로 옮기고, 로비 UI 통합 검사의 프리팹 경로를 갱신했다. `AGENTS.md`에 새 프리팹 배치와 이동 기준을 추가했다.
+- 검증: 84개 프리팹과 메타 파일 내용을 이동 전과 비교하고 GUID 중복이 없음을 확인했다. 새 작업 공간의 Unity 6000.4.0f1 EditMode에서 `LobbyIntegrationTests`, `EconomyManagersTests`, `ShopScreenTests` 27건이 통과했다. 최초 임포트 중 기존 ShaderGraph 패키지 컴파일 오류는 API Updater 처리 후 해소됐다.
+
 ## 씬 구성
 
 | 씬 | 용도 | 빌드 순서 |

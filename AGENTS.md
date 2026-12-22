@@ -65,6 +65,7 @@ Assets/
     Features/Environment/
     Features/UI/
     Data/
+    Prefabs/
     Art/
     Audio/
     Scenes/
@@ -72,7 +73,9 @@ Assets/
     Tests/
   ThirdParty/
 ```
-- 기능 내부는 필요에 따라 Scripts, Prefabs, Data, Tests로 구분한다.
+- 기능 내부는 필요에 따라 Scripts, Data, Tests로 구분한다.
+- 프로젝트 프리팹은 `Assets/_Project/Prefabs/` 아래에 기능별 상세 폴더를 만들어 관리한다. 새 프리팹도 해당 폴더에 저장한다.
+- 프리팹을 이동할 때 기존 `.meta` 파일과 GUID를 유지하고 씬·프리팹의 참조와 코드에서 직접 지정한 경로를 확인한다. 타 담당자 에셋 이동은 협의한다.
 - Inventory, Mission, Reward 등은 기획 확정 후 추가한다. 기존 에셋을 임의로 이동하지 않는다.
 
 ## C# 스타일
