@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using UniRx;
 using UnityEngine;
@@ -22,12 +23,28 @@ public sealed class VillageInteractionView : MonoBehaviour
     private int page;
     private StoreManager store;
     private UserManager user;
+    private QuestManager quest;
+    private IReadOnlyList<QuestLetter> letters;
 
     private void Start()
     {
         store = StoreManager.Instance;
         user = UserManager.Instance;
+        quest = QuestManager.Instance;
         store.Changed.Subscribe(_ => Refresh()).AddTo(this);
+        quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
+        OnQuestChanged();
+    }
+
+    // 게시판으로 돌아올 때마다 아직 해 보지 않은 의뢰서를 먼저 펼친다
+    private void OnQuestChanged()
+    {
+        if (quest.Phase == EQuestPhase.Board)
+        {
+            letters = quest.BoardLetters();
+            page = Mathf.Max(0, letters.ToList().FindIndex(_letter => !quest.IsCompleted(_letter.Id)));
+        }
+        Refresh();
     }
 
     private void Update()
@@ -46,22 +63,19 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         if (current == Board)
         {
+            if (letters.Count == 0)
+            {
+                return;
+            }
             int step = keys.rightArrowKey.wasPressedThisFrame ? 1 : keys.leftArrowKey.wasPressedThisFrame ? -1 : 0;
             if (step != 0)
             {
-                int length = EconomyCatalog.Contracts.Length;
-                page = (page + step + length) % length;
+                page = (page + step + letters.Count) % letters.Count;
                 Refresh();
             }
-            if (keys.eKey.wasPressedThisFrame && store.Run == null)
+            if (keys.eKey.wasPressedThisFrame)
             {
-                var contract = EconomyCatalog.Contracts[page];
-                var equipment = contract.Tools.Select(_group => _group.FirstOrDefault(user.Has)).Where(_id => _id != null).Distinct().ToArray();
-                var result = store.Accept(contract.Id, equipment);
-                if (!result.Ok)
-                {
-                    action.text = string.Join(" · ", result.Errors);
-                }
+                quest.Accept(letters[page].Id);
             }
             return;
         }
@@ -108,12 +122,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         if (current == Board)
         {
-            var contract = EconomyCatalog.Contracts[page];
-            heading.text = $"의뢰 게시판   {page + 1} / {EconomyCatalog.Contracts.Length}     [←] [→]";
-            title.text = contract.Title;
-            string goals = string.Join(" · ", contract.Targets.Where(_t => _t.Required).Select(_t => $"{_t.Label} {_t.Amount}"));
-            detail.text = $"{contract.Client}   ·   {contract.Gold} 금화   ·   평판 +{contract.Rep}\n{goals}";
-            action.text = store.Run != null ? $"진행 중 · {store.Run.Contract.Title}" : store.IsUnlocked(contract.Id) ? "[E] 의뢰 수락" : "해금 조건 미충족";
+            ShowBoard();
             return;
         }
         var item = EconomyCatalog.Items[itemIds[current]];
@@ -122,5 +131,27 @@ public sealed class VillageInteractionView : MonoBehaviour
         title.text = item.Name;
         detail.text = $"{ShopItemCard.PriceLabel(item.Price, item.SilverPrice)}\n{item.Effect}";
         action.text = check.Ok ? "[E] 구매" : check.Message;
+    }
+
+    private void ShowBoard()
+    {
+        if (letters.Count == 0)
+        {
+            heading.text = "의뢰 게시판";
+            title.text = "붙어 있는 의뢰가 없습니다";
+            detail.text = "";
+            action.text = "";
+            return;
+        }
+        heading.text = $"의뢰 게시판   {page + 1} / {letters.Count}" + (letters.Count > 1 ? "     [←] [→]" : "");
+        ShowLetter(letters[page]);
+    }
+
+    private void ShowLetter(QuestLetter _letter)
+    {
+        title.text = _letter.Title;
+        detail.text = $"{_letter.Place}   ·   은화 {_letter.RewardSilver}닢\n{_letter.ObjectiveSummary}";
+        ActionResult check = quest.CheckAccept(_letter.Id);
+        action.text = check.Ok ? "[E] 의뢰 수락" : string.Join(" · ", check.Errors);
     }
 }

@@ -311,8 +311,8 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
-        Assert.AreEqual(11, letters.Count);
-        Assert.AreEqual(15, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(12, letters.Count);
+        Assert.AreEqual(20, letters.Sum(_letter => _letter.Objectives.Count));
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);

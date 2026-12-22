@@ -39,3 +39,5 @@ Unity 6000.4.0f1 검증 복사본에서 Tutorial_Test 직접 실행과 Lobby 버
 ## Main 마을 전환
 
 Main.unity의 FirstMorning.onFinished에 Forge HUD.SetActive(true)를 연결했다. 13번 의뢰서를 닫고 완료 안내가 3초 뒤 사라지면 기존 플레이어의 미니맵·잔액·진행률과 게시판·상점이 활성화된다. 의뢰서 열람과 게시판 의뢰 수락은 별개다. [마을 UI 검증](ui.md#main-마을-ui)
+
+완료 후 게시판에서 13번을 수락하면 [작업 사이클](work-cycle.md)로 이어진다. 완료 안내 문구도 게시판에서 의뢰를 맡도록 바꿨다.

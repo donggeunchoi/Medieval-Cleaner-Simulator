@@ -14,6 +14,9 @@ public sealed class QuestLetter
     public string Warning { get; internal set; }
     public string Ending { get; internal set; }
     public IReadOnlyList<QuestObjective> Objectives { get; internal set; }
+
+    // 목표가 여럿이어도 한 줄로 표시한다
+    public string ObjectiveSummary => Objectives[0].Description + (Objectives.Count > 1 ? $" 외 {Objectives.Count - 1}건" : "");
 }
 
 public sealed class QuestObjective

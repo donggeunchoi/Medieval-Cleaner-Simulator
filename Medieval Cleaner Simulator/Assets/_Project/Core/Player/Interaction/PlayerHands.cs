@@ -360,9 +360,20 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.EndStroke();
     }
 
+    // 의뢰를 마치고 현장을 떠날 때 부른다
+    internal void ClearLitter()
+    {
+        if (CarryingBundle)
+        {
+            Release();
+        }
+        target = null;
+        bag.Clear();
+    }
+
     private static void DrawHint(string _text, int _row)
     {
-        const float width = 230f;
+        const float width = 290f;
         const float height = 23f;
         Rect area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f + 22f + _row * height, width, height);
         GUI.Box(area, _text);
@@ -383,7 +394,7 @@ public sealed class PlayerHands : MonoBehaviour
 
         if (CarryingBundle)
         {
-            DrawHint(target == null ? "쓰레기 보따리를 수레로 운반하세요" : "좌클릭   수레에 싣기", 0);
+            DrawHint(target == null ? "쓰레기 보따리   수레에 싣거나 내려놓으세요" : "좌클릭   수레에 싣기", 0);
             DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);
         }
         else if (target != null && target.Kind == HandItem.EKind.Bundle)
