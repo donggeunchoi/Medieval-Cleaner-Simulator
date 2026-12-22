@@ -28,6 +28,7 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private Text step;
     [SerializeField] private Text hint;
     [SerializeField] private RectTransform marker;
+    [SerializeField] private RectTransform washProgress;
     [SerializeField] private GameObject paper;
     [SerializeField] private Text title;
     [SerializeField] private Text client;
@@ -128,18 +129,17 @@ public sealed class FirstMorning : MonoBehaviour
             if (mud.gameObject.activeSelf)
             {
                 PointAt(mud.transform);
-                string text = mop.gameObject.activeInHierarchy
-                    ? "발자국 가까이에서 바닥을 조준하고 좌클릭을 길게 누르세요."
-                    : "우클릭을 누른 채 대걸레를 선택하고 버튼을 놓으세요.";
-                Show("첫 아침   /   02   진흙 발자국", text);
+                washProgress.anchorMax = new Vector2(mud.Progress, 0f);
+                Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
+            washProgress.gameObject.SetActive(false);
             stage = Stage.Exit;
         }
         if (stage == Stage.Exit)
         {
             bool near = PointAt(door);
-            Show("첫 아침   /   03   외출", near ? "[E]  현관문 열고 나가기" : "청소를 마쳤습니다. 현관문으로 가세요.");
+            Show("첫 아침   /   03   외출", near ? "[E]  현관문 열고 나가기" : "청소를 마쳤습니다. 현관문 앞으로 가서 문을 바라보세요.");
             if (free && near && _use)
             {
                 HideGuide();
@@ -152,12 +152,37 @@ public sealed class FirstMorning : MonoBehaviour
         if (stage == Stage.Board)
         {
             bool near = PointAt(board);
-            Show("첫 아침   /   04   마을 게시판", near ? "[E]  의뢰서 읽기" : "집 앞 게시판으로 가서 의뢰서를 확인하세요.");
+            Show("첫 아침   /   04   마을 게시판", near ? "[E]  의뢰서 읽기" : "금색 표시를 따라가서 게시판을 바라보세요.");
             if (free && near && _use)
             {
                 ReadLetter();
             }
         }
+    }
+
+    private string GetCleaningHint()
+    {
+        if (wheel.IsOpen)
+        {
+            return wheel.Selection == ToolWheel.ETool.Mop
+                ? "대걸레를 선택했습니다. 마우스 오른쪽 버튼을 놓으세요."
+                : "오른쪽 아래의 대걸레로 마우스를 옮기세요.";
+        }
+        if (!mop.gameObject.activeInHierarchy)
+        {
+            return "마우스 오른쪽 버튼을 길게 눌러 도구를 펼치세요.";
+        }
+        if (wheel.TryGetFloorTarget(out FloorDirt target) && target == mud)
+        {
+            return mud.Progress > 0f
+                ? "마우스 왼쪽 버튼을 계속 눌러 발자국을 지우세요."
+                : "마우스 왼쪽 버튼을 길게 눌러 닦으세요.";
+        }
+        Vector3 offset = mud.transform.position - body.transform.position;
+        offset.y = 0f;
+        return offset.sqrMagnitude > 1.8f * 1.8f
+            ? "금색 표시가 있는 발자국에 조금 더 가까이 가세요."
+            : "바닥의 발자국을 화면 가운데에 맞추세요.";
     }
 
     private void Wake()
@@ -179,7 +204,7 @@ public sealed class FirstMorning : MonoBehaviour
     private void CrossDoor()
     {
         float t = elapsed / FadeDuration;
-        fade.color = new Color(0f, 0f, 0f, Mathf.Clamp01(1f - Mathf.Abs(t - 1f)));
+        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
         if (!outdoors && t >= 1f)
         {
             body.enabled = false;
@@ -204,10 +229,11 @@ public sealed class FirstMorning : MonoBehaviour
             point.x = point.x < 0.5f ? 1f : 0f;
             point.y = 0.5f;
         }
-        Vector2 anchor = new Vector2(Mathf.Clamp(point.x, 0.05f, 0.95f), Mathf.Clamp(point.y, 0.16f, 0.91f));
+        Vector2 anchor = new Vector2(Mathf.Clamp(point.x, 0.05f, 0.95f), Mathf.Clamp(point.y, 0.21f, 0.91f));
         marker.anchorMin = marker.anchorMax = anchor;
         marker.gameObject.SetActive(!wheel.IsOpen);
-        return point.z > 0f && Vector3.Distance(eyes.transform.position, _target.position) < 2.35f;
+        bool visible = point.z > 0f && point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
+        return visible && Vector3.Distance(eyes.transform.position, _target.position) < 2.35f;
     }
 
     private void ReadLetter()

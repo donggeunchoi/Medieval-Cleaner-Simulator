@@ -2,6 +2,13 @@
 
 [기능 목차](README.md) · [이동](player.md) · [청소](cleaning.md) · [의뢰서](quest-letters.md)
 
+## Unity에서 바로 실행하기
+
+- 전체 흐름은 `Assets/_Project/Scenes/Main.unity`에서 Play를 누르거나 Lobby의 게임 시작 버튼으로 확인한다.
+- 짧게 반복하려면 `Assets/_Project/Scenes/TestScenes/Tutorial_Test.unity`에서 Play를 누른다. 집과 게시판 주변만 남긴 씬으로, 빵집은 Main에서 확인한다. 테스트 씬은 빌드에서 제외한다.
+- 두 씬 모두 같은 FirstMorning 프리팹을 사용한다. 도구 선택, 거리, 조준에 따라 안내가 달라진다. 안내판 아래 금색 막대는 FloorDirt.Progress를 사용한다. 조준 판정은 ToolWheel.TryGetFloorTarget으로 실제 청소와 공유한다.
+- 문과 게시판을 등지거나 화면 밖으로 돌리고 E를 눌러 진행되지 않는지 확인한다. 다시 대상을 보며 2.35m 이내에서 E를 누른다. [시야 판정](../troubleshooting/first-morning-visibility.md)
+
 ## 진행 방법
 
 1. Lobby.unity를 Play하고 게임 시작을 누른다. Main에서 3.6초 동안 베개에서 몸을 일으키고 침대 옆에 선다.
@@ -19,4 +26,4 @@
 
 ## 확인 결과
 
-Unity 6000.6.11f1 검증 복사본에서 로비 버튼으로 Main에 진입했다. 30fps로 진행 메서드와 이동, 도구 입력을 자동 실행했다. 2.34m 거리에서 진흙에 광선이 맞고 대걸레를 사용한 후 제거됐다. 외출, 게시판 접근, 의뢰서 열람과 닫기, 이동 제어 복귀를 확인했다. 1280×720 영상에서 본문 끝까지 표시됐다. 에디터 SearchDatabase 인덱스 예외가 별도로 기록됐다. 지정 버전 6000.4.0f1과 실제 키보드 및 마우스 조작은 미검증이다.
+Unity 6000.4.0f1 검증 복사본에서 Tutorial_Test 직접 실행과 Lobby 버튼을 통한 Main 진입을 각각 확인했다. 이동과 시점, 도구 입력 및 진행 메서드를 자동으로 실행했다. 2.34m에서 발자국을 조준해 대걸레로 닦고 현관과 게시판을 거쳐 13번 의뢰서를 열고 닫은 뒤 이동이 복구됐다. Main의 누락 스크립트는 0개였다. FirstMorningTests의 씬 연결과 빌드 목록 검사 3개를 통과했다. 로비 진입 자동 검사 중 에디터 SearchDatabase 인덱스 예외가 기록됐으나 진행 검사는 통과했다. 물리 키보드와 마우스를 이용한 수동 플레이는 확인하지 않았다.
