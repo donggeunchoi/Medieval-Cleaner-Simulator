@@ -13,7 +13,7 @@ using UnityEngine.TestTools;
 // features/acceptance.md의 경제 시험(T번호)을 UserManager와 StoreManager에 적용한다.
 public sealed class EconomyManagersTests
 {
-    private const string TestScene = "Assets/_Project/Scenes/Economy_Test.unity";
+    private const string TestScene = "Assets/_Project/Scenes/TestScenes/Economy_Test.unity";
 
     private const string QuestLetterCsv = "Assets/_Project/Data/QuestLetters.csv";
 

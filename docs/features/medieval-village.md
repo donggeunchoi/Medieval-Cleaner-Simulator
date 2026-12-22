@@ -6,7 +6,7 @@
 
 [선택한 시안](home-board-thatch.png) · [Unity 배치 화면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/player-home-unity.png>)
 
-Unity에서 `Assets/_Project/Scenes/PlayerHome_Test.unity`를 연다. 집과 게시판은 각각 움직일 수 있는 외관 프리팹이다. `Assets/_Project/Art/House/ThatchHome` 아래에 두 모델의 지붕과 본체 메시, 재질, 텍스처를 보관한다. 프리팹 원점은 바닥 중심이며 단위는 m다.
+Unity에서 `Assets/_Project/Scenes/TestScenes/PlayerHome_Test.unity`를 연다. 집과 게시판은 각각 움직일 수 있는 외관 프리팹이다. `Assets/_Project/Art/House/ThatchHome` 아래에 두 모델의 지붕과 본체 메시, 재질, 텍스처를 보관한다. 프리팹 원점은 바닥 중심이며 단위는 m다.
 
 | 프리팹 | 폭 × 높이 × 깊이 | VARCO 3D 원본 작업 |
 |---|---|---|
@@ -17,7 +17,7 @@ Unity에서 `Assets/_Project/Scenes/PlayerHome_Test.unity`를 연다. 집과 게
 
 ## 초가지붕 집 실내
 
-`Assets/_Project/Scenes/CottageInterior_Test.unity`는 현관에서 안쪽을 보는 독립 실내 씬이다. 방은 폭 6m, 깊이 4.5m, 높이 3m다. 현관 왼쪽에 청소 도구를 두고 러그를 따라 침대와 식탁 사이로 들어간다. 오른쪽 뒤편에는 외관의 굴뚝 방향에 맞춰 화덕과 장작을 놓았다. 외관에서 실내로 전환하는 동작은 후속 작업이다.
+`Assets/_Project/Scenes/TestScenes/CottageInterior_Test.unity`는 현관에서 안쪽을 보는 독립 실내 씬이다. 방은 폭 6m, 깊이 4.5m, 높이 3m다. 현관 왼쪽에 청소 도구를 두고 러그를 따라 침대와 식탁 사이로 들어간다. 오른쪽 뒤편에는 외관의 굴뚝 방향에 맞춰 화덕과 장작을 놓았다. 외관에서 실내로 전환하는 동작은 후속 작업이다.
 
 | VARCO 3D 가구 | 폭 × 깊이 × 높이(m) | 원본 작업 |
 |---|---|---|
@@ -33,7 +33,7 @@ Unity 6000.4.0f1에서 씬을 다시 열어 하위 오브젝트 28개의 메시�
 
 [조감도 원안](medieval-village-overview.png) · [Unity 카메라 캡처](medieval-village-blockout.png)
 
-Unity 6000.4.0f1에서 `Assets/_Project/Scenes/Village_Test.unity`를 연다. Game 뷰의 Scale을 1×로 맞추고 Scene 뷰에서 건물과 길의 상위 오브젝트를 선택해 편집한다. 색상 재질은 `Assets/_Project/Art/VillageBlockout`에 있다.
+Unity 6000.4.0f1에서 `Assets/_Project/Scenes/TestScenes/Village_Test.unity`를 연다. Game 뷰의 Scale을 1×로 맞추고 Scene 뷰에서 건물과 길의 상위 오브젝트를 선택해 편집한다. 색상 재질은 `Assets/_Project/Art/VillageBlockout`에 있다.
 
 아래 초안에서 조감도에 맞춰 광장 중심을 (37,31), 숙소를 (37,11), 마구간을 (12,16), 가정집을 (19,49), 북문을 (44,61)로 조정했다. 마구간은 북쪽으로 열었다. 각 건물의 좌표는 중심 기준이다. 도로 폭은 2.6~4m다.
 
@@ -118,13 +118,13 @@ Unity 6000.4.0f1에서 `Farmhouse_Test`의 정면과 측면을 촬영했다. `Vi
 
 VARCO 3D 작업 `3113bc0c-0f9d-49ad-8d59-cd7bcba40f33`의 GLB를 Blender에서 변환하고 Unity 6000.4.0f1에서 `Assets/_Project/Art/House/Bakery/Bakery.prefab`으로 저장했다. 폭 8.4m, 높이 6.5m, 깊이 6.6m, 삼각형 185,152개, 4096×4096 색상 텍스처다. 본체와 화덕, 판매대 및 계단에 Box Collider 총 5개를 배치했다.
 
-`Assets/_Project/Scenes/Bakery_Test.unity`에서 외관을 촬영했다. `Village_Test.unity`를 다시 열고 (58.5, 0, 11.25)의 Bakery - VARCO가 시장을 향하는지 확인했다. 가판대와 기존 건물 위치는 유지했다. 실내, 오염 제거 및 플레이 중 충돌 검증은 이번 외관 작업에 포함하지 않았다.
+`Assets/_Project/Scenes/TestScenes/Bakery_Test.unity`에서 외관을 촬영했다. `Village_Test.unity`를 다시 열고 (58.5, 0, 11.25)의 Bakery - VARCO가 시장을 향하는지 확인했다. 가판대와 기존 건물 위치는 유지했다. 실내, 오염 제거 및 플레이 중 충돌 검증은 이번 외관 작업에 포함하지 않았다.
 
 ## 빵집 청소 실내
 
 [전체 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Plan.png>) · [판매실](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Sales.png>) · [제빵실](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Ovens.png>) · [창고](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Store.png>)
 
-Assets/_Project/Scenes/BakeryInterior_Test.unity에서 Play를 누른다. 10×8m 독립 실내이며 외관에서 자동으로 전환되지는 않는다. 입구에서 왼쪽은 제빵실, 오른쪽은 재료 창고이고 두 방 사이에도 통로가 있다. 우클릭을 유지하고 도구를 선택한 뒤 놓는다. 좌클릭을 유지해 빗자루로 먼지 5곳, 대걸레로 진흙 발자국 4곳, 작은 솔로 굳은 얼룩 5곳을 제거한다. 창문 4곳은 천이나 빈손으로 클릭 후 드래그하고, 쓰레기 10개는 빈손으로 클릭한다. 실내 의뢰 정산과 쓰레기 인계는 별도 작업이다.
+Assets/_Project/Scenes/TestScenes/BakeryInterior_Test.unity에서 Play를 누른다. 10×8m 독립 실내이며 외관에서 자동으로 전환되지는 않는다. 입구에서 왼쪽은 제빵실, 오른쪽은 재료 창고이고 두 방 사이에도 통로가 있다. 우클릭을 유지하고 도구를 선택한 뒤 놓는다. 좌클릭을 유지해 빗자루로 먼지 5곳, 대걸레로 진흙 발자국 4곳, 작은 솔로 굳은 얼룩 5곳을 제거한다. 창문 4곳은 천이나 빈손으로 클릭 후 드래그하고, 쓰레기 10개는 빈손으로 클릭한다. 실내 의뢰 정산과 쓰레기 인계는 별도 작업이다.
 
 Assets/_Project/Art/House에 기존 ThatchHome, CottageInterior, Farmhouse, Bakery를 메타 파일과 함께 옮겼다. Bakehouse/Bakehouse.prefab은 Blender로 제작한 실내에 VARCO 3D 화덕, 진열장, 작업대를 결합한다. 모델당 30,000삼각형, 2048×2048 색상 텍스처다. Source~에 둔 GLB는 파일 탐색기에서 열며 Unity가 중복 임포트하지 않는다. Previews에 시안과 Unity 촬영 이미지를 저장한다.
 
@@ -134,7 +134,7 @@ Unity 6000.4.0f1 별도 검증 프로젝트의 Play 모드에서 플레이어, �
 
 [마구간 전경](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Stable-Entry.png>) · [청소 전](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Stable-Hooves.png>) · [청소 후](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Stable-FloorClean.png>)
 
-QuestLetters.csv 13번의 1단계 대걸레 의뢰를 위한 독립 테스트 공간이다. Assets/_Project/Scenes/SouthStable_Test.unity에서 Play 후 우클릭으로 대걸레를 선택한다. 문간에서 안장걸이까지 이어진 여섯 묶음을 2.5m 안에서 차례로 조준하고 왼쪽 버튼을 누르고 있으면 한 묶음당 약 2초에 사라진다. 짚과 말은 청소 대상이 아니다. 마을에서의 진입, 의뢰 수락과 보상 지급, 말 애니메이션은 포함하지 않았다.
+QuestLetters.csv 13번의 1단계 대걸레 의뢰를 위한 독립 테스트 공간이다. Assets/_Project/Scenes/TestScenes/SouthStable_Test.unity에서 Play 후 우클릭으로 대걸레를 선택한다. 문간에서 안장걸이까지 이어진 여섯 묶음을 2.5m 안에서 차례로 조준하고 왼쪽 버튼을 누르고 있으면 한 묶음당 약 2초에 사라진다. 짚과 말은 청소 대상이 아니다. 마을에서의 진입, 의뢰 수락과 보상 지급, 말 애니메이션은 포함하지 않았다.
 
 Blender로 8×8m 규모의 목조 말 칸, 여물통, 건초 더미, 안장 보관실을 제작했다. VARCO 3D 망아지(ba9f5ef8-7bd5-47e8-85c3-52a38b70a392)와 안장걸이(1ecd9f00-4e74-436b-bd2e-cc0de8f7b475)는 각각 삼각형 45,000개, 2K 색상 텍스처를 쓴다. Assets/_Project/Art/House/Stable/SouthStable.prefab이 실내 프리팹이다. Source~ 폴더에 원본 GLB, Previews에 Unity 촬영본을 저장했다.
 

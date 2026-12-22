@@ -12,7 +12,9 @@ Unity Hub에서 저장소 안의 `Medieval Cleaner Simulator` 폴더를 추가�
 |---|---|---|
 | `Assets/_Project/Scenes/Lobby.unity` | 로비 개발 시작점 | 0 |
 | `Assets/_Project/Scenes/Main.unity` | 게임 플레이 개발 시작점 | 1 |
-| `Assets/_Project/Scenes/Cleaning_Test.unity` | 청소 기능 단독 검증용 | 제외 |
+| `Assets/_Project/Scenes/TestScenes/Cleaning_Test.unity` | 청소 기능 단독 검증용 | 제외 |
+
+테스트 씬 13개를 `Assets/_Project/Scenes/TestScenes/`로 이동했다. 씬을 추가할 때도 이 폴더를 사용하고 Build Profiles의 Scene List에는 Lobby와 Main만 있는지 확인한다.
 
 세 씬에는 기본 카메라, 방향광과 Global Volume이 배치되어 있다. 로그인, 게임 시작 버튼과 청소 동작은 각 기능에서 구현한다.
 

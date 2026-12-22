@@ -13,7 +13,7 @@ using UnityEngine.UI;
 // Shop_Test 씬을 Play하고 화면의 실제 위치를 눌러 상점을 시험한다. 다른 UI에 가려진 버튼은 누를 수 없다.
 public sealed class ShopScreenTests
 {
-    private const string TestScene = "Assets/_Project/Scenes/Shop_Test.unity";
+    private const string TestScene = "Assets/_Project/Scenes/TestScenes/Shop_Test.unity";
 
     private static Component Find(string _name)
     {
