@@ -18,6 +18,7 @@ public sealed class HeldItemClearance : MonoBehaviour
 
     private const float WallGap = 0.02f;
     private const float FingerLength = 0.12f;
+    private const float SampleGap = 0.08f;
 
     [SerializeField] private FirstPersonArms arms;
     [SerializeField, Range(0.1f, 1f)] private float minScale = 0.15f;
@@ -71,7 +72,11 @@ public sealed class HeldItemClearance : MonoBehaviour
 
     private void OnRendered(ScriptableRenderContext _context, List<Camera> _cameras)
     {
-        Restore();
+        // 에디터의 Scene 창 등 다른 카메라가 먼저 그려져도 플레이어 화면까지는 유지한다.
+        if (_cameras.Contains(view))
+        {
+            Restore();
+        }
     }
 
     private void Restore()
@@ -93,7 +98,7 @@ public sealed class HeldItemClearance : MonoBehaviour
         rests.Clear();
     }
 
-    // 눈에서 손과 도구의 각 모서리까지 막힌 곳이 없도록 하는 가장 큰 배율
+    // 눈에서 손과 도구의 긴 모서리 전체까지 막힌 곳이 없도록 하는 가장 큰 배율
     private float FreeScale()
     {
         float scale = 1f;
@@ -108,10 +113,20 @@ public sealed class HeldItemClearance : MonoBehaviour
 
             Bounds bounds = part.localBounds;
             Matrix4x4 matrix = part.localToWorldMatrix;
-            for (int i = 0; i < 8; i++)
+            // 끝점만 보면 긴 자루의 가운데가 기둥이나 탁자에 묻히므로 가장 긴 방향을 나눠 확인한다.
+            Vector3 size = Vector3.Scale(bounds.size, part.transform.lossyScale);
+            int length = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
+            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(size[length]) / SampleGap));
+            for (int i = 0; i < 4; i++)
             {
-                Vector3 side = new Vector3((i & 1) == 0 ? -1f : 1f, (i & 2) == 0 ? -1f : 1f, (i & 4) == 0 ? -1f : 1f);
-                scale = Mathf.Min(scale, FreeScale(matrix.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents, side))));
+                Vector3 side = Vector3.zero;
+                side[(length + 1) % 3] = (i & 1) == 0 ? -1f : 1f;
+                side[(length + 2) % 3] = (i & 2) == 0 ? -1f : 1f;
+                for (int step = 0; step <= steps; step++)
+                {
+                    side[length] = 2f * step / steps - 1f;
+                    scale = Mathf.Min(scale, FreeScale(matrix.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents, side))));
+                }
             }
         }
         scale = Mathf.Min(scale, FreeScale(arms.Left));
