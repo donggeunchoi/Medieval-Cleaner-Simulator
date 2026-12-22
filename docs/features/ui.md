@@ -96,7 +96,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 ### #24 이후 현장 게이지와 마을 상호작용
 
 - 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 완료 비율의 평균과 미완료 목표 수를 표시한다. 의뢰와 오염이 모두 없을 때는 0%와 의뢰 대기 중을 표시한다.
-- Village_Test의 길드 광장 게시판 앞에서 시작한다. (아래 게시판 조작은 [작업 사이클](work-cycle.md) 이후 은화 의뢰서로 바뀌었다.) Game 창 클릭 후 좌우 방향키로 계약을 바꾸고 E로 보유 장비를 자동 선택해 수락한다. VillageInteractionView의 접근 범위는 3m이며 시선이 벗어나거나 멀어지면 창이 닫힌다.
+- Village_Test의 길드 광장 게시판 앞에서 시작한다. (아래 게시판 조작은 [작업 사이클](work-cycle.md) 이후 은화 의뢰서로 바뀌었다.) Game 창 클릭 후 종이를 조준하고 E나 좌클릭으로 열람한다. VillageInteractionView의 접근 범위는 3m이며 시선이 벗어나거나 멀어지면 창이 닫힌다.
 - 도구 상점 내부 세 벽에 상품 16개를 배치했다. 시선 방향의 상품 이름·효과·가격·구매 조건을 보여 준다. E로 StoreManager.Purchase를 호출한다. 상품별 표시는 ShopScreen의 아이콘과 상점 카탈로그를 사용한다.
 - Unity 플레이 검사에서 ST-01 수락 후 ReportProgress로 흙 10, 짚 1을 순서대로 전달해 50%, 100%를 확인했다. 검사 코드로 정산 후 상품 앞에 이동해 넓은 빗자루 구매 시 100→40금화와 보유 상태를 확인했다. 현장 이동과 목표 보고·정산은 자동화된 플레이 기능에 포함되지 않는다.
 - #24 경로 반영 후 Unity 6000.4.0f1 회귀 검사 45건 통과, 실패·건너뜀 0건. 로비·메인·13개 테스트 씬의 누적 실행 시간 각각 15초 이상, 3840×2160 캡처 39장 확인. Main에는 플레이어가 없고 마을 검사는 Village_Test를 별도로 열어 진행했다.
@@ -121,4 +121,8 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-VillageInteractionView는 [게시판 공개 순서](work-cycle.md#게시판-공개-순서)에 따라 맵이 있는 은화 의뢰서만 보여 준다. 금화 계약은 맵이 생길 때까지 표시하지 않으며, Village_Test처럼 현장이 없는 씬에서는 ‘붙어 있는 의뢰가 없습니다’로 표시한다. SurfaceProgressView는 WorkCycle이 `Follow`로 넘긴 현장의 오염과 쓰레기를 함께 센다. 현장을 떠나면 ‘의뢰 대기 중’으로 돌아간다. 진행 순서와 검증은 [작업 사이클](work-cycle.md)에 기록한다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행 5열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+
+QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침은 기존 13번 읽기 안내를 유지한다. 완료 안내가 끝난 뒤부터 개별 종이를 선택한다.
+
+Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 해금, 현장별 지도, 보상과 복귀를 확인했다. 위치와 진행량을 테스트 코드로 제어하고 Unity 버튼에 클릭 이벤트를 전달했다. 실제 마우스·키보드 입력은 별도 확인 대상이다. [지도 복구 기록](../troubleshooting/quest-field-map.md)

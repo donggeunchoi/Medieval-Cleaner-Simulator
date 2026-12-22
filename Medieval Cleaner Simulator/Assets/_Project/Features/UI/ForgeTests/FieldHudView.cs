@@ -13,6 +13,34 @@ public sealed class FieldHudView : MonoBehaviour
     [SerializeField] private RectTransform[] pins;
     [SerializeField] private DirtSurface[] surfaces;
     [SerializeField] private Text[] percentages;
+    [System.Serializable]
+    private class FieldPlan
+    {
+        [SerializeField] internal QuestField source;
+        [SerializeField] internal GameObject drawing;
+        [SerializeField] internal Vector2 center;
+        [SerializeField] internal float scale;
+    }
+
+    [SerializeField] private FieldPlan[] plans;
+    private FieldPlan currentPlan;
+    private Transform fieldRoot;
+
+    internal void ShowField(QuestField _field)
+    {
+        currentPlan = null;
+        fieldRoot = _field ? _field.transform : null;
+        foreach (var plan in plans)
+        {
+            bool selected = _field && plan.source.LetterId == _field.LetterId;
+            plan.drawing.SetActive(selected);
+            if (selected)
+            {
+                currentPlan = plan;
+            }
+        }
+    }
+
     private readonly float[] totals = new float[5];
     private readonly int[] counts = new int[5];
     private readonly int[] last = { -1, -1, -1, -1, -1 };
@@ -89,11 +117,15 @@ public sealed class FieldHudView : MonoBehaviour
                 continue;
             }
             Vector3 world = target.position;
-            Vector2 point = (new Vector2(world.x, world.z) - origin) * pixelsPerUnit;
+            // 현장 사본은 마을 바깥에 배치되므로 원본 도면의 로컬 좌표로 환산한다.
+            Vector3 position = fieldRoot ? fieldRoot.InverseTransformPoint(world) : world;
+            Vector2 center = currentPlan == null ? origin : currentPlan.center;
+            float scale = currentPlan == null ? pixelsPerUnit : currentPlan.scale;
+            Vector2 point = (new Vector2(position.x, position.z) - center) * scale;
             pins[i].anchoredPosition = new Vector2(Mathf.Clamp(point.x, -159, 159), Mathf.Clamp(point.y, -105, 105));
             if (i == 0)
             {
-                pins[i].localRotation = Quaternion.Euler(0, 0, -target.eulerAngles.y);
+                pins[i].localRotation = Quaternion.Euler(0, 0, (fieldRoot ? fieldRoot.eulerAngles.y : 0f) - target.eulerAngles.y);
             }
         }
     }

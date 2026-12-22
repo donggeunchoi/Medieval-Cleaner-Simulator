@@ -77,9 +77,13 @@ public sealed class QuestManager : MonoBehaviour
         {
             result.Errors.Add("이미 진행 중인 의뢰가 있습니다");
         }
+        else if (!openFields.Contains(_letterId))
+        {
+            result.Errors.Add("현장 미개방 · 열람 전용");
+        }
         else if (BoardLetters().All(_letter => _letter.Id != _letterId))
         {
-            result.Errors.Add("게시판에 없는 의뢰입니다");
+            result.Errors.Add(IsCompleted(_letterId) ? "다른 의뢰를 완료한 뒤 다시 수락 가능" : "마구간 의뢰 완료 후 수락 가능");
         }
         return result;
     }

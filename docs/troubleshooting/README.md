@@ -23,3 +23,4 @@
 | 첫 아침 | 확장 후 빈 바닥에 검은 사각형이 남음 | [해결 기록](first-morning-floor.md) |
 | 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |
 | Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
+| 은화 의뢰 | 현장 진입 시 미니맵과 핀 사라짐 | [현장별 도면 전환](quest-field-map.md) |
