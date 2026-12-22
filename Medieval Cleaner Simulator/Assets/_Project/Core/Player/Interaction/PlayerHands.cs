@@ -233,11 +233,7 @@ public sealed class PlayerHands : MonoBehaviour
         {
             if (held.Kind == HandItem.EKind.Broom)
             {
-                if (_interact && held.TryPlace(hit))
-                {
-                    Release();
-                    return;
-                }
+                // 장비는 도구 휠로만 바꾸거나 넣는다. E로 떨어뜨리지 않는다.
                 wheelMenu.Sweep(broomGrip, _use);
                 return;
             }

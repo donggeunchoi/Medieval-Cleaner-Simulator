@@ -29,7 +29,7 @@
 ## 임시 손 모델
 
 - Player.prefab의 Main Camera 아래 HandRoot에 CrateGrip과 BroomGrip을 두었다. 가죽 장갑과 소매는 기본 도형과 Features/Player/Materials의 재질로 만들었다. 자세별 손 모델은 각 Grip의 자식으로 교체한다. PlayerHands.cs가 자세를 전환하며 Player.prefab의 BareGrip과 양손을 Inspector에서 연결해 재사용한다.
-- Player_Test에서 아래를 보고 앞쪽 쓰레기를 좌클릭하면 [왼손의 보자기](litter-bag.md)에 오른손으로 담는다. 왼쪽 상자를 E로 집거나 휠에서 빗자루를 선택하면 해당 자세가 보이고 빈 바닥을 조준해 E를 누르면 맨손 자세로 돌아온다.
+- Player_Test에서 아래를 보고 앞쪽 쓰레기를 좌클릭하면 [왼손의 보자기](litter-bag.md)에 오른손으로 담는다. 왼쪽 상자를 E로 집거나 휠에서 빗자루를 선택하면 해당 자세가 보인다. 상자는 빈 바닥을 조준해 E로 놓고, 빗자루는 휠에서 빈손을 고르면 맨손 자세로 돌아온다.
 - Unity 6000.4.0f1 임시 프로젝트 Play 모드에서 상호작용 메서드를 직접 호출해 손 표시 전환과 도구 부착을 확인했다. 실제 입력과 화면상 손 모양은 수동 검증 전이다. [대상 판정](interaction.md) · [쓸기 동작](tools.md)
 
 ### 상자 운반 자세 변경
@@ -57,3 +57,82 @@ Player_Test에서 빈손으로 WASD, Shift, Space, C를 사용한다. Unity 6000
 Unity 6000.4.0f1에서 Player_Test를 Play하여 9개 테스트 그룹의 자동 검사 107개를 통과했다. 6개 스크립트 GUID가 이전과 동일하며 씬에 누락된 스크립트가 없었다. 테스트 중 에디터 SearchDatabase에서 인덱스 예외가 한 번 기록됐다. Lobby와 Main의 빌드 순서를 유지했다.
 
 PR 검증 시 main 6aa2a77을 반영하고 Unity 6000.4.0f1에서 위 9개 그룹 107개 검사를 다시 통과했다. 스크립트 누락과 검색 인덱스 예외는 기록되지 않았다.
+
+## 1인칭 팔 모델 (VARCO)
+
+임시 도형 손을 대체할 양팔 스태틱 메시를 VARCO로 생성해 Art/Player/FirstPersonArms에 추가했다. 컨셉 이미지(T_FPArms_Concept_A)를 Generate3D(삼각형 30,000, PBR 2048)로 변환했다. 리넨 소매가 상완 중간까지 이어지고 손목 가죽 끈과 갈색 가죽 장갑을 낀 중립 그립 자세다.
+
+- 파일: SM_FPArms_Worker.fbx(메시 1개에 양팔, 스킨 없음, 텍스처 내장), T_FPArms_Worker_BaseColor/Normal/ORM.png(2048, ORM은 glTF 배치 R=AO, G=Roughness, B=Metallic), 컨셉 A·B.
+- 결정: VARCO Rig(humanoid-fingers)는 몸통 없는 팔 메시에서 가중치가 척추·다리 본에 배정돼 SM_ 메시에는 적용하지 않았다. 손가락 리깅 버전은 아래 [손가락 리깅 팔](#손가락-리깅-팔)로 따로 만들었다.
+- 결정: Player.prefab과 PlayerHands.cs, BareArms.cs의 연결은 바꾸지 않았다. 모델 교체는 임포트 설정 확인 후 별도 작업으로 진행한다.
+- 원본 축척은 팔 길이 약 0.98m로 크며, 손이 glTF +Z 방향으로 앞을 향한다. 기존 Sleeve.mat(청록색)과 색이 다르다.
+
+### 검증 방법
+
+1. Unity 6000.4.0f1에서 Art/Player/FirstPersonArms 폴더를 임포트해 .meta를 생성한다.
+2. SM_FPArms_Worker.fbx의 Model 탭에서 Scale Factor를 약 0.6으로 맞추고, Rig는 None 또는 Generic으로 둔다.
+3. URP Lit 머티리얼에 BaseColor(sRGB), Normal(Normal map)을 연결한다. ORM은 sRGB를 끄고 R 채널만 Occlusion으로 쓰며 Metallic 0, Smoothness 약 0.2로 둔다.
+4. Player_Test에서 Main Camera 아래에 임시로 놓고 소매 절단면이 화면 밖으로 나가는지 확인한다.
+
+### 검증 결과
+
+GLB 파싱으로 삼각형 30,000, 정점 20,605, 머티리얼 1개, 바운딩 X ±0.382 · Y ±0.332 · Z ±0.492를 확인했다. 셰이딩 미리보기에서 손가락 다섯 개가 분리되고 좌우 대칭이 맞았다. 소매 주름이 다소 울퉁불퉁하고 AI 언랩 아틀라스라 소매·장갑 경계에 번짐이 생길 수 있다. Unity 임포트(축, 스케일, 머티리얼)는 아직 에디터에서 확인하지 않았다.
+
+### 손가락 리깅 팔
+
+SK_FPArms_Worker.fbx는 손가락까지 리깅된 양팔이다. 같은 팔 디자인을 레퍼런스로 손가락을 벌린 전신 T포즈 캐릭터를 생성하고, VARCO Rig(humanoid-fingers)로 리깅한 뒤 Blender 5.2.5에서 상완 중간 바깥의 양팔만 남겼다.
+
+- 메시: 정점 11,982, 삼각형 16,839. 텍스처는 FBX에 내장하지 않고 T_FPArms_Worker_Rigged_BaseColor/Normal/ORM.png(2048)를 함께 둔다. 리깅용 컨셉은 T_FPArms_Concept_TPose.png다.
+- 본: 53개(몸통·다리 22, 손가락 손당 5×3마디, Root)를 Humanoid 아바타용으로 모두 남겼다. 다리·몸통 본에는 메시가 없다.
+- 자세와 축척: T포즈이며 키 1.75m 기준(양손 끝 너비 1.748m)이다. 1인칭 자세는 Unity에서 본 회전이나 애니메이션으로 잡는다. 손가락은 로컬 Z축으로 굽히고 엄지(Finger0)는 X축 쪽으로 모은다.
+- 주의: 상완 절단면이 열려 있어 URP Lit의 Render Face를 Both로 둔다. 손등에 밝은 사각형 텍스처 자국이 있어 주먹 자세에서 보인다. 소매 주름이 울퉁불퉁하다.
+
+검증 결과: Blender에서 팔 영역 정점 11,982개의 주 가중치가 모두 같은 쪽 팔·손·손가락 본이었고(Spine·Leg 계열 0), 가중치 없는 정점은 0개였다. 손가락 본을 Z축 45° 굽힌 렌더에서 주먹이 깨지지 않았고 전완 60° 굽힘에서도 찢어짐이 보이지 않았다. FBX를 Blender로 다시 불러와 본 53, 정점 11,982, Armature 모디파이어를 확인했다. Unity 임포트(축 변환, 스킨 표시, Avatar 생성)는 아직 에디터에서 확인하지 않았다.
+
+### 쥔 손 리깅 팔
+
+SK_FPArms_Worker_Grip.fbx는 SK_FPArms_Worker.fbx와 같은 메시·본·가중치에서 양손이 지름 약 3.4cm 막대를 쥔 자세를 기본 자세(바인드 포즈)로 굳힌 버전이다. VARCO 웹 애니메이션 스튜디오의 손 포즈(쥐기)는 FBX 내보내기에 포함되지 않아 Blender 5.2.5에서 직접 잡았다.
+
+- 손가락 1~4는 로컬 Z축으로 마디별 85°/85°/50°(약지 88°, 새끼 90° 첫 마디)를 준다. 오른손은 부호가 반대다. 각도는 검지·중지 관절이 반지름 2.7cm 원에 맞도록 계산했다.
+- 엄지는 왼손 X 65°·Z −70°, 오른손 X 70°·Z 45°(부호 반영)와 끝 두 마디 45°로, 끝이 검지 둘째 마디 위로 감기도록 찾았다.
+- 메시를 자세대로 변형한 뒤 그 자세를 본의 기본 자세로 적용하고 Armature를 다시 연결했다. Unity에서 애니메이션 없이 쥔 손으로 보이며 손가락 본을 돌려 더 쥐거나 펼 수 있다. 텍스처는 SK_FPArms_Worker와 같은 T_FPArms_Worker_Rigged_*.png를 참조한다.
+
+검증 결과: Blender 재임포트에서 본 53, 정점 11,982, 삼각형 16,839, 가중치 없는 정점 0, 포즈 회전 0을 확인했다. 원본 대비 위치가 바뀐 본은 양손 손가락 20개뿐이다. 지름 3.4cm 원기둥을 넣은 렌더에서 네 손가락과 엄지가 막대를 감싸고 관통이 보이지 않았다. Unity 임포트는 아직 에디터에서 확인하지 않았다.
+
+### 빗자루 쥔 팔을 Player.prefab에 적용
+
+Player.prefab의 BroomGrip 아래에 SK_FPArms_Worker_Grip 인스턴스 FPArms를 두고 기존 한 손 표시를 유지했다. 도형 손 LeftHand와 RightHand는 삭제하지 않고 비활성화했다. 다른 스크립트가 참조하지 않는 것을 확인했다.
+
+- 머티리얼은 M_FPArms_Worker_Rigged.mat(URP Lit, BaseColor·Normal, Metallic 0, Smoothness 0.2, Render Face Both)다. FBX는 Rig Generic, 애니메이션·머티리얼 가져오기 없음으로 임포트한다. ORM은 URP Lit 채널 배치와 달라 연결하지 않았다.
+- 왼손 쥔 원의 중심이 기존 LeftHand 자리(BroomGrip 로컬 Y −0.21)의 자루 축에 오고, 검지 쪽이 빗자루 머리를 향하게 맞췄다. 어깨는 손이 닿도록 몸보다 앞(BroomGrip 기준)으로 당기고 2본 IK로 위팔·아래팔을 회전했으며 손목 비틀림의 60%를 아래팔에 나눴다. 오른팔은 RightArm 본을 0.001배로 줄여 숨겼다. 이 값들은 프리팹 인스턴스의 Transform 오버라이드로 저장되어 Prefab Mode에서 조정할 수 있다.
+- 결정: 두 손 버전도 비교했지만 기존 오른손 자리가 1인칭 화면 밖이라 차이가 보이지 않아 한 손으로 정했다.
+- 주의: 팔이 BroomGrip을 따르므로 쓸기 동작에서 어깨까지 함께 움직인다. 쓸기 중 화면 왼쪽 아래 끝에 소매 절단면이 조금 보일 수 있다. 자루 지름(4.5cm)이 쥔 손 기준(3.4cm)보다 굵어 가까이에서 약간 겹친다.
+
+검증 결과: Unity 6000.4.0f1 배치 모드에서 Player_Test를 열어 BroomGrip과 빗자루를 활성화하고, 저장된 프리팹 기준으로 대기·쓸기(stroke 1, push 0.5) 1인칭 화면과 측면 화면을 렌더했다. 왼손이 자루를 쥐고 손 위치 오차가 0.001mm 미만이었다. 같은 프로젝트의 PlayMode 테스트 실행에서 컴파일 오류는 없었고, 저장소에 등록된 테스트는 0개였다. 실제 입력으로 플레이하며 확인하지는 않았다.
+
+### 도형 손을 새 팔로 대체
+
+모든 그립(BareGrip, CrateGrip, BroomGrip, MopGrip, BrushGrip, ClothGrip)의 LeftHand/RightHand 아래 도형 80개(소매·장갑·손가락)를 지웠다. LeftHand/RightHand Transform은 손 위치 표식으로 남겨 PlayerHands, BareArms, ToolWheel의 기존 움직임을 그대로 받는다. Main Camera 아래 FirstPersonArms(SK_FPArms_Worker_Grip 인스턴스)에 Core/Player/Movement/FirstPersonArms.cs를 붙였다.
+
+- FirstPersonArms는 LateUpdate(실행 순서 100)에서 팔마다 Inspector에 지정한 표식 목록 중 켜진 첫 표식을 찾는다. 쥔 손의 막대 축을 표식의 위쪽(Y)에, 아래팔을 어깨 쪽에 맞추고 2본 IK로 위팔·아래팔을 돌린다. 켜진 표식이 없으면 그 팔을 숨긴다. 닿지 않는 거리면 화면 밖의 어깨를 손 쪽으로 민다(Reach Ratio). 손목 비틀림은 Twist Share만큼 아래팔로 나눈다.
+- 빗자루는 참고 영상 구도에 맞춰 BroomGrip을 바꿨다. 오른손(RightHand, 자루 위 0.7m)이 화면 오른쪽 아래에서 자루 윗부분을 쥐고 빗자루 머리가 앞쪽 아래로 뻗는다. 왼손 표식은 껐다. 대걸레(MopGrip)는 기존 자세 그대로다.
+- 손 모델은 쥔 손 하나뿐이라 맨손·상자 운반에도 주먹으로 보인다. 위치와 각도는 각 그립의 LeftHand/RightHand Transform으로 조정한다.
+
+검증 결과: Unity 6000.4.0f1 배치 모드에서 Player_Test를 열어 맨손, 상자, 빗자루(대기·쓸기), 대걸레, 솔, 천 상태별로 LateUpdate를 직접 호출해 1인칭 화면을 렌더했다. 빗자루는 카메라를 35° 숙인 화면으로 확인했다. 실제 입력으로 플레이하며 확인하지는 않았다.
+- 빗자루 쓸기 동작(ToolWheel.Sweep)을 바꿨다. 예전에는 그립을 위로 들고 카메라 앞축으로 기울였다. 이제는 쥔 오른손(BroomGrip 기준 자루 위 0.7m)을 축으로 빗자루 머리가 바닥 위에서 좌우 24°로 쓸린다. 손은 반대쪽으로 5cm 끌린다. 좌·중·우 자세를 렌더로 확인했다. 대걸레 동작은 그대로다.
+- (갱신) 빗자루는 대걸레와 똑같이 맞췄다. 쓸기 동작은 ToolWheel.Sweep의 대걸레 동작을 같이 쓰고, BroomGrip의 위치·각도·손 배치는 MopGrip 값을 복사했다. 앞에 적은 영상 구도 자세와 좌우 회전 동작은 쓰지 않는다.
+
+### 전신 그림자
+
+1인칭 화면에는 팔만 보이고, 바닥과 벽의 그림자에는 머리·몸통·다리까지 나온다. Player.prefab의 BodyShadow(Art/Player/SK_PlayerBody_Shadow.fbx, 삼각형 15,000)를 Shadows Only로 두고 Core/Player/Movement/PlayerBodyShadow.cs가 자세를 맞춘다.
+
+- 팔: FirstPersonArms가 계산한 팔꿈치·손 위치를 그대로 따르고 어깨만 몸통에 둔다. 도구를 들지 않은 쪽 팔은 몸 옆으로 내린다. 그림자가 겹치지 않도록 화면의 팔은 그림자를 만들지 않는다.
+- 다리: 이동 속도에 맞춰 걷고, 앉으면 무릎을 굽힌 뒤 모자란 높이만큼 상체를 숙인다.
+- 모델은 팔과 같은 VARCO 전신 리깅 캐릭터에서 만들었다. 그림자 전용이라 UV와 텍스처가 없다.
+- E로 든 빗자루를 내려놓던 동작을 PlayerHands.cs에서 없앴다. 상자와 가구를 E로 놓는 동작은 그대로다.
+
+검증 방법: Player_Test에서 해를 등지고 바닥을 본다. 걷기, C로 앉기, 휠로 빗자루 들기에서 그림자를 확인하고, 빗자루를 든 채 E를 눌러 손에 남는지 확인한다.
+
+검증 결과: Unity 6000.4.0f1 배치 Play 모드에서 이동·장착·상호작용 메서드를 직접 호출해 맨손, 걷기, 빗자루, 앉기 화면을 캡처했다. 전신 그림자가 보였고 E 입력 뒤에도 빗자루를 들고 있었다. 실제 키 입력으로는 확인하지 않았다.
+
+PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에서 다시 확인했다. 맨손과 도구 4종, 상자 운반에서 팔과 전신 그림자가 보였고, E 입력 뒤 빗자루 유지, 빈손 선택 시 보관, 상자 배치가 동작했다. 빗자루와 대걸레의 쓸기 궤적은 같았고 시점 0°·30°·60°에서 소매 절단면이 보이지 않았다. 스크립트에서 메서드를 호출한 검사이며 실제 키 입력은 포함하지 않는다.

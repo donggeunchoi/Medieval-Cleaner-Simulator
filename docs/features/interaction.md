@@ -15,7 +15,7 @@
 ### 임시 손 상호작용
 
 - Core/Player/Interaction/HandItem.cs, Core/Player/Interaction/PlayerHands.cs와 Scenes/Player_Test.unity를 사용한다. 중앙 점으로 2m 이내 첫 충돌체를 조준한다. Scraps는 좌클릭으로 [쓰레기 보자기](litter-bag.md)에 담는다.
-- 한 번에 하나만 집는다. 빗자루는 E로 [손](player.md)에 부착하고 다시 E로 빈 수평면에 놓는다. 시제품은 중심 피벗과 단위 스케일의 BoxCollider를 사용한다.
+- 한 번에 하나만 집는다. 빗자루는 도구 휠로만 바꾸거나 넣으며, 든 상태에서 E를 눌러도 내려놓지 않는다. 시제품은 중심 피벗과 단위 스케일의 BoxCollider를 사용한다.
 - 임시 프로젝트 Play 모드에서 조준 방향과 입력값을 지정해 쓰레기 제거, 두 물건 집기, 남은 쓰레기와 겹칠 때 배치 거부, 빈 바닥에서 배치와 충돌체 복구를 확인했다. 수거 구역 인계는 이번 검증에서 제외했다.
 
 ### 상자 위치 미리보기

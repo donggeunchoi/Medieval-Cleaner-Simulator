@@ -129,17 +129,14 @@ public sealed class ToolWheel : MonoBehaviour
             return;
         }
 
-        cycle += Time.deltaTime * (mop ? 4.2f : 5.4f);
+        cycle += Time.deltaTime * 4.2f;
         float stroke = Mathf.Sin(cycle);
         float push = 0.5f - 0.5f * Mathf.Cos(cycle);
         float weight = Mathf.SmoothStep(0f, 1f, extension);
-        Vector3 offset = mop
-            ? new Vector3(0.012f * stroke, 0.06f + 0.14f * push, 0.04f + 0.24f * push)
-            : new Vector3(0.045f * stroke, 0.145f + 0.025f * push, 0.08f + 0.05f * push);
-
+        // 빗자루도 대걸레와 같은 동작으로 앞으로 밀었다 당긴다.
+        Vector3 offset = new Vector3(0.012f * stroke, 0.06f + 0.14f * push, 0.04f + 0.24f * push);
         _grip.localPosition = floorRest + offset * weight;
-        float tilt = mop ? 2f : 10f;
-        _grip.localRotation = Quaternion.AngleAxis(-stroke * tilt * weight, Vector3.forward) * floorRotation;
+        _grip.localRotation = Quaternion.AngleAxis(-stroke * 2f * weight, Vector3.forward) * floorRotation;
 
         if (!_use || extension < 0.5f)
         {

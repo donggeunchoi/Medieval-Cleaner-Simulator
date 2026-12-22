@@ -1,0 +1,132 @@
+using System;
+using UnityEngine;
+
+// 그립마다 배치된 LeftHand/RightHand 위치 표식을 따라 1인칭 팔 모델을 뻗는다.
+// 표식은 PlayerHands, BareArms, ToolWheel이 움직이므로 그 뒤에 실행한다.
+[DefaultExecutionOrder(100)]
+public sealed class FirstPersonArms : MonoBehaviour
+{
+    [Serializable]
+    internal sealed class Arm
+    {
+        [SerializeField] private Transform upper;
+        [SerializeField] private Transform fore;
+        [SerializeField] private Transform hand;
+        [SerializeField] private Vector3 gripCenter;
+        [SerializeField] private Vector3 gripAxis;
+        [SerializeField] private Vector3 pole;
+        [SerializeField] private Transform[] targets;
+
+        private Vector3 upperRestPosition;
+        private Quaternion upperRest;
+        private Quaternion foreRest;
+        private Quaternion handRest;
+        private float upperLength;
+        private float foreLength;
+
+        internal Transform Fore => fore;
+        internal Transform Hand => hand;
+        internal bool Visible { get; private set; }
+
+        internal void Initialize()
+        {
+            upperRestPosition = upper.localPosition;
+            upperRest = upper.localRotation;
+            foreRest = fore.localRotation;
+            handRest = hand.localRotation;
+            upperLength = Vector3.Distance(upper.position, fore.position);
+            foreLength = Vector3.Distance(fore.position, hand.position);
+        }
+
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare)
+        {
+            upper.localPosition = upperRestPosition;
+            upper.localRotation = upperRest;
+            fore.localRotation = foreRest;
+            hand.localRotation = handRest;
+            Transform target = ActiveTarget();
+            Visible = target != null;
+            upper.localScale = Visible ? Vector3.one : Vector3.one * HiddenScale;
+            if (!Visible)
+            {
+                return;
+            }
+
+            // 쥔 손의 막대 축을 표식의 위쪽에 맞추고, 아래팔은 어깨 쪽을 향하게 돌린다.
+            Vector3 axis = hand.TransformDirection(gripAxis);
+            Vector3 center = hand.TransformPoint(gripCenter);
+            Vector3 toForearm = Vector3.ProjectOnPlane(fore.position - hand.position, axis);
+            Vector3 toShoulder = Vector3.ProjectOnPlane(upper.position - target.position, target.up);
+            Quaternion turn = Quaternion.LookRotation(target.up, toShoulder) * Quaternion.Inverse(Quaternion.LookRotation(axis, toForearm));
+            Quaternion handGoal = turn * hand.rotation;
+            Vector3 handPosition = target.position + turn * (hand.position - center);
+
+            // 팔이 닿지 않으면 화면 밖의 어깨를 손 쪽으로 밀어 준다.
+            float reach = (upperLength + foreLength) * _reachRatio;
+            Vector3 offset = handPosition - upper.position;
+            if (offset.magnitude > reach)
+            {
+                upper.position += offset.normalized * (offset.magnitude - reach);
+            }
+
+            Vector3 shoulder = upper.position;
+            offset = handPosition - shoulder;
+            float distance = Mathf.Clamp(offset.magnitude, 0.01f, upperLength + foreLength - 0.001f);
+            Vector3 direction = offset.normalized;
+            Vector3 bend = Vector3.ProjectOnPlane(_view.TransformDirection(pole), direction).normalized;
+            float cos = Mathf.Clamp((upperLength * upperLength + distance * distance - foreLength * foreLength) / (2f * upperLength * distance), -1f, 1f);
+            Vector3 elbow = shoulder + direction * (upperLength * cos) + bend * (upperLength * Mathf.Sqrt(1f - cos * cos));
+            upper.rotation = Quaternion.FromToRotation(fore.position - shoulder, elbow - shoulder) * upper.rotation;
+            fore.rotation = Quaternion.FromToRotation(hand.position - fore.position, shoulder + direction * distance - fore.position) * fore.rotation;
+
+            // 손목 비틀림 일부를 아래팔로 나눠 소매가 꼬이지 않게 한다.
+            Vector3 foreAxis = (hand.position - fore.position).normalized;
+            Quaternion delta = handGoal * Quaternion.Inverse(hand.rotation);
+            Vector3 projected = Vector3.Project(new Vector3(delta.x, delta.y, delta.z), foreAxis);
+            Vector4 twist = new Vector4(projected.x, projected.y, projected.z, delta.w);
+            if (twist.sqrMagnitude > 1e-8f)
+            {
+                twist.Normalize();
+                fore.rotation = Quaternion.Slerp(Quaternion.identity, new Quaternion(twist.x, twist.y, twist.z, twist.w), _twistShare) * fore.rotation;
+            }
+
+            hand.rotation = handGoal;
+        }
+
+        private Transform ActiveTarget()
+        {
+            foreach (Transform t in targets)
+            {
+                if (t != null && t.gameObject.activeInHierarchy)
+                {
+                    return t;
+                }
+            }
+
+            return null;
+        }
+    }
+
+    private const float HiddenScale = 0.001f;
+
+    [SerializeField] private Transform view;
+    [SerializeField, Range(0.5f, 1f)] private float reachRatio = 0.95f;
+    [SerializeField, Range(0f, 1f)] private float twistShare = 0.6f;
+    [SerializeField] private Arm left = new Arm();
+    [SerializeField] private Arm right = new Arm();
+
+    internal Arm Left => left;
+    internal Arm Right => right;
+
+    private void Awake()
+    {
+        left.Initialize();
+        right.Initialize();
+    }
+
+    private void LateUpdate()
+    {
+        left.Solve(view, reachRatio, twistShare);
+        right.Solve(view, reachRatio, twistShare);
+    }
+}
