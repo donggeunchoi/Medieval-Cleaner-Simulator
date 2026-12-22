@@ -149,4 +149,82 @@ public sealed class ForgeSceneTests
         Assert.AreEqual("오염 제거 완료", hud.transform.parent.Find("Remaining/Count").GetComponent<Text>().text);
         yield return new ExitPlayMode();
     }
+
+    [Test]
+    public void PlayerPreservesDirtAndWallClearanceAlongsideHud()
+    {
+        var scene = EditorSceneManager.OpenScene(Folder + "Player_Test.unity");
+        var roots = scene.GetRootGameObjects();
+        var floors = roots.SelectMany(_root => _root.GetComponentsInChildren<FloorDirt>(true)).ToArray();
+        var windows = roots.SelectMany(_root => _root.GetComponentsInChildren<WindowDirt>(true)).ToArray();
+        Assert.AreEqual(69, floors.Length);
+        Assert.AreEqual(3, windows.Length);
+        var expected = new[] { new { Name = "Cobweb", Count = 3 }, new { Name = "ReedFluff", Count = 2 }, new { Name = "WoodShavings", Count = 2 }, new { Name = "FloorWater", Count = 2 } };
+        foreach (var item in expected)
+        {
+            Assert.AreEqual(item.Count, floors.Count(_floor =>
+            {
+                var residue = new SerializedObject(_floor).FindProperty("residue");
+                return residue.enumNames[residue.enumValueIndex] == item.Name;
+            }), item.Name);
+        }
+        var clearance = roots.SelectMany(_root => _root.GetComponentsInChildren<HeldItemClearance>(true)).Single();
+        Assert.IsNotNull(clearance.GetComponent<Camera>());
+        Assert.IsNotNull(new SerializedObject(clearance).FindProperty("arms").objectReferenceValue);
+        foreach (var child in roots.SelectMany(_root => _root.GetComponentsInChildren<Transform>(true)))
+        {
+            Assert.AreEqual(0, GameObjectUtility.GetMonoBehavioursWithMissingScriptCount(child.gameObject), child.name);
+        }
+    }
+
+    [UnityTest]
+    public IEnumerator PlayerHudIncludesNewDirtAndReachesComplete()
+    {
+        EditorSceneManager.OpenScene(Folder + "Player_Test.unity");
+        yield return new EnterPlayMode();
+        yield return null;
+        var progress = Object.FindAnyObjectByType<SurfaceProgressView>();
+        var percentage = progress.transform.Find("Percentage").GetComponent<Text>();
+        var remaining = progress.transform.parent.Find("Remaining/Count").GetComponent<Text>();
+        var floors = Object.FindObjectsByType<FloorDirt>();
+        var windows = Object.FindObjectsByType<WindowDirt>();
+        Assert.AreEqual(69, floors.Length);
+        Assert.AreEqual(3, windows.Length);
+        Assert.AreEqual("0%", percentage.text);
+        StringAssert.Contains("72 / 72", remaining.text);
+        var clean = typeof(FloorDirt).GetMethod("Clean", BindingFlags.Instance | BindingFlags.NonPublic);
+        var required = typeof(FloorDirt).GetProperty("RequiredTool", BindingFlags.Instance | BindingFlags.NonPublic);
+        var progressValue = typeof(FloorDirt).GetProperty("Progress", BindingFlags.Instance | BindingFlags.NonPublic);
+        Assert.IsNotNull(clean, "FloorDirt.Clean reflection");
+        Assert.IsNotNull(required, "FloorDirt.RequiredTool reflection");
+        Assert.IsNotNull(progressValue, "FloorDirt.Progress reflection");
+        Assert.IsTrue(floors.All(_floor => _floor != null), "All floor components are alive");
+        var cobweb = floors.First(_floor => _floor.name.StartsWith("Cobweb"));
+        Assert.IsNotNull(cobweb, "Cobweb object");
+        var wrongTool = System.Enum.Parse(clean.GetParameters()[0].ParameterType, "Mop");
+        clean.Invoke(cobweb, new object[] { wrongTool, 1f });
+        Assert.AreEqual(0f, progressValue.GetValue(cobweb));
+        clean.Invoke(cobweb, new object[] { required.GetValue(cobweb), 1f });
+        Assert.AreEqual("1%", percentage.text);
+        StringAssert.Contains("71 / 72", remaining.text);
+        // EnterPlayMode의 도메인 재로드를 넘는 로컬 변수를 람다로 캡처하지 않는다.
+        foreach (var floor in floors)
+        {
+            if (floor == cobweb)
+            {
+                continue;
+            }
+            clean.Invoke(floor, new object[] { required.GetValue(floor), 1f });
+            Assert.IsFalse(floor.gameObject.activeSelf, floor.name);
+        }
+        Assert.AreEqual("95%", percentage.text);
+        var wipe = typeof(DirtSurface).GetMethod("Wipe", BindingFlags.Instance | BindingFlags.NonPublic);
+        foreach (var window in windows)
+        {
+            wipe.Invoke(window, new object[] { Vector2.zero, Vector2.zero, 100f });
+        }
+        Assert.AreEqual("100%", percentage.text);
+        Assert.AreEqual("오염 제거 완료", remaining.text);
+        yield return new ExitPlayMode();
+    }
 }
