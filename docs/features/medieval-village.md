@@ -112,6 +112,14 @@ VARCO 3D 작업 `bc511c95-1680-4f9b-92d4-5fb676ac1d0f`에서 만든 모델을 Bl
 
 Unity 6000.4.0f1에서 `Farmhouse_Test`의 정면과 측면을 촬영했다. `Village_Test`를 다시 열고 기존 Farmhouse가 비활성화된 자리 (7, 0, 48)에서 Farmhouse - VARCO가 길 쪽을 향하는 것을 확인했다. 두 씬은 Assets/_Project/Scenes에 있다. 시안의 발자국과 짚은 모델에서 생략됐다. 실내 진입, 오염 제거, 플레이 중 충돌 검증은 이번 외관 작업에 포함하지 않았다.
 
+## 시장 빵집에서 게임 시작
+
+`Assets/_Project/Scenes/Main.unity`에 Village_Test의 마을을 배치하고 조감용 카메라를 Player 프리팹으로 교체했다. 시작 위치는 (59.1, 0, 20.55), Y축 회전은 180°다. 빵집 중심보다 X축으로 0.6m 옆에 서서 입구 계단을 바라본다. Main에서만 Market stall 3을 X 59에서 63으로 옮겨 입구까지 길을 비웠다. 문과 진열대에 빛이 들도록 방향광의 Y축 회전을 150°로 설정했다. Main의 Player 인스턴스에서만 BareGrip의 LeftHand와 RightHand를 비활성화했다. 공용 프리팹은 유지한다. 마을 테스트 씬과 Main의 배치는 별도로 관리된다.
+
+Lobby.unity를 열고 Play 후 게임 시작을 누른다. 마우스를 움직이기 전에 손 모델 없이 빵집 정면이 보이는지 확인하고, W로 계단까지 걸어가 좌우로 시선을 돌린다. 실내 전환은 포함하지 않는다.
+
+Unity 6000.6.11f1 임시 복사본에서 로비 버튼 이벤트로 Main 진입, 활성 카메라 1대, 눈높이 1.6m, 중앙 광선의 빵집 충돌(7.835m), 활성 맨손 렌더러 0개를 확인했다. CharacterController.Move로 계단까지 이동했고 시작 화면을 촬영했다. 에디터 SearchDatabase 인덱스 예외가 기록됐으나 검사는 완료됐다. 지정 버전 6000.4.0f1과 실제 키보드·마우스 입력은 미검증이다.
+
 ## 시장 빵집 외관
 
 [첨부 시안](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/client-house-bakery.png>) · [정면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-front.png>) · [측면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-side.png>) · [판매대와 화덕](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-detail.png>) · [시장 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-village.png>)
