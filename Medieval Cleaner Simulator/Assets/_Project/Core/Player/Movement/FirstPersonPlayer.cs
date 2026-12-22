@@ -40,6 +40,7 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void OnEnable()
     {
+        pitch = Mathf.DeltaAngle(0f, view.localEulerAngles.x);
         SetCursorLocked(true);
     }
 

@@ -116,13 +116,15 @@ Unity 6000.4.0f1에서 `Farmhouse_Test`의 정면과 측면을 촬영했다. `Vi
 
 `Assets/_Project/Scenes/Main.unity`에 Village_Test의 마을을 배치하고 조감용 카메라를 Player 프리팹으로 교체했다. 시작 위치는 (59.1, 0, 23.15), Y축 회전은 180°다. 빵집 중심보다 X축으로 0.81m 옆에 서서 입구 계단을 바라본다. Main에서만 Market stall 3을 X 59에서 63으로 옮겨 입구까지 길을 비웠다. 문과 진열대에 빛이 들도록 방향광의 Y축 회전을 150°로 설정했다. Main의 Player 인스턴스에서만 BareGrip의 LeftHand와 RightHand를 비활성화했다. 공용 프리팹은 유지한다. 마을 테스트 씬과 Main의 배치는 별도로 관리된다.
 
-### 열린 문과 실내
+### 빵집 문 열기와 첫 방문 시점
 
-Main에서 Bakery 외관의 폭과 높이를 늘리고 뒤쪽을 연장해 Bakehouse 실내를 연결했다. 원본 프리팹과 테스트 씬은 유지한다. `Assets/_Project/Art/House/OpenBakery`의 OpenFacade와 EntryWall 메시 4개는 원본 외관과 실내 벽에서 출입구를 잘라 낸 버전이다. Main에서만 닫힌 문 장식과 출입을 막는 충돌체를 끄고 Bakery entrance에 열린 문짝, 문틀, 문턱과 양쪽 벽 충돌체를 배치했다. 계단과 문턱의 높이는 0.23, 0.46, 0.68m다. 문은 항상 열려 있다. 청소 대상은 BakeryInterior_Test에서 별도 확인한다.
+Main에서 Bakery 외관의 폭과 높이를 늘리고 뒤쪽을 연장해 Bakehouse 실내를 연결했다. 원본 프리팹과 테스트 씬은 유지한다. `Assets/_Project/Art/House/OpenBakery`의 OpenFacade와 EntryWall 메시 4개는 원본 외관과 실내 벽에서 출입구를 잘라 낸 버전이다. 계단과 문턱 높이는 0.23, 0.46, 0.68m다. 청소 대상은 BakeryInterior_Test에서 별도로 확인한다.
 
-Lobby.unity에서 Play 후 게임 시작을 누른다. 손이 보이지 않고 열린 문 너머로 빵 진열대가 보여야 한다. W로 계단을 올라 판매대까지 걷고 왼쪽 통로로 제빵실, 오른쪽 통로로 창고를 방문한다. 입구를 통해 시장으로 되돌아올 수 있다.
+Lobby.unity에서 Play 후 게임 시작을 누른다. 닫힌 문을 향해 걸어가 2.35m 이내에서 문 중앙을 조준한다. E를 누르면 문이 안쪽으로 열리고 캐릭터가 판매대 앞까지 들어간다. 4.4초 동안 왼쪽과 오른쪽 통로를 둘러보고 정면을 바라본다. Space 또는 E를 다시 누르면 입장 후 남은 둘러보기를 생략한다. 문은 열린 상태로 유지되며 Main을 다시 로드하기 전까지 재생하지 않는다.
 
-Unity 6000.6.11f1 임시 복사본에서 로비 시작 버튼 이벤트를 실행했다. 눈높이 1.6m에서 중앙 광선이 13.34m 앞의 실내 Bakehouse에 닿았다. CharacterController.Move로 점프 없이 판매대와 두 방을 방문하고 시장으로 돌아왔다. 실내외 화면을 촬영했다. 에디터 SearchDatabase 인덱스 예외가 기록됐으나 검사는 완료됐다. 지정 버전 6000.4.0f1과 실제 키보드·마우스 입력은 미검증이다.
+`Features/Environment/BakeryEntrance.cs`는 Main의 Bakery entrance에 연결된다. Door hinge 아래에 문짝과 장식을 배치했다. Shop viewpoint의 위치와 Y축 회전으로 실내 정지 위치와 정면을 조절한다. [왼쪽 천장에 보이던 나뭇잎 수정](../troubleshooting/bakery-ceiling-tree.md)
+
+Unity 6000.6.11f1 임시 복사본에서 로비 버튼 이벤트, 시작 지점의 거리 제한, 문 앞 판정, 문 회전과 입장, 좌우 시점, 건너뛰기 상태에서의 정면 복귀와 이동 재개, 양쪽 방 및 시장 왕복을 검사했다. 에디터 SearchDatabase 예외가 있었으나 검사는 완료됐다. 지정 버전 6000.4.0f1과 실제 키 입력은 미검증이다.
 
 ## 시장 빵집 외관
 
