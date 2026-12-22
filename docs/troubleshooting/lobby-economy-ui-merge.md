@@ -25,3 +25,5 @@ PR #18의 경제 매니저를 main에 반영한 뒤 PR #19의 로비 UI를 병�
 Test Runner의 EditMode에서 `LobbyIntegrationTests`, `EconomyManagersTests`, `ShopScreenTests`를 실행한다. Lobby 씬을 직접 검토할 때는 경제 매니저와 메뉴가 함께 있는지 확인하고, 설정·크레딧을 열었다 닫은 뒤 게임 시작으로 Main에 이동한다. 경제 매니저는 하나만 유지되어야 한다.
 
 [오류 해결 기록 목차](README.md)
+
+[후속 로비 프리팹·메시 검증](lobby-ui-assets.md)

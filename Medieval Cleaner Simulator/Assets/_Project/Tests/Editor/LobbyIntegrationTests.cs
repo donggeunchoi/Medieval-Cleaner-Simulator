@@ -76,6 +76,49 @@ public sealed class LobbyIntegrationTests
         Assert.IsFalse(EditorBuildSettings.scenes.Any(_scene => _scene.enabled && _scene.path.EndsWith("_Test.unity")));
     }
 
+    [Test]
+    public void LobbyPrefabContainsOriginalArtworkAndLocalAssets()
+    {
+        Scene scene = EditorSceneManager.OpenScene(LobbyScene);
+        LobbyUIManagers ui = scene.GetRootGameObjects().Single(_root => _root.name == "Lobby UI").GetComponent<LobbyUIManagers>();
+        Assert.IsTrue(ui.isActiveAndEnabled);
+        Assert.IsTrue(ui.GetComponent<Canvas>().isActiveAndEnabled);
+        Assert.AreEqual(RenderMode.ScreenSpaceOverlay, ui.GetComponent<Canvas>().renderMode);
+        Assert.AreEqual("Medieval Cleaner Simulator", ui.transform.Find("Menu/Title").GetComponent<Text>().text);
+        Assert.AreEqual(1f, Field<CanvasGroup>(ui, "menu").alpha);
+        Assert.IsFalse(Field<GameObject>(ui, "settingsPopup").activeSelf);
+
+        const string root = "Assets/_Project/Features/UI/";
+        const string prefab = root + "Lobby/LobbyUI.prefab";
+        Assert.AreEqual(prefab, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(ui.gameObject));
+        string[] dependencies = AssetDatabase.GetDependencies(prefab);
+        Assert.AreEqual(5, dependencies.Count(_path => _path.EndsWith(".ttf")));
+        Assert.AreEqual(2, dependencies.Count(_path => _path.EndsWith(".wav")));
+        Assert.AreEqual(10, dependencies.Count(_path => _path.EndsWith(".txt")));
+        Assert.IsFalse(dependencies.Any(_path => _path.EndsWith(".forgelayers")));
+
+        // The prefab renders native meshes even on a first import. Compare them to the SVG layers.
+        string[] layers = { "Screens_lobby", "Parts_Corner", "Parts_CrestTrim", "Parts_Dialog" };
+        var originals = layers.SelectMany(_name => AssetDatabase.LoadAllAssetsAtPath(root + "ForgePreview/Vectors/" + _name + ".forgelayers")).OfType<Mesh>().ToDictionary(_mesh => _mesh.name);
+        Assert.AreEqual(9, originals.Count);
+        ForgeVector[] vectors = ui.GetComponentsInChildren<ForgeVector>(true);
+        Assert.AreEqual(32, vectors.Length);
+        foreach (ForgeVector graphic in vectors)
+        {
+            Mesh mesh = new SerializedObject(graphic).FindProperty("geometry").objectReferenceValue as Mesh;
+            Assert.IsNotNull(mesh, graphic.name);
+            Assert.IsTrue(AssetDatabase.IsMainAsset(mesh), graphic.name);
+            Mesh original = originals[graphic.name];
+            CollectionAssert.AreEqual(original.vertices, mesh.vertices, graphic.name);
+            CollectionAssert.AreEqual(original.triangles, mesh.triangles, graphic.name);
+            CollectionAssert.AreEqual(original.colors32, mesh.colors32, graphic.name);
+        }
+        foreach (Text text in ui.GetComponentsInChildren<Text>(true))
+        {
+            Assert.IsNotNull(text.font, text.name);
+        }
+    }
+
     [UnityTest]
     public IEnumerator LobbySettingsAndStartPreserveEconomy()
     {
@@ -90,6 +133,16 @@ public sealed class LobbyIntegrationTests
         Assert.IsNotNull(store);
         Assert.IsNotNull(user);
         Assert.AreEqual(1, Object.FindObjectsByType<StoreManager>().Length);
+
+        Canvas.ForceUpdateCanvases();
+        Transform menu = Field<CanvasGroup>(ui, "menu").transform;
+        foreach (Graphic graphic in menu.GetComponentsInChildren<Graphic>())
+        {
+            Assert.IsFalse(graphic.canvasRenderer.cull, graphic.name);
+            Mesh rendered = graphic.canvasRenderer.GetMesh();
+            Assert.IsNotNull(rendered, graphic.name);
+            Assert.Greater(rendered.vertexCount, 0, graphic.name);
+        }
 
         Field<Button>(ui, "settingsButton").onClick.Invoke();
         Assert.IsTrue(Field<GameObject>(ui, "settingsPopup").activeSelf);
