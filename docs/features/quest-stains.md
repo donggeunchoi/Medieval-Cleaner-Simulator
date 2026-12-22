@@ -6,9 +6,9 @@
 
 | 의뢰 | 프리팹(Prefabs/Dirt) | FloorDirt 종류 | 도구 | 모델·재질 | 삼각형(A/B) |
 |---|---|---|---|---|---|
-| 13 범인은 발굽이 넷 | MudHoofprints_A, B | HoofClod | 대걸레 | Art/13 | 1,983 / 1,418 |
-| 16 한 줄짜리 왕명 | InkSpill_A, B | Ink | 작은 천 | Art/16 | 1,728 / 1,944 |
-| 18 청어 세 마리의 행방 | FishScales_A, B | FishScales | 작은 솔 | Art/18 | 1,914 / 1,452 |
+| 13 범인은 발굽이 넷 | MudHoofprints_A, B | HoofClod | 대걸레 | Art/Quests/Star1/13 | 1,983 / 1,418 |
+| 16 한 줄짜리 왕명 | InkSpill_A, B | Ink | 작은 천 | Art/Quests/Star1/16 | 1,728 / 1,944 |
+| 18 청어 세 마리의 행방 | FishScales_A, B | FishScales | 작은 솔 | Art/Quests/Star1/18 | 1,914 / 1,452 |
 
 - ToolWheel.cs에서 작은 천도 작은 솔과 같은 왕복 동작으로 표면을 닦는다. 창문을 조준하면 기존 창문 확대 닦기가 먼저 시작된다.
 - 모델의 정점 색이 부분별 밝기를, FloorDirt.cs가 바탕색을 정한다. RaisedDirt.shader의 Gloss는 잉크 0.55, 비늘 0.4, 진흙 0이다.

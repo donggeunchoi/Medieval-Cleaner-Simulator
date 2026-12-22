@@ -17,7 +17,7 @@
 | Prefabs/Dirt/DriedDroppings_A | 24×22×2cm | 1,408 |
 | Prefabs/Dirt/DriedDroppings_B | 19×28×1.9cm | 1,408 |
 
-- 모델, 재질, 깃털 텍스처는 Art/03에 있다. 원점은 바닥면이며 소품 예산 2,000삼각형 이내다.
+- 모델, 재질, 깃털 텍스처는 Art/Quests/Star1/03에 있다. 원점은 바닥면이며 소품 예산 2,000삼각형 이내다.
 - 단순한 형태의 치수를 직접 맞추기 위해 VARCO 3D 대신 Blender 5.2 스크립트로 제작했다.
 - 굳은 똥의 윤곽과 두께는 모델이, 색은 FloorDirt.cs가 정한다. Features/Cleaning/RaisedDirt.shader가 조명을 받으면서 `_Opacity`로 흐려진다.
 - 깃털과 똥은 미리 배치하며 반복 생성하지 않으므로 풀을 두지 않는다.

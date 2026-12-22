@@ -32,7 +32,34 @@ public sealed class FloorDirt : DirtSurface
         FloorWater,
         PaintChips,
         RustWater,
-        BrassTarnish
+        BrassTarnish,
+        WoodSplinters,
+        RedPaint,
+        GearDust,
+        AxleGrease,
+        IronFilings,
+        SurfaceWater,
+        RobeMud,
+        ButtonTarnish,
+        BasketLeaves,
+        SpilledSeeds,
+        DrinkStain,
+        HallDust,
+        BootDirt,
+        PotSoot,
+        SoupSplash,
+        WindowSoot,
+        CrestTarnish,
+        SaltCrust,
+        PlateRust,
+        LensSmudge,
+        MuddyWater,
+        GaugeMoss,
+        StallMud,
+        MothCocoons,
+        ShelfDust,
+        BulkheadGrease,
+        DoorwaySand
     }
 
     [SerializeField] private EResidue residue;
@@ -68,6 +95,33 @@ public sealed class FloorDirt : DirtSurface
         EResidue.PaintChips => ToolWheel.ETool.Brush,
         EResidue.RustWater => ToolWheel.ETool.Cloth,
         EResidue.BrassTarnish => ToolWheel.ETool.Cloth,
+        EResidue.WoodSplinters => ToolWheel.ETool.Broom,
+        EResidue.RedPaint => ToolWheel.ETool.Mop,
+        EResidue.GearDust => ToolWheel.ETool.Brush,
+        EResidue.AxleGrease => ToolWheel.ETool.Cloth,
+        EResidue.IronFilings => ToolWheel.ETool.Broom,
+        EResidue.SurfaceWater => ToolWheel.ETool.Cloth,
+        EResidue.RobeMud => ToolWheel.ETool.Cloth,
+        EResidue.ButtonTarnish => ToolWheel.ETool.Cloth,
+        EResidue.BasketLeaves => ToolWheel.ETool.Brush,
+        EResidue.SpilledSeeds => ToolWheel.ETool.Broom,
+        EResidue.DrinkStain => ToolWheel.ETool.Cloth,
+        EResidue.HallDust => ToolWheel.ETool.Broom,
+        EResidue.BootDirt => ToolWheel.ETool.Cloth,
+        EResidue.PotSoot => ToolWheel.ETool.Brush,
+        EResidue.SoupSplash => ToolWheel.ETool.Cloth,
+        EResidue.WindowSoot => ToolWheel.ETool.Cloth,
+        EResidue.CrestTarnish => ToolWheel.ETool.Cloth,
+        EResidue.SaltCrust => ToolWheel.ETool.Cloth,
+        EResidue.PlateRust => ToolWheel.ETool.Brush,
+        EResidue.LensSmudge => ToolWheel.ETool.Cloth,
+        EResidue.MuddyWater => ToolWheel.ETool.Mop,
+        EResidue.GaugeMoss => ToolWheel.ETool.Brush,
+        EResidue.StallMud => ToolWheel.ETool.Brush,
+        EResidue.MothCocoons => ToolWheel.ETool.Brush,
+        EResidue.ShelfDust => ToolWheel.ETool.Cloth,
+        EResidue.BulkheadGrease => ToolWheel.ETool.Brush,
+        EResidue.DoorwaySand => ToolWheel.ETool.Broom,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -190,7 +244,7 @@ public sealed class FloorDirt : DirtSurface
         return mud;
     }
 
-    // 거미줄과 별 2·3개 의뢰의 모델도 윤곽과 명암을 모델이 정한다. 물과 녹물만 아래가 비치도록 반투명하다.
+    // 거미줄과 별 2·3·5개 의뢰의 모델도 윤곽과 명암을 모델이 정한다. 물과 녹물만 아래가 비치도록 반투명하다.
     private Color32 SampleModel(float _grain, float _clump)
     {
         return residue switch
@@ -202,6 +256,33 @@ public sealed class FloorDirt : DirtSurface
             EResidue.PaintChips => Color.Lerp(new Color32(214, 214, 214, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.RustWater => Color.Lerp(new Color32(158, 76, 26, 208), new Color32(204, 110, 42, 230), _clump),
             EResidue.BrassTarnish => Color.Lerp(new Color32(205, 205, 205, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.WoodSplinters => Color.Lerp(new Color32(196, 150, 92, 255), new Color32(226, 184, 124, 255), _clump * 0.5f + _grain * 0.5f),
+            EResidue.RedPaint => Color.Lerp(new Color32(188, 34, 22, 255), new Color32(222, 58, 36, 255), _clump),
+            EResidue.GearDust => Color.Lerp(new Color32(150, 138, 118, 255), new Color32(196, 186, 166, 255), _clump * 0.4f + _grain * 0.6f),
+            EResidue.AxleGrease => Color.Lerp(new Color32(40, 28, 15, 255), new Color32(78, 56, 30, 255), _clump),
+            EResidue.RobeMud => Color.Lerp(new Color32(74, 50, 32, 255), new Color32(116, 82, 54, 255), _clump * 0.5f + _grain * 0.5f),
+            EResidue.ButtonTarnish => Color.Lerp(new Color32(44, 38, 34, 235), new Color32(84, 74, 64, 235), _grain),
+            EResidue.WindowSoot => Color.Lerp(new Color32(24, 22, 21, 235), new Color32(66, 60, 56, 235), _grain),
+            EResidue.CrestTarnish => Color.Lerp(new Color32(46, 40, 34, 240), new Color32(88, 78, 62, 240), _grain),
+            EResidue.SaltCrust => Color.Lerp(new Color32(206, 210, 208, 225), new Color32(248, 248, 244, 225), _grain),
+            EResidue.MuddyWater => Color.Lerp(new Color32(92, 66, 42, 215), new Color32(132, 100, 66, 228), _clump),
+            EResidue.GaugeMoss => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.StallMud => Color.Lerp(new Color32(200, 200, 200, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.MothCocoons => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.ShelfDust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.BulkheadGrease => Color.Lerp(new Color32(34, 26, 18, 235), new Color32(72, 54, 32, 240), _clump),
+            EResidue.DoorwaySand => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),
+            EResidue.PotSoot => Color.Lerp(new Color32(20, 18, 18, 255), new Color32(58, 54, 52, 255), _grain),
+            // 잎, 씨앗과 국물은 색이 여러 가지라 모델의 정점 색이 정한다.
+            EResidue.BasketLeaves => Color.Lerp(new Color32(214, 214, 214, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.SpilledSeeds => Color.Lerp(new Color32(214, 214, 214, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.DrinkStain => Color.Lerp(new Color32(78, 22, 30, 225), new Color32(120, 44, 46, 225), _clump),
+            EResidue.HallDust => Color.Lerp(new Color32(158, 148, 130, 255), new Color32(204, 195, 176, 255), _clump * 0.4f + _grain * 0.6f),
+            EResidue.BootDirt => Color.Lerp(new Color32(104, 84, 62, 255), new Color32(158, 134, 104, 255), _clump * 0.5f + _grain * 0.5f),
+            EResidue.SoupSplash => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _clump),
+            EResidue.IronFilings => Color.Lerp(new Color32(112, 112, 114, 255), new Color32(178, 180, 184, 255), _grain),
             _ => Color.Lerp(new Color32(46, 66, 80, 150), new Color32(74, 102, 118, 165), _clump)
         };
     }

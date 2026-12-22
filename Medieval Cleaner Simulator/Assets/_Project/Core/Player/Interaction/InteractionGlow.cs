@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.RenderGraphModule;
@@ -10,7 +11,7 @@ internal sealed class InteractionGlow : ScriptableRenderPass
         internal TextureHandle color;
         internal TextureHandle mask;
         internal TextureHandle soft;
-        internal HandItem item;
+        internal Renderer[] parts;
         internal Material material;
     }
 
@@ -18,7 +19,8 @@ internal sealed class InteractionGlow : ScriptableRenderPass
     private static readonly int tint = Shader.PropertyToID("_GlowTint");
     private readonly Material material;
     private readonly Plane[] planes = new Plane[6];
-    private HandItem item;
+    private readonly List<Material> slots = new List<Material>();
+    private Renderer[] parts;
 
     internal InteractionGlow(Shader _shader)
     {
@@ -27,14 +29,14 @@ internal sealed class InteractionGlow : ScriptableRenderPass
         ConfigureInput(ScriptableRenderPassInput.Depth);
     }
 
-    internal void Draw(HandItem _item, bool _valid, UniversalAdditionalCameraData _camera)
+    internal void Draw(Renderer[] _parts, bool _valid, UniversalAdditionalCameraData _camera)
     {
-        if (_item == null || !_item.isActiveAndEnabled)
+        if (_parts == null)
         {
             return;
         }
 
-        item = _item;
+        parts = _parts;
         material.SetColor(tint, _valid ? new Color(0.18f, 0.52f, 1f) : new Color(1f, 0.16f, 0.08f));
         _camera.scriptableRenderer.EnqueuePass(this);
     }
@@ -46,7 +48,7 @@ internal sealed class InteractionGlow : ScriptableRenderPass
         using var builder = _graph.AddUnsafePass<PassData>("Interaction Glow", out var data);
         data.color = resources.activeColorTexture;
         data.material = material;
-        data.item = item;
+        data.parts = parts;
         var desc = data.color.GetDescriptor(_graph);
         desc.msaaSamples = MSAASamples.None;
         desc.colorFormat = UnityEngine.Experimental.Rendering.GraphicsFormat.R8_UNorm;
@@ -74,11 +76,16 @@ internal sealed class InteractionGlow : ScriptableRenderPass
         RenderTargetIdentifier color = _data.color;
         commands.SetRenderTarget(mask);
         commands.ClearRenderTarget(false, true, Color.clear);
-        foreach (Renderer part in _data.item.Parts)
+        foreach (Renderer part in _data.parts)
         {
             if (part != null && part.enabled && part.gameObject.activeInHierarchy && GeometryUtility.TestPlanesAABB(planes, part.bounds))
             {
-                commands.DrawRenderer(part, _data.material, 0, 0);
+                // 재질이 여러 개인 물건도 전체 윤곽을 그린다.
+                part.GetSharedMaterials(slots);
+                for (int slot = 0; slot < slots.Count; slot++)
+                {
+                    commands.DrawRenderer(part, _data.material, slot, 0);
+                }
             }
         }
 
