@@ -48,7 +48,7 @@ private void Start()
 
 ### 2026-12-22 · UserManager와 StoreManager 구현
 
-- 추가: `Core/Managers`의 `UserManager.cs`, `StoreManager.cs`, `EconomyManagers.prefab`. `Core/Enums`의 `EItemKind`, `EPurchaseFailReason`, `EContractPhase`. `Features/Economy/Scripts`의 `EconomyCatalog.cs`, `EconomyResults.cs`. `Scenes/TestScenes/Economy_Test.unity`, `Tests/EconomyTest.cs`, `Tests/Editor/EconomyManagersTests.cs`.
+- 추가: `Core/Managers`의 `UserManager.cs`, `StoreManager.cs`와 `Prefabs/Managers`의 `EconomyManagers.prefab`. `Core/Enums`의 `EItemKind`, `EPurchaseFailReason`, `EContractPhase`. `Features/Economy/Scripts`의 `EconomyCatalog.cs`, `EconomyResults.cs`. `Scenes/TestScenes/Economy_Test.unity`, `Tests/EconomyTest.cs`, `Tests/Editor/EconomyManagersTests.cs`.
 - 결정: 금화와 평판은 유저가 가진 정보로 보아 UserManager에 둔다. 같은 `runId`로 다시 정산하면 저장된 결과를 돌려주고 보상은 다시 주지 않는다. 씬을 옮겨도 유지되고, 중복 생성된 매니저는 제거된다.
 - 검증: main 35fcf4a를 복사한 임시 프로젝트의 Unity 6000.4.0f1에서 20건 통과. 기획 검수 시험(T04~T70)의 금액, 실제 Play에서 도달 검산, Main 씬 이동 뒤 유지와 중복 제거, Lobby에서 시작해 Main에서 정산하고 Lobby로 돌아와도 진행이 유지되는지를 포함한다.
 - main 37d2097(대장간 UI) 반영 후 팀 프로젝트의 Unity 6000.4.0f1에서 같은 20건을 다시 실행해 모두 통과했다.
@@ -58,7 +58,7 @@ private void Start()
 
 ### 2026-12-22 · 도구 상점 화면
 
-- 추가: `Features/Economy/Prefabs`의 `ShopScreen.prefab`, `ShopItemCard.prefab`. `Features/Economy/Scripts`의 `ShopScreen.cs`, `ShopItemCard.cs`. `Features/Economy/UI`의 PNG 31장. `Scenes/TestScenes/Shop_Test.unity`, `Tests/ShopTest.cs`, `Tests/Editor/ShopScreenTests.cs`.
+- 추가: `Prefabs/Economy`의 `ShopScreen.prefab`, `ShopItemCard.prefab`. `Features/Economy/Scripts`의 `ShopScreen.cs`, `ShopItemCard.cs`. `Features/Economy/UI`의 PNG 31장. `Scenes/TestScenes/Shop_Test.unity`, `Tests/ShopTest.cs`, `Tests/Editor/ShopScreenTests.cs`.
 - 사용: 씬에 `ShopScreen.prefab`과 EventSystem을 놓고 `Open()`으로 연다. 닫히면 `Closed`가 발행된다. 매니저가 있는 상태에서만 동작한다. 플레이어 입력 차단과 커서 표시는 여는 쪽이 맡는다.
 - 결정: [05 대장간의 불씨](ui.md)의 shop 화면 구성을 따르되, 판매 상품이 16종이어서 왼쪽을 청소 도구·확장·가구 목록으로 바꿨다. 구매 가능 여부와 거부 사유는 StoreManager의 `CheckPurchase` 결과를 그대로 보여 준다.
 - 그림: 05-Forge 부품 SVG를 PNG로 변환했고 원본 SVG는 바꾸지 않았다. 들것, 세정제, 마차, 침대, 탁자, 의자, 수납장, 장식은 원본이 없어 같은 색으로 새로 그렸다. UI 담당자의 확인이 필요하다.

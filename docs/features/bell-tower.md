@@ -12,10 +12,10 @@
 
 | 프리팹 | 모델 크기(폭×길이×높이) | 삼각형 |
 |---|---|---:|
-| Features/Interaction/PigeonFeather_A | 24×5.3×2.4cm | 908 |
-| Features/Interaction/PigeonFeather_B | 15×5.8×2.9cm | 908 |
-| Features/Dirt/Prefabs/DriedDroppings_A | 24×22×2cm | 1,408 |
-| Features/Dirt/Prefabs/DriedDroppings_B | 19×28×1.9cm | 1,408 |
+| Prefabs/Interaction/PigeonFeather_A | 24×5.3×2.4cm | 908 |
+| Prefabs/Interaction/PigeonFeather_B | 15×5.8×2.9cm | 908 |
+| Prefabs/Dirt/DriedDroppings_A | 24×22×2cm | 1,408 |
+| Prefabs/Dirt/DriedDroppings_B | 19×28×1.9cm | 1,408 |
 
 - 모델, 재질, 깃털 텍스처는 Art/03에 있다. 원점은 바닥면이며 소품 예산 2,000삼각형 이내다.
 - 단순한 형태의 치수를 직접 맞추기 위해 VARCO 3D 대신 Blender 5.2 스크립트로 제작했다.

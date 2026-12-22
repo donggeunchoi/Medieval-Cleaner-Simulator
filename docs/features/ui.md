@@ -78,7 +78,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 ### 로비 UI 일괄 제공
 
 - 프로젝트 폴더를 Unity 6000.4.0f1로 열고 `Assets/_Project/Scenes/Lobby.unity`에서 Play한다. 별도 글꼴 설치나 아카이브 해제 절차는 없다.
-- `Features/UI/Lobby/LobbyUI.prefab`은 메뉴·설정·크레딧과 LobbyUIManagers를 함께 보관한다. 씬에는 이 프리팹 인스턴스와 기존 입력·카메라·경제 매니저가 있다. 프리팹에서 직접 편집할 수 있다.
+- `Prefabs/UI/Lobby/LobbyUI.prefab`은 메뉴·설정·크레딧과 LobbyUIManagers를 함께 보관한다. 씬에는 이 프리팹 인스턴스와 기존 입력·카메라·경제 매니저가 있다. 프리팹에서 직접 편집할 수 있다.
 - 벡터 32개는 `Lobby/Meshes`의 메시 9종을 공유한다. 05-Forge SVG 4개와 레이어 파일은 원본 검사용으로 유지한다. 런타임 글꼴 5개, 로비 음원 2개, 출처·라이선스 10개도 저장소에 포함한다. 나눔손글씨 펜은 기존 의뢰서용으로 유지한다.
 - [로비 UI 누락 보고와 검증](../troubleshooting/lobby-ui-assets.md) · [기존 병합 충돌](../troubleshooting/lobby-economy-ui-merge.md)
 - Unity 6000.4.0f1 검사 결과 — 기존 임포트 환경과 Library 없는 Git 파일 사본에서 LobbyIntegrationTests·EconomyManagersTests·ShopScreenTests 각 27건 통과(실패·건너뜀 0). 3840×2160 Play 화면에서 제목과 세 버튼 표시 확인.
