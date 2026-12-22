@@ -1,0 +1,63 @@
+StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부와 구매·정산 처리를 기록한다.
+
+[기능 목차](README.md) · [사용자 정보](user.md) · [경제 웹 시제품](economy.md) · [경제 기획](../../features/systems.md#eco-01--경제와-성장)
+
+## 담당 범위
+
+| 매니저 | 정보 | 동작 |
+|---|---|---|
+| [UserManager](user.md) | 금화, 은화, 의뢰서 목록, 평판, 장비·세정제·가구, 집·거점·마차 단계 | 보유 확인, 보관·적재 칸, 가구 배치·회수 |
+| StoreManager | 작업일, 미납금, 장부, 진행 중 의뢰, 정산 결과 | 구매, 해금, 수락, 진척, 정산, 포기, 예정 지출 |
+
+금화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다. 가격과 계약 수치는 `Features/Economy/Scripts/EconomyCatalog.cs`에서만 고친다.
+
+## 다른 기능에서 호출하기
+
+`EconomyManagers.prefab`은 Lobby 씬에 있고 Main으로 넘어가도 유지된다. Main이나 기능별 테스트 씬에서 바로 Play하면 매니저가 없으므로, 테스트 씬에는 프리팹을 함께 놓는다. 두 매니저는 `Awake`에서 준비된다. 다른 기능은 `Start` 이후에 `Instance`로 호출한다.
+
+| 기능 | 호출 |
+|---|---|
+| 상점 | `CheckPurchase(itemId)`로 버튼 상태와 거부 사유 표시, `Purchase(itemId)`로 구매 |
+| 게시판 | `IsUnlocked`, `UnlockConditions`, `CheckLoadout`, `Accept(contractId, 장비, 세정제)` |
+| 청소·운반 | 수락 때 받은 `RunId`로 `ReportProgress(runId, targetId, 현재 누적량)`, `UseCleaner(runId)` |
+| 은화 의뢰서 | `UserManager.AddQuestLetter(letter)`로 받고 `CompleteQuestLetter(id)`로 은화 지급 |
+| 정산·포기 | `Settle(runId, out result)`, `CloseResult()`, `Abandon(runId)` |
+| HUD | `UserManager.Instance.Gold` 등 읽기, `Upcoming()`으로 다음 세금·월세 |
+
+```csharp
+private void Start()
+{
+    UserManager.Instance.Changed.Subscribe(_ => Refresh()).AddTo(this);
+    Refresh();
+}
+```
+
+`Changed`는 두 매니저가 모두 반영된 뒤 한 번 발행된다. 실패한 동작은 값을 바꾸지 않고 `Errors` 또는 `Message`로 사유를 돌려준다.
+
+## 검증 방법
+
+- `Economy_Test` 씬에서 Play하면 도달 검산 7건을 자동 진행한다. Console 마지막 줄이 `[Economy_Test] 통과`이고 직전 단계가 7일, 955금화, 평판 65, 미납 0이면 정상이다.
+- `Shop_Test` 씬에서 Play하고 `테스트: 마구간 의뢰 완료`를 누르면 100금화가 생긴다. 넓은 빗자루를 사면 40금화가 남고 카드와 버튼이 `보유 중`으로 바뀐다. 금화가 모자란 상품은 부족액을 표시하고 구매 버튼이 잠긴다.
+- Test Runner의 EditMode에서 `EconomyManagersTests`와 `ShopScreenTests`를 실행한다.
+
+## 작업 기록
+
+### 2026-12-22 · UserManager와 StoreManager 구현
+
+- 추가: `Core/Managers`의 `UserManager.cs`, `StoreManager.cs`, `EconomyManagers.prefab`. `Core/Enums`의 `EItemKind`, `EPurchaseFailReason`, `EContractPhase`. `Features/Economy/Scripts`의 `EconomyCatalog.cs`, `EconomyResults.cs`. `Scenes/Economy_Test.unity`, `Tests/EconomyTest.cs`, `Tests/Editor/EconomyManagersTests.cs`.
+- 결정: 금화와 평판은 유저가 가진 정보로 보아 UserManager에 둔다. 같은 `runId`로 다시 정산하면 저장된 결과를 돌려주고 보상은 다시 주지 않는다. 씬을 옮겨도 유지되고, 중복 생성된 매니저는 제거된다.
+- 검증: main 35fcf4a를 복사한 임시 프로젝트의 Unity 6000.4.0f1에서 20건 통과. 기획 검수 시험(T04~T70)의 금액, 실제 Play에서 도달 검산, Main 씬 이동 뒤 유지와 중복 제거, Lobby에서 시작해 Main에서 정산하고 Lobby로 돌아와도 진행이 유지되는지를 포함한다.
+- main 37d2097(대장간 UI) 반영 후 팀 프로젝트의 Unity 6000.4.0f1에서 같은 20건을 다시 실행해 모두 통과했다.
+- Lobby 씬에 프리팹을 배치했다. 기존 오브젝트의 직렬화 내용은 바꾸지 않았다.
+- 미적용: 파일 저장, 게시판과 청소 기능 연결. 현재는 게임을 끄면 진행이 사라진다.
+- 확인 필요: [게시판 의뢰서](quest-letters.md)의 의뢰 11건은 은화 보상과 두 자리 번호를 쓰며, 여기서 쓰는 [계약 원장](../../features/systems.md#p1--계약-원장)의 11건과 다르다. 어느 쪽을 게임 의뢰로 쓸지 정해지면 연결한다.
+
+### 2026-12-22 · 도구 상점 화면
+
+- 추가: `Features/Economy/Prefabs`의 `ShopScreen.prefab`, `ShopItemCard.prefab`. `Features/Economy/Scripts`의 `ShopScreen.cs`, `ShopItemCard.cs`. `Features/Economy/UI`의 PNG 31장. `Scenes/Shop_Test.unity`, `Tests/ShopTest.cs`, `Tests/Editor/ShopScreenTests.cs`.
+- 사용: 씬에 `ShopScreen.prefab`과 EventSystem을 놓고 `Open()`으로 연다. 닫히면 `Closed`가 발행된다. 매니저가 있는 상태에서만 동작한다. 플레이어 입력 차단과 커서 표시는 여는 쪽이 맡는다.
+- 결정: [05 대장간의 불씨](ui.md)의 shop 화면 구성을 따르되, 판매 상품이 16종이어서 왼쪽을 청소 도구·확장·가구 목록으로 바꿨다. 구매 가능 여부와 거부 사유는 StoreManager의 `CheckPurchase` 결과를 그대로 보여 준다.
+- 그림: 05-Forge 부품 SVG를 PNG로 변환했고 원본 SVG는 바꾸지 않았다. 들것, 세정제, 마차, 침대, 탁자, 의자, 수납장, 장식은 원본이 없어 같은 색으로 새로 그렸다. UI 담당자의 확인이 필요하다.
+- 상품을 추가하면 해당 목록 페이지에 카드를 놓고 상품 번호와 그림을 지정한 뒤 `ShopScreen`의 Tabs에 연결한다. 카드가 빠지면 `ShopScreenTests`가 실패한다.
+- 검증: 팀 프로젝트의 Unity 6000.4.0f1 Play에서 화면 좌표 클릭으로 구매, 금화 부족, 중복 구매 차단, 세정제 2회, 가구, 닫기와 다시 열기, Esc 닫기를 확인했다. 매니저 시험을 포함한 당시 22건이 통과했다. 1920×1080, 1280×720, 2560×1080 렌더링에서 겹침이 없었다.
+- 미적용: Main 씬에서 상점을 여는 위치.

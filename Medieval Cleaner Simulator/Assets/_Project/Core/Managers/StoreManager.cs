@@ -1,0 +1,430 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UniRx;
+using UnityEngine;
+
+// 경제 전체(가격, 의뢰, 작업일, 세금, 월세, 장부)를 관리하고 구매와 정산을 처리한다.
+// 모든 동작은 검사를 끝낸 뒤 한 번에 반영한다. 실패하면 금화, 보유품, 장부가 그대로 남는다.
+// 기준: features/systems.md의 ECO-01과 계약 원장
+public sealed class StoreManager : MonoBehaviour
+{
+    public static StoreManager Instance { get; private set; }
+
+    [SerializeField] private UserManager user;
+
+    private readonly List<LedgerRow> ledger = new List<LedgerRow>();
+    private readonly Dictionary<int, SettleResult> settled = new Dictionary<int, SettleResult>();
+    private readonly Subject<Unit> changed = new Subject<Unit>();
+    private readonly Subject<string> purchased = new Subject<string>();
+    private readonly Subject<SettleResult> settlements = new Subject<SettleResult>();
+    private int nextRunId;
+    private int nextPurchaseId;
+    private int nextQuestId;
+
+    public int Day { get; private set; }
+    public int Arrears { get; private set; }
+    public EContractPhase Phase { get; private set; }
+    // 진행 중인 의뢰. 없으면 null
+    public ContractRun Run { get; private set; }
+    public IReadOnlyList<LedgerRow> Ledger => ledger;
+
+    // UserManager와 StoreManager가 모두 반영된 뒤 발행한다
+    public IObservable<Unit> Changed => changed;
+    public IObservable<string> Purchased => purchased;
+    public IObservable<SettleResult> Settled => settlements;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+        Instance = this;
+        DontDestroyOnLoad(gameObject);
+        StartNewGame();
+    }
+
+    private void OnDestroy()
+    {
+        changed.Dispose();
+        purchased.Dispose();
+        settlements.Dispose();
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    public void StartNewGame()
+    {
+        ledger.Clear();
+        settled.Clear();
+        nextRunId = 1;
+        nextPurchaseId = 1;
+        nextQuestId = 1;
+        Day = 0;
+        Arrears = 0;
+        Phase = EContractPhase.Base;
+        Run = null;
+        user.ResetToStart();
+        NotifyChanged();
+    }
+
+    // ---------- 상점 ----------
+
+    // 검사 순서: 장소, 소유 한도, 보관 칸, 금화
+    public PurchaseResult CheckPurchase(string _itemId)
+    {
+        ItemDef item = EconomyCatalog.Items[_itemId];
+        if (Phase != EContractPhase.Base)
+        {
+            return Reject(EPurchaseFailReason.Place, "구매는 거점에서만 가능합니다");
+        }
+        int limit = item.Kind == EItemKind.Consumable ? EconomyConfig.CleanerStack : 1;
+        bool atLimit = item.Kind == EItemKind.Consumable ? user.CountOf(_itemId) >= limit : user.Has(_itemId);
+        if (item.Starter || atLimit)
+        {
+            return Reject(EPurchaseFailReason.Limit, "이미 보유 한도입니다 (최대 " + limit + ")");
+        }
+        bool usesDepot = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
+        if (usesDepot && user.CountOf(_itemId) == 0 && user.DepotUsed >= user.DepotCapacity)
+        {
+            return Reject(EPurchaseFailReason.Storage, "거점 보관 칸 부족 (" + user.DepotUsed + "/" + user.DepotCapacity + ")");
+        }
+        if (user.Gold < item.Price)
+        {
+            PurchaseResult result = Reject(EPurchaseFailReason.Gold, "금화 부족 (부족액 " + (item.Price - user.Gold) + ")");
+            result.Shortfall = item.Price - user.Gold;
+            return result;
+        }
+        return new PurchaseResult { Price = item.Price };
+    }
+
+    public PurchaseResult Purchase(string _itemId)
+    {
+        PurchaseResult result = CheckPurchase(_itemId);
+        if (!result.Ok)
+        {
+            return result;
+        }
+        ItemDef item = EconomyCatalog.Items[_itemId];
+        int before = user.Gold;
+        user.ApplyPurchase(item, result.Price);
+        ledger.Add(CreateRow("buy-" + nextPurchaseId, 1, Day, _itemId, ECurrency.Gold, before, -result.Price, 0, Arrears, item.Name));
+        nextPurchaseId++;
+        NotifyChanged();
+        purchased.OnNext(_itemId);
+        return result;
+    }
+
+    // ---------- 의뢰 해금 ----------
+
+    public List<UnlockCondition> UnlockConditions(string _contractId)
+    {
+        return UnlockConditions(EconomyCatalog.ContractById[_contractId], user.Reputation);
+    }
+
+    public bool IsUnlocked(string _contractId)
+    {
+        return UnlockConditions(_contractId).All(_condition => _condition.Met);
+    }
+
+    private List<UnlockCondition> UnlockConditions(ContractDef _contract, int _reputation)
+    {
+        RegionDef region = EconomyCatalog.Regions[_contract.Region];
+        RegionDef grade = EconomyCatalog.Grades[_contract.Grade];
+        int required = Math.Max(_contract.MinRep, Math.Max(region.MinRep, grade.MinRep));
+        List<UnlockCondition> conditions = new List<UnlockCondition>();
+        conditions.Add(new UnlockCondition { Label = "평판", Current = _reputation.ToString(), Required = required.ToString(), Met = _reputation >= required });
+        if (region.NeedsDepot || grade.NeedsDepot)
+        {
+            bool expanded = user.DepotLevel > 0;
+            conditions.Add(new UnlockCondition { Label = "거점 확장", Current = expanded ? "확장" : "기본", Required = "확장", Met = expanded });
+        }
+        return conditions;
+    }
+
+    private List<string> UnlockedIds(int _reputation)
+    {
+        return EconomyCatalog.Contracts.Where(_contract => UnlockConditions(_contract, _reputation).All(_condition => _condition.Met)).Select(_contract => _contract.Id).ToList();
+    }
+
+    // ---------- 의뢰 수락과 작업 ----------
+
+    // 수락 전에 적재 화면에서 미리 검사할 때도 사용한다
+    public ActionResult CheckLoadout(string _contractId, IReadOnlyCollection<string> _equipment, int _cleaner = 0)
+    {
+        ActionResult result = new ActionResult();
+        if (_equipment.Distinct().Count() != _equipment.Count)
+        {
+            result.Errors.Add("같은 장비를 두 번 담을 수 없습니다");
+        }
+        foreach (string id in _equipment)
+        {
+            ItemDef item = EconomyCatalog.Items[id];
+            if (item.Kind != EItemKind.Equipment || !user.Has(id))
+            {
+                result.Errors.Add("가져갈 수 없는 장비: " + item.Name);
+            }
+        }
+        if (_cleaner < 0 || _cleaner > user.CountOf(EconomyConfig.CleanerId))
+        {
+            result.Errors.Add("세정제 수량이 보유량과 맞지 않습니다");
+        }
+        int slots = _equipment.Count + (_cleaner > 0 ? 1 : 0);
+        if (slots > user.CarryCapacity)
+        {
+            result.Errors.Add("적재 초과 (" + slots + "/" + user.CarryCapacity + "칸)");
+        }
+        // 그룹마다 하나 이상의 도구가 필요하다
+        foreach (string[] group in EconomyCatalog.ContractById[_contractId].Tools.Where(_group => !_group.Any(_equipment.Contains)))
+        {
+            result.Errors.Add("필요 장비 미적재: " + string.Join(" 또는 ", group.Select(_id => EconomyCatalog.Items[_id].Name)));
+        }
+        return result;
+    }
+
+    public ActionResult Accept(string _contractId, IReadOnlyCollection<string> _equipment, int _cleaner = 0)
+    {
+        ActionResult result = new ActionResult();
+        if (Phase != EContractPhase.Base)
+        {
+            result.Errors.Add("이미 진행 중인 의뢰가 있습니다");
+            return result;
+        }
+        if (!IsUnlocked(_contractId))
+        {
+            result.Errors.Add("잠긴 의뢰입니다");
+            return result;
+        }
+        result = CheckLoadout(_contractId, _equipment, _cleaner);
+        if (!result.Ok)
+        {
+            return result;
+        }
+        Run = new ContractRun(nextRunId, EconomyCatalog.ContractById[_contractId], _equipment, _cleaner);
+        Phase = EContractPhase.Field;
+        result.RunId = nextRunId;
+        nextRunId++;
+        NotifyChanged();
+        return result;
+    }
+
+    // 청소 기능이 목표의 현재 누적량을 알린다. 끝난 의뢰에서 늦게 온 알림은 번호가 달라 무시된다.
+    public bool ReportProgress(int _runId, string _targetId, int _amount)
+    {
+        if (!IsCurrentRun(_runId))
+        {
+            return false;
+        }
+        TargetDef target = Run.Contract.Targets.FirstOrDefault(_target => _target.Id == _targetId);
+        if (target == null)
+        {
+            return false;
+        }
+        int amount = Math.Max(0, Math.Min(target.Amount, _amount));
+        if (amount != Run.ProgressOf(_targetId))
+        {
+            Run.SetProgress(_targetId, amount);
+            NotifyChanged();
+        }
+        return true;
+    }
+
+    public bool UseCleaner(int _runId)
+    {
+        if (!IsCurrentRun(_runId) || Run.CleanerUsed >= Run.CleanerTaken)
+        {
+            return false;
+        }
+        Run.CleanerUsed++;
+        NotifyChanged();
+        return true;
+    }
+
+    // 진행량과 세정제 사용을 버리고 수락 직전으로 돌아간다. 금화와 작업일은 그대로다.
+    public bool Abandon(int _runId)
+    {
+        if (!IsCurrentRun(_runId))
+        {
+            return false;
+        }
+        Run = null;
+        Phase = EContractPhase.Base;
+        NotifyChanged();
+        return true;
+    }
+
+    private bool IsCurrentRun(int _runId)
+    {
+        return Phase == EContractPhase.Field && Run.RunId == _runId;
+    }
+
+    // ---------- 정산 ----------
+
+    // 순서: 보수, 작업일 +1, 미납 상환, 재산세, 월세. 같은 번호로 다시 부르면 저장된 결과를 돌려주고 다시 지급하지 않는다.
+    public ActionResult Settle(int _runId, out SettleResult _result)
+    {
+        ActionResult outcome = new ActionResult { RunId = _runId };
+        if (settled.TryGetValue(_runId, out _result))
+        {
+            return outcome;
+        }
+        if (!IsCurrentRun(_runId))
+        {
+            outcome.Errors.Add("현재 진행 중인 의뢰가 아닙니다");
+            return outcome;
+        }
+        ContractDef contract = Run.Contract;
+        foreach (TargetDef target in contract.Targets.Where(_target => _target.Required && !IsDone(_target)))
+        {
+            outcome.Errors.Add(target.Label + " " + Run.ProgressOf(target.Id) + "/" + target.Amount);
+        }
+        if (!outcome.Ok)
+        {
+            return outcome;
+        }
+
+        List<TargetDef> bonuses = contract.Targets.Where(_target => !_target.Required && IsDone(_target)).ToList();
+        int bonusGold = bonuses.Sum(_target => _target.BonusGold);
+        int repDelta = contract.Rep + bonuses.Sum(_target => _target.BonusRep);
+        int startGold = user.Gold;
+        int startReputation = user.Reputation;
+        List<string> unlockedBefore = UnlockedIds(startReputation);
+        string key = "run-" + _runId;
+        List<LedgerRow> rows = new List<LedgerRow>();
+        int gold = startGold;
+        int arrears = Arrears;
+        int day = Day;
+
+        void Record(string _item, int _delta, int _repDelta, string _note)
+        {
+            rows.Add(CreateRow(key, rows.Count + 1, day, _item, ECurrency.Gold, gold, _delta, _repDelta, arrears, _note));
+            gold += _delta;
+        }
+
+        Record(contract.Id, contract.Gold + bonusGold, repDelta, bonusGold > 0 ? "기본 " + contract.Gold + " + 추가 " + bonusGold : "기본 보수");
+        day++;
+
+        int repaid = Math.Min(gold, arrears);
+        if (repaid > 0)
+        {
+            arrears -= repaid;
+            Record("ARREARS", -repaid, 0, "미납금 상환");
+        }
+
+        int taxAssessed = 0;
+        int taxPaid = 0;
+        if (day % EconomyConfig.TaxPeriodDays == 0)
+        {
+            int period = day / EconomyConfig.TaxPeriodDays;
+            taxAssessed = EconomyConfig.TaxByTier[user.HomeTier];
+            taxPaid = Math.Min(gold, taxAssessed);
+            arrears += taxAssessed - taxPaid;
+            Record("TAX-P" + period, -taxPaid, 0, "재산세 " + period + "주기 (" + EconomyConfig.TierNames[user.HomeTier] + ")");
+        }
+
+        int rentPaid = 0;
+        if (day % EconomyConfig.MonthDays == 0)
+        {
+            int month = day / EconomyConfig.MonthDays;
+            rentPaid = gold * EconomyConfig.RentPercent / 100;
+            Record("RENT-M" + month, -rentPaid, 0, month + "월 월세 " + EconomyConfig.RentPercent + "%");
+        }
+
+        user.ApplySettlement(gold, startReputation + repDelta, Run.CleanerUsed);
+        ledger.AddRange(rows);
+        Day = day;
+        Arrears = arrears;
+        Run = null;
+        Phase = EContractPhase.Result;
+        _result = new SettleResult
+        {
+            RunId = _runId,
+            Contract = contract,
+            Day = day,
+            StartGold = startGold,
+            BonusGold = bonusGold,
+            Repaid = repaid,
+            TaxAssessed = taxAssessed,
+            TaxPaid = taxPaid,
+            RentPaid = rentPaid,
+            EndGold = gold,
+            Arrears = arrears,
+            StartReputation = startReputation,
+            EndReputation = user.Reputation,
+            NewlyUnlocked = UnlockedIds(user.Reputation).Except(unlockedBefore).ToList(),
+        };
+        settled[_runId] = _result;
+        NotifyChanged();
+        settlements.OnNext(_result);
+        return outcome;
+    }
+
+    // 결과 화면을 닫고 거점으로 돌아간다
+    public void CloseResult()
+    {
+        if (Phase == EContractPhase.Result)
+        {
+            Phase = EContractPhase.Base;
+            NotifyChanged();
+        }
+    }
+
+    private bool IsDone(TargetDef _target)
+    {
+        return Run.ProgressOf(_target.Id) >= _target.Amount;
+    }
+
+    // ---------- 의뢰서 ----------
+
+    // 은화를 지급하고 의뢰서를 목록에서 뺀다. 빠진 의뢰서는 다시 지급하지 않는다.
+    // 작업일, 평판, 세금은 기획에 정해지지 않아 바꾸지 않는다.
+    public ActionResult CompleteQuestLetter(string _letterId)
+    {
+        ActionResult result = new ActionResult();
+        QuestLetter letter = user.QuestLetters.FirstOrDefault(_letter => _letter.Id == _letterId);
+        if (letter == null)
+        {
+            result.Errors.Add("받지 않은 의뢰서입니다");
+            return result;
+        }
+        int before = user.Silver;
+        user.ApplyQuestReward(letter);
+        ledger.Add(CreateRow("quest-" + nextQuestId, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, 0, Arrears, letter.Title));
+        nextQuestId++;
+        NotifyChanged();
+        return result;
+    }
+
+    // ---------- 예정 지출 ----------
+
+    public UpcomingCosts Upcoming()
+    {
+        return new UpcomingCosts
+        {
+            NextTaxDay = (Day / EconomyConfig.TaxPeriodDays + 1) * EconomyConfig.TaxPeriodDays,
+            TaxAmount = EconomyConfig.TaxByTier[user.HomeTier],
+            NextRentDay = (Day / EconomyConfig.MonthDays + 1) * EconomyConfig.MonthDays,
+            RentPercent = EconomyConfig.RentPercent,
+        };
+    }
+
+    private void NotifyChanged()
+    {
+        user.NotifyChanged();
+        changed.OnNext(Unit.Default);
+    }
+
+    private static PurchaseResult Reject(EPurchaseFailReason _reason, string _message)
+    {
+        return new PurchaseResult { Reason = _reason, Message = _message };
+    }
+
+    private static LedgerRow CreateRow(string _key, int _seq, int _day, string _item, ECurrency _currency, int _before, int _delta, int _repDelta, int _arrears, string _note)
+    {
+        return new LedgerRow { Key = _key, Seq = _seq, Day = _day, Item = _item, Currency = _currency, Before = _before, Delta = _delta, After = _before + _delta, RepDelta = _repDelta, Arrears = _arrears, Note = _note };
+    }
+}

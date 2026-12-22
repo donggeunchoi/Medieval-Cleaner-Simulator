@@ -17,6 +17,9 @@
   - [오염](dirt.md)
   - [환경](environment.md)
     - [가시성·오브젝트 풀링 개발 기준](visual-effects.md)
+- 경제와 성장
+  - [경제 · StoreManager](store.md)
+  - [경제 · ECO-01 웹 시제품](economy.md)
 - 사용자와 화면
   - [사용자 정보 · UserManager](user.md)
   - [UI · UIManager](ui.md)
