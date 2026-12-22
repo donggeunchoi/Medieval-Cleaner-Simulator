@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [System.Serializable]
@@ -8,6 +9,7 @@ internal sealed class LitterBag
     [SerializeField] private Transform pouch;
     [SerializeField] private Transform contents;
     [SerializeField] private HandItem bundle;
+    private readonly List<HandItem> bundles = new List<HandItem>();
     private HandItem incoming;
     private Vector3 start;
     private Vector3 ground;
@@ -45,8 +47,8 @@ internal sealed class LitterBag
             return null;
         }
 
-        incoming.gameObject.SetActive(false);
         incoming.transform.SetParent(null, true);
+        incoming.Collect();
         incoming = null;
         Count++;
         contents.localPosition = Vector3.down * Mathf.Lerp(0.15f, 0.012f, (float)Count / Capacity);
@@ -60,7 +62,20 @@ internal sealed class LitterBag
         // 완성된 보따리는 내려놓거나 수레에 실은 뒤에도 현장에 남는다.
         HandItem full = Object.Instantiate(bundle, ground, Quaternion.identity);
         full.gameObject.SetActive(true);
+        bundles.Add(full);
         return full;
+    }
+
+    // 다음 현장에 이전 쓰레기를 가져가지 않도록 보자기와 묶은 보따리를 모두 비운다
+    internal void Clear()
+    {
+        foreach (HandItem item in bundles)
+        {
+            Object.Destroy(item.gameObject);
+        }
+        bundles.Clear();
+        Count = 0;
+        contents.localPosition = Vector3.down * 0.15f;
     }
 
     internal void Show(bool _visible)

@@ -8,6 +8,8 @@ public sealed class SurfaceProgressView : MonoBehaviour
     [SerializeField] private RectTransform fill;
     [SerializeField] private Text percentage;
     [SerializeField] private Text remaining;
+    // 의뢰를 맡은 동안에는 배치된 오염 대신 그 현장을 표시한다
+    private QuestField field;
     private int lastPercent = -1;
     private int lastCount = -1;
 
@@ -38,8 +40,28 @@ public sealed class SurfaceProgressView : MonoBehaviour
         }
     }
 
+    // 현장을 떠나면 null을 넘긴다
+    internal void Follow(QuestField _field)
+    {
+        if (field != null)
+        {
+            field.ProgressChanged -= Refresh;
+        }
+        field = _field;
+        if (field != null)
+        {
+            field.ProgressChanged += Refresh;
+        }
+        Refresh();
+    }
+
     private void Refresh()
     {
+        if (field != null)
+        {
+            DisplayWork(field.Progress, field.Remaining, field.Total);
+            return;
+        }
         var run = StoreManager.Instance.Run;
         if (run != null)
         {
@@ -82,9 +104,13 @@ public sealed class SurfaceProgressView : MonoBehaviour
         }
 
         // One unit per placed stain or pane, independent of quest rewards.
-        float fraction = sum / surfaces.Length;
-        int percent = count == 0 ? 100 : Mathf.Min(99, Mathf.FloorToInt(fraction * 100f));
-        Display(percent, count, count == 0 ? "오염 제거 완료" : $"남은 오염  {count} / {surfaces.Length}");
+        DisplayWork(sum / surfaces.Length, count, surfaces.Length);
+    }
+
+    private void DisplayWork(float _fraction, int _remaining, int _total)
+    {
+        int percent = _remaining == 0 ? 100 : Mathf.Min(99, Mathf.FloorToInt(_fraction * 100f));
+        Display(percent, _remaining, _remaining == 0 ? "오염 제거 완료" : $"남은 오염  {_remaining} / {_total}");
     }
 
     private void Display(int _percent, int _count, string _message)

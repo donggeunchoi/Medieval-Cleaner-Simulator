@@ -24,6 +24,9 @@ public sealed class HandItem : MonoBehaviour
     public EKind Kind => kind;
     internal bool UsesPlacement => kind == EKind.Crate || kind == EKind.Furniture;
     internal Renderer[] Parts { get; private set; }
+    // 보자기에 담긴 쓰레기. 다시 꺼내지 않는다.
+    internal bool IsCollected { get; private set; }
+    internal event System.Action Collected;
 
     private const float clearance = 0.002f;
     private const float dropDepth = 3f;
@@ -48,6 +51,13 @@ public sealed class HandItem : MonoBehaviour
         {
             footprint.Encapsulate(new Bounds(box.center, box.size));
         }
+    }
+
+    internal void Collect()
+    {
+        gameObject.SetActive(false);
+        IsCollected = true;
+        Collected?.Invoke();
     }
 
     public void Hold(Transform _holder)

@@ -1,0 +1,161 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using UniRx;
+using UnityEngine;
+
+// 은화 의뢰서의 수락, 작업, 완료, 정산, 복귀 순서를 관리한다.
+// 은화와 장부는 StoreManager가 처리한다. 이동과 화면은 씬의 WorkCycle이 맡는다.
+public sealed class QuestManager : MonoBehaviour
+{
+    public static QuestManager Instance { get; private set; }
+
+    [SerializeField] private UserManager user;
+    [SerializeField] private StoreManager store;
+    [SerializeField] private TextAsset letterData;
+
+    // 현장이 있는 의뢰서 번호. 첫 번째가 처음 맡는 의뢰다
+    private readonly List<string> openFields = new List<string>();
+    private readonly HashSet<string> completed = new HashSet<string>();
+    private readonly Subject<Unit> changed = new Subject<Unit>();
+
+    public IReadOnlyList<QuestLetter> Letters { get; private set; }
+    public EQuestPhase Phase { get; private set; }
+    // 진행 중인 의뢰서. 게시판으로 돌아오면 null
+    public QuestLetter Current { get; private set; }
+    public IObservable<Unit> Changed => changed;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            return;
+        }
+        Instance = this;
+        Letters = QuestLetterReader.Read(letterData.text);
+    }
+
+    private void OnDestroy()
+    {
+        changed.Dispose();
+        if (Instance == this)
+        {
+            Instance = null;
+        }
+    }
+
+    // 현재 씬에 현장이 준비된 의뢰서만 게시판에 붙는다
+    public void SetFields(IEnumerable<string> _letterIds)
+    {
+        openFields.Clear();
+        openFields.AddRange(_letterIds);
+        changed.OnNext(Unit.Default);
+    }
+
+    public bool IsCompleted(string _letterId)
+    {
+        return completed.Contains(_letterId);
+    }
+
+    // 게시판에 붙은 의뢰서. 첫 의뢰 한 장, 그 의뢰를 뺀 나머지, 전부 순서로 늘어난다.
+    // 전부 붙은 뒤에는 완료한 의뢰도 계속 다시 맡을 수 있다.
+    public IReadOnlyList<QuestLetter> BoardLetters()
+    {
+        IEnumerable<string> posted = completed.Count switch
+        {
+            0 => openFields.Take(1),
+            1 => openFields.Where(_id => !IsCompleted(_id)),
+            _ => openFields
+        };
+        return posted.Select(_id => Letters.First(_letter => _letter.Id == _id)).ToList();
+    }
+
+    public ActionResult CheckAccept(string _letterId)
+    {
+        ActionResult result = new ActionResult();
+        if (Phase != EQuestPhase.Board || store.Phase != EContractPhase.Base)
+        {
+            result.Errors.Add("이미 진행 중인 의뢰가 있습니다");
+        }
+        else if (BoardLetters().All(_letter => _letter.Id != _letterId))
+        {
+            result.Errors.Add("게시판에 없는 의뢰입니다");
+        }
+        return result;
+    }
+
+    public ActionResult Accept(string _letterId)
+    {
+        ActionResult result = CheckAccept(_letterId);
+        if (!result.Ok)
+        {
+            return result;
+        }
+        QuestLetter letter = Letters.First(_letter => _letter.Id == _letterId);
+        result = user.AddQuestLetter(letter);
+        if (result.Ok)
+        {
+            Current = letter;
+            SetPhase(EQuestPhase.Traveling);
+        }
+        return result;
+    }
+
+    // 현장에 도착했다
+    public bool BeginWork()
+    {
+        return Advance(EQuestPhase.Traveling, EQuestPhase.Working);
+    }
+
+    // 현장의 오염을 모두 제거했다
+    public bool ReportFieldClean()
+    {
+        return Advance(EQuestPhase.Working, EQuestPhase.Ready);
+    }
+
+    // 단계가 Ready일 때만 지급하므로 반복 입력에도 은화는 한 번만 들어온다
+    public ActionResult Settle()
+    {
+        ActionResult result = new ActionResult();
+        if (Phase != EQuestPhase.Ready)
+        {
+            result.Errors.Add("아직 완료할 수 없는 의뢰입니다");
+            return result;
+        }
+        result = store.CompleteQuestLetter(Current.Id);
+        if (result.Ok)
+        {
+            completed.Add(Current.Id);
+            SetPhase(EQuestPhase.Result);
+        }
+        return result;
+    }
+
+    // 결과를 닫고 게시판으로 돌아왔다
+    public bool ReturnToBoard()
+    {
+        if (Phase != EQuestPhase.Result)
+        {
+            return false;
+        }
+        Current = null;
+        SetPhase(EQuestPhase.Board);
+        return true;
+    }
+
+    private bool Advance(EQuestPhase _from, EQuestPhase _to)
+    {
+        if (Phase != _from)
+        {
+            return false;
+        }
+        SetPhase(_to);
+        return true;
+    }
+
+    private void SetPhase(EQuestPhase _phase)
+    {
+        Phase = _phase;
+        changed.OnNext(Unit.Default);
+    }
+}

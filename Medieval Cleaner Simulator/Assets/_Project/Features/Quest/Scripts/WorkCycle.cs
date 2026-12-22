@@ -1,0 +1,191 @@
+using System.Linq;
+using UniRx;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.UI;
+
+// 의뢰 단계에 맞춰 플레이어를 게시판과 현장 사이로 옮기고 완료 안내와 결과를 표시한다.
+public sealed class WorkCycle : MonoBehaviour
+{
+    [SerializeField] private FirstPersonPlayer movement;
+    [SerializeField] private CharacterController body;
+    [SerializeField] private PlayerHands hands;
+    [SerializeField] private Transform eyes;
+    [SerializeField] private ToolWheel wheel;
+    [SerializeField] private Transform boardReturn;
+    [SerializeField] private QuestField[] fields;
+    [SerializeField] private SurfaceProgressView progress;
+    [SerializeField] private Image fade;
+    [SerializeField] private GameObject finishPrompt;
+    [SerializeField] private GameObject resultPanel;
+    [SerializeField] private Text resultTitle;
+    [SerializeField] private Text resultClient;
+    [SerializeField] private Text resultEnding;
+    [SerializeField] private Text resultObjective;
+    [SerializeField] private Text resultReward;
+    [SerializeField] private Text placeName;
+    [SerializeField] private Text areaName;
+    // 마을 지도처럼 현장에서는 맞지 않는 화면
+    [SerializeField] private GameObject[] villageOnly;
+
+    private const string FieldArea = "의뢰 현장";
+    private const float FadeDuration = 0.4f;
+    private QuestManager quest;
+    private QuestField field;
+    private string villageName;
+    private string villageArea;
+    private float elapsed;
+    private bool crossing;
+    private bool moved;
+
+    private void Start()
+    {
+        quest = QuestManager.Instance;
+        villageName = placeName.text;
+        villageArea = areaName.text;
+        quest.SetFields(fields.Select(_field => _field.LetterId));
+        quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
+    }
+
+    private void OnQuestChanged()
+    {
+        finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready);
+        if (quest.Phase == EQuestPhase.Traveling)
+        {
+            BeginCrossing();
+        }
+    }
+
+    private void Update()
+    {
+        if (crossing)
+        {
+            Cross(Time.deltaTime);
+            return;
+        }
+        if (!Application.isFocused || Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
+        {
+            return;
+        }
+        if (quest.Phase == EQuestPhase.Ready && Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen)
+        {
+            Finish();
+        }
+        else if (quest.Phase == EQuestPhase.Result)
+        {
+            CloseResult();
+        }
+    }
+
+    private void Finish()
+    {
+        QuestLetter letter = quest.Current;
+        if (!quest.Settle().Ok)
+        {
+            return;
+        }
+        resultTitle.text = letter.Title;
+        resultClient.text = letter.Place + "   /   " + letter.Client;
+        resultEnding.text = letter.Ending;
+        resultObjective.text = letter.ObjectiveSummary;
+        resultReward.text = "은화 " + letter.RewardSilver + "닢을 받았습니다";
+        SetControls(false);
+        resultPanel.SetActive(true);
+    }
+
+    private void CloseResult()
+    {
+        resultPanel.SetActive(false);
+        BeginCrossing();
+    }
+
+    private void BeginCrossing()
+    {
+        SetControls(false);
+        crossing = true;
+        moved = false;
+        elapsed = 0f;
+    }
+
+    // 화면이 완전히 어두운 순간에만 플레이어를 옮긴다
+    private void Cross(float _delta)
+    {
+        elapsed += _delta;
+        float t = elapsed / FadeDuration;
+        if (!moved && t >= 1f)
+        {
+            // 느린 프레임이 밝아지는 구간을 건너뛰지 않도록 가운데에서 다시 센다
+            t = 1f;
+            elapsed = FadeDuration;
+            moved = true;
+            MovePlayer(quest.Phase == EQuestPhase.Traveling);
+        }
+        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
+        if (t < 2f)
+        {
+            return;
+        }
+        crossing = false;
+        SetControls(true);
+        if (quest.Phase == EQuestPhase.Traveling)
+        {
+            quest.BeginWork();
+        }
+        else
+        {
+            quest.ReturnToBoard();
+        }
+    }
+
+    private void MovePlayer(bool _toField)
+    {
+        if (_toField)
+        {
+            // 원본을 치우지 않아 같은 의뢰를 다시 맡아도 처음 상태로 시작한다
+            field = Instantiate(fields.First(_field => _field.LetterId == quest.Current.Id));
+            field.gameObject.SetActive(true);
+        }
+        foreach (GameObject item in villageOnly)
+        {
+            item.SetActive(!_toField);
+        }
+        placeName.text = _toField ? quest.Current.Place : villageName;
+        areaName.text = _toField ? FieldArea : villageArea;
+        Transform destination = _toField ? field.Entry : boardReturn;
+        body.enabled = false;
+        body.transform.SetPositionAndRotation(destination.position, destination.rotation);
+        eyes.localRotation = Quaternion.identity;
+        body.enabled = true;
+        if (_toField)
+        {
+            field.ProgressChanged += CheckField;
+            progress.Follow(field);
+        }
+        else
+        {
+            field.ProgressChanged -= CheckField;
+            hands.ClearLitter();
+            progress.Follow(null);
+            field.Discard();
+        }
+    }
+
+    private void CheckField()
+    {
+        if (field.Remaining == 0)
+        {
+            quest.ReportFieldClean();
+        }
+    }
+
+    private void SetControls(bool _active)
+    {
+        hands.enabled = _active;
+        movement.enabled = _active;
+        if (!_active)
+        {
+            Cursor.lockState = CursorLockMode.Locked;
+            Cursor.visible = false;
+        }
+    }
+}

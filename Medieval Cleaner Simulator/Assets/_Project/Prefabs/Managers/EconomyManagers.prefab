@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2742134568072900052}
   - component: {fileID: 8099492070487836516}
   - component: {fileID: 6700100656059903754}
+  - component: {fileID: 580914207897953129}
   m_Layer: 0
   m_Name: EconomyManagers
   m_TagString: Untagged
@@ -59,3 +60,18 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::StoreManager
   user: {fileID: 8099492070487836516}
   shopData: {fileID: 4900000, guid: 9a38c9b2bb6545d180f381f3af1aa41d, type: 3}
+--- !u!114 &580914207897953129
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9209559491563572260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7efd1a91e7db5fa45be068af2320ddad, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::QuestManager
+  user: {fileID: 8099492070487836516}
+  store: {fileID: 6700100656059903754}
+  letterData: {fileID: 4900000, guid: 36d3a1012ad92544b88258592f156e5d, type: 3}

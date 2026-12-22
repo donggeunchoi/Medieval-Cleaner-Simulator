@@ -122,7 +122,7 @@ public sealed class FirstMorning : MonoBehaviour
                 SetControls(true);
                 stage = Stage.Done;
                 elapsed = 0f;
-                Show("첫 아침   /   완료", "의뢰서를 확인했습니다. 이제 자유롭게 마을을 둘러보세요.");
+                Show("첫 아침   /   완료", "의뢰서를 확인했습니다. 잠시 후 게시판에서 의뢰를 맡아 보세요.");
             }
             return;
         }

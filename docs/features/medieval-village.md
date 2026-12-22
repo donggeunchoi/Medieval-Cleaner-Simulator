@@ -140,7 +140,7 @@ VARCO 3D 작업 `3113bc0c-0f9d-49ad-8d59-cd7bcba40f33`의 GLB를 Blender에서 �
 
 [전체 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Plan.png>) · [판매실](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Sales.png>) · [제빵실](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Ovens.png>) · [창고](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Bakery-Store.png>)
 
-Assets/_Project/Scenes/TestScenes/BakeryInterior_Test.unity에서 Play를 누른다. 10×8m 독립 실내이며 외관에서 자동으로 전환되지는 않는다. 입구에서 왼쪽은 제빵실, 오른쪽은 재료 창고이고 두 방 사이에도 통로가 있다. 우클릭을 유지하고 도구를 선택한 뒤 놓는다. 좌클릭을 유지해 빗자루로 먼지 5곳, 대걸레로 진흙 발자국 4곳, 작은 솔로 굳은 얼룩 5곳을 제거한다. 창문 4곳은 천이나 빈손으로 클릭 후 드래그하고, 쓰레기 10개는 빈손으로 클릭한다. 실내 의뢰 정산과 쓰레기 인계는 별도 작업이다.
+Assets/_Project/Scenes/TestScenes/BakeryInterior_Test.unity에서 Play를 누른다. 10×8m 독립 실내이며 외관에서 자동으로 전환되지는 않는다. 입구에서 왼쪽은 제빵실, 오른쪽은 재료 창고이고 두 방 사이에도 통로가 있다. 우클릭을 유지하고 도구를 선택한 뒤 놓는다. 좌클릭을 유지해 빗자루로 먼지 5곳, 대걸레로 진흙 발자국 4곳, 작은 솔로 굳은 얼룩 5곳을 제거한다. 창문 4곳은 천이나 빈손으로 클릭 후 드래그하고, 쓰레기 10개는 빈손으로 클릭한다. 같은 실내와 청소 대상은 [작업 사이클](work-cycle.md)의 세 번째 의뢰로도 플레이한다. 쓰레기 인계는 별도 작업이다.
 
 Assets/_Project/Art/House에 기존 ThatchHome, CottageInterior, Farmhouse, Bakery를 메타 파일과 함께 옮겼다. 현재 프리팹 `Assets/_Project/Prefabs/Art/House/Bakehouse/Bakehouse.prefab`은 Blender로 제작한 실내에 VARCO 3D 화덕, 진열장, 작업대를 결합한다. 모델당 30,000삼각형, 2048×2048 색상 텍스처다. Source~에 둔 GLB는 파일 탐색기에서 열며 Unity가 중복 임포트하지 않는다. Previews에 시안과 Unity 촬영 이미지를 저장한다.
 
