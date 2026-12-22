@@ -57,6 +57,15 @@ internal sealed class BareArms
         right.SetLocalPositionAndRotation(position, rotation);
     }
 
+    // 양손을 뻗어 붙잡고 번갈아 당긴다. 진행도가 늘 때만 손이 움직인다.
+    internal void Pull(float _progress)
+    {
+        const float heaves = 3f;
+        float heave = Mathf.Sin(_progress * heaves * 2f * Mathf.PI);
+        left.SetLocalPositionAndRotation(new Vector3(-0.13f, -0.13f, 0.62f + 0.07f * heave), Quaternion.Euler(-14f, 28f, -16f));
+        right.SetLocalPositionAndRotation(new Vector3(0.13f, -0.13f, 0.62f - 0.07f * heave), Quaternion.Euler(-14f, -28f, 16f));
+    }
+
     private void Pose(Transform _hand, float _side)
     {
         float swing = Mathf.Sin(phase) * stride * _side;

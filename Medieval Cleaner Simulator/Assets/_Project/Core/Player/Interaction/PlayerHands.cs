@@ -21,6 +21,7 @@ public sealed class PlayerHands : MonoBehaviour
     private ToolWheel wheelMenu;
     internal WindowCleaning Window { get; private set; }
     private HandItem target;
+    private PullAway pull;
     private float holdTime;
     private const float dropNoticeTime = 1.5f;
     private float dropBlockedUntil;
@@ -69,7 +70,9 @@ public sealed class PlayerHands : MonoBehaviour
         }
 
         bool placing = held != null && held.UsesPlacement;
-        glow.Draw(placing ? held : target, !placing || valid, cameraData);
+        HandItem item = placing ? held : target;
+        Renderer[] parts = pull != null ? pull.Parts : item != null && item.isActiveAndEnabled ? item.Parts : null;
+        glow.Draw(parts, !placing || valid, cameraData);
     }
 
     internal bool HandleWheel(bool _pressed, bool _holding, Vector2 _delta, float _scroll)
@@ -149,6 +152,7 @@ public sealed class PlayerHands : MonoBehaviour
 
     private void UpdateInteraction()
     {
+        pull = null;
         if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
         {
             wheelMenu.Close();
@@ -277,6 +281,21 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
+        if (hit.collider != null && hit.collider.TryGetComponent(out pull))
+        {
+            target = null;
+            holdTime = 0f;
+            if (_use)
+            {
+                Arms.Pull(pull.Progress);
+                if (pull.Pull(Time.deltaTime))
+                {
+                    pull = null;
+                }
+            }
+            return;
+        }
+
         HandItem item = null;
         if (hit.collider != null)
         {
@@ -392,7 +411,12 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
-        if (CarryingBundle)
+        if (pull != null)
+        {
+            DrawHint("좌클릭 길게   " + pull.Prompt, 0);
+            DrawHint($"{Mathf.FloorToInt(pull.Progress * 100f)}%", 1);
+        }
+        else if (CarryingBundle)
         {
             DrawHint(target == null ? "쓰레기 보따리   수레에 싣거나 내려놓으세요" : "좌클릭   수레에 싣기", 0);
             DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);

@@ -4,7 +4,7 @@
 
 ## 동작과 에셋
 
-모델과 재질은 의뢰 번호 폴더(Art/32, Art/65)에, 프리팹은 Prefabs/Art/32와 Prefabs/Art/65에 둔다.
+모델과 재질은 의뢰 번호 폴더(Art/Quests/Star2/32, Art/Quests/Star2/65)에, 프리팹은 Prefabs/Art/32와 Prefabs/Art/65에 둔다.
 
 | 의뢰 | 프리팹 | 종류 | 도구 | 삼각형(A/B) |
 |---|---|---|---|---|
