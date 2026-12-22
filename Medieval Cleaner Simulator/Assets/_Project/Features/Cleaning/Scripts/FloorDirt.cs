@@ -29,7 +29,10 @@ public sealed class FloorDirt : DirtSurface
         Cobweb,
         ReedFluff,
         WoodShavings,
-        FloorWater
+        FloorWater,
+        PaintChips,
+        RustWater,
+        BrassTarnish
     }
 
     [SerializeField] private EResidue residue;
@@ -62,6 +65,9 @@ public sealed class FloorDirt : DirtSurface
         EResidue.ReedFluff => ToolWheel.ETool.Broom,
         EResidue.WoodShavings => ToolWheel.ETool.Broom,
         EResidue.FloorWater => ToolWheel.ETool.Mop,
+        EResidue.PaintChips => ToolWheel.ETool.Brush,
+        EResidue.RustWater => ToolWheel.ETool.Cloth,
+        EResidue.BrassTarnish => ToolWheel.ETool.Cloth,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -184,7 +190,7 @@ public sealed class FloorDirt : DirtSurface
         return mud;
     }
 
-    // 거미줄과 별 2개 의뢰의 모델도 윤곽과 명암을 모델이 정한다. 물만 바닥이 비치도록 반투명하다.
+    // 거미줄과 별 2·3개 의뢰의 모델도 윤곽과 명암을 모델이 정한다. 물과 녹물만 아래가 비치도록 반투명하다.
     private Color32 SampleModel(float _grain, float _clump)
     {
         return residue switch
@@ -192,6 +198,10 @@ public sealed class FloorDirt : DirtSurface
             EResidue.Cobweb => Color.Lerp(new Color32(196, 194, 188, 255), new Color32(246, 245, 240, 255), _grain),
             EResidue.ReedFluff => Color.Lerp(new Color32(196, 178, 142, 255), new Color32(236, 224, 196, 255), _grain),
             EResidue.WoodShavings => Color.Lerp(new Color32(186, 126, 66, 255), new Color32(232, 184, 116, 255), _clump * 0.6f + _grain * 0.4f),
+            // 칠 조각과 황동 때는 한 모델에 여러 색이 섞여 있어 색도 모델이 정한다.
+            EResidue.PaintChips => Color.Lerp(new Color32(214, 214, 214, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.RustWater => Color.Lerp(new Color32(158, 76, 26, 208), new Color32(204, 110, 42, 230), _clump),
+            EResidue.BrassTarnish => Color.Lerp(new Color32(205, 205, 205, 255), new Color32(255, 255, 255, 255), _grain),
             _ => Color.Lerp(new Color32(46, 66, 80, 150), new Color32(74, 102, 118, 165), _clump)
         };
     }

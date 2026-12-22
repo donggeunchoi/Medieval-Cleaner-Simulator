@@ -15,7 +15,7 @@
 | 씬 통합 | Lobby의 경제·UI 및 Player_Test의 HUD·오염 추가 후 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
 | 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
-| 플레이어 | 벽에 붙으면 손과 도구가 벽을 뚫고 사라짐 | [해결 기록](held-item-wall-clipping.md) |
+| 플레이어 | 벽이나 물체 앞에서 손과 도구가 뚫고 들어가 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
