@@ -126,6 +126,8 @@ Lobby.unity에서 Play 후 게임 시작을 누른다. 닫힌 문을 향해 걸�
 
 Unity 6000.6.11f1 임시 복사본에서 로비 버튼 이벤트, 시작 지점의 거리 제한, 문 앞 판정, 문 회전과 입장, 좌우 시점, 건너뛰기 상태에서의 정면 복귀와 이동 재개, 양쪽 방 및 시장 왕복을 검사했다. 에디터 SearchDatabase 예외가 있었으나 검사는 완료됐다. 지정 버전 6000.4.0f1과 실제 키 입력은 미검증이다.
 
+OpenBakery/EntryWall0.asset에서 양쪽 통로 위 회벽을 들보보다 안쪽으로 조정했다. 입장 연출을 같은 경로로 다시 촬영해 [천장 경계의 깜빡임](../troubleshooting/bakery-ceiling-flicker.md)이 사라진 것을 확인했다.
+
 ## 시장 빵집 외관
 
 [첨부 시안](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/client-house-bakery.png>) · [정면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-front.png>) · [측면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-side.png>) · [판매대와 화덕](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-detail.png>) · [시장 배치](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/bakery-village.png>)

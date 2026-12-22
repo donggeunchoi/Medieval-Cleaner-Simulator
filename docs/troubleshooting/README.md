@@ -15,3 +15,4 @@
 | 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
+| 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |
