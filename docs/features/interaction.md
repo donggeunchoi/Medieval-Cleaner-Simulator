@@ -42,3 +42,14 @@ PlayerHands.cs에서 운반 중에는 도구 휠을 열지 않는다. Player_Tes
 HandItem.cs와 PlayerHands.cs에서 [시체 운반과 수레 인계](body-delivery.md)를 처리한다.
 
 Core/Player/Interaction에서 PlayerHands.cs, HandItem.cs, LitterBag.cs, InteractionGlow.cs를 관리한다. Player_Test에서 가구 배치와 회전, 시체 및 보따리 인계, 조준 대상 강조를 검사했다. [통합 결과](player.md)
+
+### 2026-12-21 · 현장 집기·수레 처리 (Unity)
+
+- 화면 중앙 레이캐스트로 대상(`WasteView`)·수레(`CartMarker`)·바닥을 구분해 `FieldSession.Pick/Deposit/Drop`에 넘긴다. 들고 있는 물건은 카메라 앞에 붙이고 충돌을 끈다. 현장을 떠나면 숨긴다.
+- 검증: PlayMode에서 짚 집기 → 수레에 넣기 → 1/1, 정산 100금화.
+
+### 2026-12-21 · 폐기물 집기·수레 처리 시안 (웹)
+
+- 웹 시안 `web/economy/field.js`(현장 1인칭, three.js 0.160)와 `mockup.js`(계약 상세·현장 연결), 대상 ST-01 마구간 통로·WS-01 목공방.
+- E 하나로 조준 대상에 맞는 동작: 2m 안의 폐기물 집기 → 수레(수거 구역) 조준 시 넣기(처리 완료, 같은 ID 재활성화 없음) → 바닥 조준 시 내려놓기(현장 상태로 복귀, 처리 아님) → 벽 등은 "내려놓을 수 없음". 운반은 한 개만, 운반 중 도구 변경 불가, 이동 2.4m/s.
+- 검증(브라우저): ST 짚 집기 → 바닥에 내려놓기(짚 0/1 유지) → 다시 집어 수레에 넣기(1/1). WS 목재 조각 2개를 각각 처리해 2/2.

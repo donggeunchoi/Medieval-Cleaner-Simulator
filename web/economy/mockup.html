@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>거점 창고 화면 시안 · Unity UI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&family=Noto+Sans+KR:wght@400;500;700&display=swap">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+<header class="page">
+  <h1>거점 창고 화면 시안</h1>
+  <p>Unity UGUI로 옮길 화면입니다. 기준 해상도 1600×1000에 맞춰 그렸고, 경제 규칙은 웹 시제품과 같은 모듈로 실제 동작합니다. 청소부(한 명)의 개인 화면에서 상점·의뢰 게시판·창고로 들어갑니다.</p>
+  <nav><a href="index.html">경제 장부</a><a href="showroom.html">3D 진열장</a></nav>
+</header>
+
+<div class="fit" id="fit">
+<div class="canvas" id="canvas" aria-label="게임 화면 시안">
+  <!-- 3D 창고: Unity 렌더. 도구 레이어는 보유할 때만 보인다 -->
+  <div class="room" id="room" aria-hidden="true">
+    <img src="mockup/room.webp" alt="">
+  </div>
+
+  <!-- 상단 HUD (Anchor: Top Stretch, 높이 88) -->
+  <section class="hud" aria-label="상태">
+    <button class="who" id="who" title="개인 화면">
+      <span class="portrait" id="who-portrait" aria-hidden="true"></span>
+      <span class="whotext"><b id="who-name">청소부</b><span id="hud-tier">초기 작은 집</span><em>개인 화면</em></span>
+    </button>
+    <dl class="stats">
+      <div class="stat gold"><dt>금화</dt><dd id="hud-gold">0</dd></div>
+      <div class="stat"><dt>평판</dt><dd id="hud-rep">0</dd></div>
+      <div class="stat"><dt>작업일</dt><dd id="hud-day">0일</dd></div>
+      <div class="stat" id="hud-arrears-box"><dt>미납금</dt><dd id="hud-arrears">0</dd></div>
+    </dl>
+    <div class="slots">
+      <div class="slotrow"><span>거점 보관</span><ol class="pips" id="hud-depot" aria-label=""></ol><b id="hud-depot-text">2/6</b></div>
+      <div class="slotrow"><span>현장 적재</span><ol class="pips" id="hud-carry" aria-label=""></ol><b id="hud-carry-text">3칸</b></div>
+    </div>
+    <div class="dues">
+      <span>재산세 <b id="hud-tax">20</b>금화 · <em id="hud-taxday">7일 종료 시</em></span>
+      <span>월세 <b>10%</b> · <em id="hud-rentday">28일 정산 시</em></span>
+    </div>
+    <div class="corner">
+      <button id="replay" class="ghost">도달 검산 재생</button>
+      <button id="reset" class="ghost">새 게임</button>
+    </div>
+  </section>
+
+  <!-- 알림 (Anchor: Top Center) -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <!-- 하단 메뉴 (Anchor: Bottom Stretch, 높이 290). 바닥 위에 두어 거치대·걸이판·선반을 가리지 않는다 -->
+  <section class="dock" aria-label="거점 메뉴">
+    <div class="dockbar">
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="shop" aria-selected="true" aria-controls="tab-shop">상점</button>
+        <button role="tab" data-tab="board" aria-selected="false" aria-controls="tab-board">의뢰 게시판</button>
+        <button role="tab" data-tab="ledger" aria-selected="false" aria-controls="tab-ledger">장부</button>
+      </div>
+      <div class="filters" id="shop-filters" role="group" aria-label="품목 분류">
+        <button data-kind="equipment" aria-pressed="true">장비</button>
+        <button data-kind="consumable" aria-pressed="false">소모품</button>
+        <button data-kind="upgrade" aria-pressed="false">확장</button>
+        <button data-kind="furniture" aria-pressed="false">가구</button>
+      </div>
+      <label class="check" id="board-options" hidden><input type="checkbox" id="bonus"> 추가 목표까지 처리</label>
+    </div>
+    <div class="tabpanel" id="tab-shop" role="tabpanel"><ul class="cards" id="shop-list"></ul></div>
+    <div class="tabpanel" id="tab-board" role="tabpanel" hidden><ul class="cards" id="board-list"></ul></div>
+    <div class="tabpanel" id="tab-ledger" role="tabpanel" hidden>
+      <div class="ledgerwrap">
+        <table class="ledger">
+          <thead><tr><th>일</th><th>구분</th><th>내용</th><th class="num">이전</th><th class="num">증감</th><th class="num">이후</th><th class="num">평판</th></tr></thead>
+          <tbody id="ledger-body"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- 정산 결과 (Anchor: Center) -->
+  <div class="modal" id="result" hidden>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="result-title">
+      <p class="eyebrow" id="result-id"></p>
+      <h2 id="result-title"></h2>
+      <dl class="breakdown" id="result-rows"></dl>
+      <p class="unlock" id="result-unlock"></p>
+      <button id="result-close" class="primary">확인</button>
+    </div>
+  </div>
+
+  <!-- 계약 상세: 의뢰인 요청 → 목표 → 필요한 장비 → 보수, 가져갈 도구·세정제 선택 (Anchor: Center) -->
+  <div class="modal" id="detail" hidden>
+    <div class="sheet wide" role="dialog" aria-modal="true" aria-labelledby="detail-title">
+      <p class="eyebrow" id="detail-id"></p>
+      <h2 id="detail-title"></h2>
+      <blockquote class="request" id="detail-request"></blockquote>
+      <div class="detailcols">
+        <section><h3>작업 목표</h3><ul class="goals" id="detail-goals"></ul><h3>보수</h3><p class="reward" id="detail-reward"></p></section>
+        <section><h3>가져갈 장비 <span id="detail-slots"></span></h3><p class="need" id="detail-need"></p><ul class="pick" id="detail-pick"></ul><div class="cleaner" id="detail-cleaner"></div><ul class="errors" id="detail-errors" role="alert"></ul></section>
+      </div>
+      <div class="confirmrow"><button id="detail-close" class="secondary">목록으로</button><button id="detail-accept" class="primary">수락하고 출발</button></div>
+    </div>
+  </div>
+
+  <!-- 현장 1인칭 화면 (전체 화면) -->
+  <section class="field" id="field" hidden aria-label="현장"></section>
+
+  <!-- 청소부 개인 화면 (전체 화면): 고른 청소부의 상태를 보고 상점·게시판·창고로 들어간다 -->
+  <section class="personal" id="personal" hidden aria-labelledby="p-name">
+    <div class="pcard">
+      <span class="portrait" id="p-portrait" aria-hidden="true"></span>
+      <h2 id="p-name"></h2>
+      <p class="ptier" id="p-tier"></p>
+    </div>
+    <div class="pbody">
+      <dl class="pstats" id="p-stats"></dl>
+      <section><h3>보유 도구 <span id="p-kit-count"></span></h3><ul class="pkit" id="p-kit"></ul></section>
+      <section><h3>최근 장부</h3><ul class="precent" id="p-recent"></ul></section>
+    </div>
+    <nav class="pnav" aria-label="들어갈 곳">
+      <button data-go="shop"><b>상점</b><small>도구·확장·가구 사기</small></button>
+      <button data-go="board"><b>의뢰 게시판</b><small>일감 고르고 현장으로</small></button>
+      <button data-go="room"><b>창고 보기</b><small>보관한 도구 둘러보기</small></button>
+    </nav>
+  </section>
+
+  <!-- 확인 창 (처음부터 시작·검산 재생) -->
+  <div class="modal" id="confirm" hidden>
+    <div class="sheet" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+      <h2 id="confirm-title"></h2>
+      <p class="confirmtext" id="confirm-text"></p>
+      <div class="confirmrow">
+        <button id="confirm-cancel" class="secondary">취소</button>
+        <button id="confirm-ok" class="danger"></button>
+      </div>
+    </div>
+  </div>
+</div>
+</div>
+
+<section class="notes" aria-label="Unity 이식 메모">
+  <h2>Unity로 옮길 때</h2>
+  <ul>
+    <li><b>Canvas</b> Screen Space – Camera, CanvasScaler 기준 1600×1000, Match 0.5. HUD는 Top Stretch(높이 88), 메뉴는 Bottom Stretch(높이 290), 정산 결과는 Center 앵커.</li>
+    <li><b>창고</b> 도구는 씬에 모두 배치해 두고 보유 수량에 따라 표시만 켠다. 세정제 병은 보유 회분만큼 최대 3개.</li>
+    <li><b>상점 카드</b> 18개를 씬에 미리 놓는다(런타임 생성 없음). 카드는 가격·버튼 상태·거부 사유만 갱신한다.</li>
+    <li><b>청소부</b> 한 명. 시작하면 개인 화면(Stretch 전체)부터 열고, 저장이 없으면 기본 청소부를 만든다.</li>
+    <li><b>의뢰 게시판</b> 청소 조작이 아직 없어 "수행"은 필수 목표를 한 번에 처리하는 검수용 버튼이다.</li>
+  </ul>
+</section>
+
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/" } }
+</script>
+<script type="module" src="mockup.js"></script>
+</body>
+</html>
