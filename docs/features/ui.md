@@ -82,3 +82,21 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 - 벡터 32개는 `Lobby/Meshes`의 메시 9종을 공유한다. 05-Forge SVG 4개와 레이어 파일은 원본 검사용으로 유지한다. 런타임 글꼴 5개, 로비 음원 2개, 출처·라이선스 10개도 저장소에 포함한다. 나눔손글씨 펜은 기존 의뢰서용으로 유지한다.
 - [로비 UI 누락 보고와 검증](../troubleshooting/lobby-ui-assets.md) · [기존 병합 충돌](../troubleshooting/lobby-economy-ui-merge.md)
 - Unity 6000.4.0f1 검사 결과 — 기존 임포트 환경과 Library 없는 Git 파일 사본에서 LobbyIntegrationTests·EconomyManagersTests·ShopScreenTests 각 27건 통과(실패·건너뜀 0). 3840×2160 Play 화면에서 제목과 세 버튼 표시 확인.
+
+### 05-Forge 테스트 씬
+
+- Scenes/TestScenes 아래 13개 씬에 배치했다. 1920×1080 기준 CanvasScaler Expand, SVG 레이어와 Unity 메시를 Features/UI/ForgeTests에 함께 둔다. Game 뷰에서 실행 전 배치를 편집할 수 있다. 빌드에는 Lobby·Main만 유지한다.
+- 일반 11개 씬은 Location.prefab의 장소·구분·아이콘을 씬별로 지정한다. 좌측 상단에 5안 Map-ST.svg의 지도 테두리·격자·방향 표시, field1-4-0.svg의 지갑과 작업 패널을 개별 ForgeVector로 배치한다. 지도 내부는 편집 시 씬 BoxCollider의 XZ 범위를 투영한 약도다. 플레이어가 있는 4개 씬에서 이동·회전을 반영하며 수레·쓰레기는 해당 대상이 있을 때 표시한다. 수거한 쓰레기는 표식이 사라진다.
+- Features/UI/ForgeTests/FieldHudView.cs는 EconomyManagers 프리팹의 UserManager.Changed를 구독해 금화·은화 잔액을 갱신한다. 고정 시안 금액을 사용하지 않는다. 청소 대상이 있는 씬에서는 FloorDirt.RequiredTool별 진행률과 창문 진행률을 구분한다. Player_Test에서 이동·회전 → 지도 화살표 갱신, 쓰레기 수거 → 해당 표식 제거, 빗자루로 재 쓸기 → 빗자루 항목 및 전체 게이지 변화 확인.
+- BakeryInterior, BellTowerInterior, Player, SouthStable, Village는 우클릭 도구 선택 안내를 우측 상단에 배치한다. Cleaning_Test는 청소 대상이 없어 의뢰 대기 상태로 시작한다.
+- BakeryInterior, Player, SouthStable의 SurfaceProgressView는 Inspector에 연결된 오염 대상 18·61·6개의 진행률과 남은 수를 표시한다. 진행률은 대상별 제거 비율의 산술평균을 정수 퍼센트로 내린 값이다. 의뢰가 없을 때의 현장 수치이며 의뢰 정산과 독립적이다. [PR #23](https://github.com/donggeunchoi/Medieval-Cleaner-Simulator/pull/23) 통합 후 Player_Test의 바닥 60곳과 창문 1곳을 Inspector에 연결했다.
+- Economy_Test는 EconomyLedgerView에서 실제 작업일·잔액·평판·미납액을 표시한다. Shop_Test는 기존 상점에 은화 잔액과 가격 표시를 연결하고 하단 테스트 버튼을 5안 프레임으로 배치했다. [상점 데이터와 검증](store.md)
+- PR #23 및 미니맵·잔액 통합 후 Unity 6000.4.0f1 EditMode 및 Play 전환 검사 44건 통과(실패·건너뜀 0). 통합 전 13개 씬 3840×2160 캡처에서 화면 배치 확인. 남문 마구간 부분 제거 8%, 한 묶음 제거 16%, 전체 제거 100%를 확인했다. 최초 셰이더 컴파일 중 청록색으로 보인 배경은 컴파일 완료 후 다시 촬영해 확인했다.
+
+### #24 이후 현장 게이지와 마을 상호작용
+
+- 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 완료 비율의 평균과 미완료 목표 수를 표시한다. 의뢰와 오염이 모두 없을 때는 0%와 의뢰 대기 중을 표시한다.
+- Village_Test의 길드 광장 게시판 앞에서 시작한다. Game 창 클릭 후 좌우 방향키로 계약을 바꾸고 E로 보유 장비를 자동 선택해 수락한다. VillageInteractionView의 접근 범위는 3m이며 시선이 벗어나거나 멀어지면 창이 닫힌다.
+- 도구 상점 내부 세 벽에 상품 16개를 배치했다. 시선 방향의 상품 이름·효과·가격·구매 조건을 보여 준다. E로 StoreManager.Purchase를 호출한다. 상품별 표시는 ShopScreen의 아이콘과 상점 카탈로그를 사용한다.
+- Unity 플레이 검사에서 ST-01 수락 후 ReportProgress로 흙 10, 짚 1을 순서대로 전달해 50%, 100%를 확인했다. 검사 코드로 정산 후 상품 앞에 이동해 넓은 빗자루 구매 시 100→40금화와 보유 상태를 확인했다. 현장 이동과 목표 보고·정산은 자동화된 플레이 기능에 포함되지 않는다.
+- #24 경로 반영 후 Unity 6000.4.0f1 회귀 검사 45건 통과, 실패·건너뜀 0건. 로비·메인·13개 테스트 씬의 누적 실행 시간 각각 15초 이상, 3840×2160 캡처 39장 확인. Main에는 플레이어가 없고 마을 검사는 Village_Test를 별도로 열어 진행했다.

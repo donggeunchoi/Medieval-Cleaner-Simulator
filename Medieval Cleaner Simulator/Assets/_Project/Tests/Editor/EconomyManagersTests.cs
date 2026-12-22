@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
-using System.Reflection;
 using NUnit.Framework;
 using UniRx;
 using UnityEditor;
@@ -28,10 +27,9 @@ public sealed class EconomyManagersTests
         {
             return;
         }
-        root = new GameObject("EconomyManagersTests");
-        user = root.AddComponent<UserManager>();
-        store = root.AddComponent<StoreManager>();
-        typeof(StoreManager).GetField("user", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(store, user);
+        root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Managers/EconomyManagers.prefab"));
+        user = root.GetComponent<UserManager>();
+        store = root.GetComponent<StoreManager>();
         store.StartNewGame();
     }
 
@@ -415,5 +413,78 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(955, UserManager.Instance.Gold);
         Assert.AreEqual(7, StoreManager.Instance.Day);
         yield return new ExitPlayMode();
+    }
+
+    [Test]
+    public void ShopCsvDrivesMixedPricesAndAtomicSpending()
+    {
+        SerializedObject settings = new SerializedObject(store);
+        SerializedProperty source = settings.FindProperty("shopData");
+        TextAsset original = (TextAsset)source.objectReferenceValue;
+        Assert.AreEqual("Assets/_Project/Data/Shop/ShopData.csv", AssetDatabase.GetAssetPath(original));
+        Assert.AreEqual(16, EconomyCatalog.ItemList.Count(_item => !_item.Starter));
+        Assert.IsTrue(EconomyCatalog.ItemList.All(_item => _item.SilverPrice == 0));
+        string data = original.text.Replace("\"60\",\"0\"", "\"37\",\"4\"").Replace("넓은 빗자루", "시험 빗자루");
+        TextAsset sample = new TextAsset(data);
+        try
+        {
+            source.objectReferenceValue = sample;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            store.StartNewGame();
+            Assert.AreEqual("시험 빗자루", EconomyCatalog.Items["BR-02"].Name);
+            StringAssert.Contains(",", EconomyCatalog.Items["BR-02"].Effect);
+            Inject(user, "Gold", 80);
+            Inject(user, "Silver", 3);
+            Assert.AreEqual(EPurchaseFailReason.Silver, store.Purchase("BR-02").Reason);
+            Assert.AreEqual(80, user.Gold);
+            Assert.AreEqual(3, user.Silver);
+            Assert.IsFalse(user.Has("BR-02"));
+            Assert.IsEmpty(store.Ledger);
+            Inject(user, "Silver", 6);
+            Assert.IsTrue(store.Purchase("BR-02").Ok);
+            Assert.AreEqual(43, user.Gold);
+            Assert.AreEqual(2, user.Silver);
+            Assert.AreEqual(2, store.Ledger.Count);
+            Assert.AreEqual(store.Ledger[0].Key, store.Ledger[1].Key);
+            Assert.AreEqual(ECurrency.Silver, store.Ledger[1].Currency);
+            Assert.AreEqual(-4, store.Ledger[1].Delta);
+            Assert.IsFalse(store.Purchase("BR-02").Ok);
+            Assert.AreEqual(2, user.Silver);
+        }
+        finally
+        {
+            source.objectReferenceValue = original;
+            settings.ApplyModifiedPropertiesWithoutUndo();
+            store.StartNewGame();
+            Object.DestroyImmediate(sample);
+        }
+    }
+
+    [Test]
+    public void SilverOnlyPurchaseUsesOneLedgerEntry()
+    {
+        var source = new SerializedObject(store).FindProperty("shopData");
+        var csv = (TextAsset)source.objectReferenceValue;
+        var sample = new TextAsset(csv.text.Replace("\"60\",\"0\"", "\"0\",\"3\""));
+        try
+        {
+            source.objectReferenceValue = sample;
+            source.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+            store.StartNewGame();
+            Inject(user, "Silver", 3);
+            Assert.IsTrue(store.Purchase("BR-02").Ok);
+            Assert.AreEqual(0, user.Gold);
+            Assert.AreEqual(0, user.Silver);
+            Assert.AreEqual(1, store.Ledger.Count);
+            Assert.AreEqual(ECurrency.Silver, store.Ledger[0].Currency);
+            Assert.AreEqual(-3, store.Ledger[0].Delta);
+        }
+        finally
+        {
+            source.objectReferenceValue = csv;
+            source.serializedObject.ApplyModifiedPropertiesWithoutUndo();
+            store.StartNewGame();
+            Object.DestroyImmediate(sample);
+        }
     }
 }

@@ -14,7 +14,8 @@ public abstract class DirtSurface : MonoBehaviour
     private int initialDirty;
     private int remaining;
     internal bool IsClean => remaining == 0;
-    internal float Progress => initialDirty == 0 ? 1f : 1f - (float)remaining / initialDirty;
+    internal event System.Action ProgressChanged;
+    internal virtual float Progress => initialDirty == 0 ? 1f : 1f - (float)remaining / initialDirty;
 
     protected void Awake()
     {
@@ -82,6 +83,11 @@ public abstract class DirtSurface : MonoBehaviour
         GetComponent<MeshRenderer>().SetPropertyBlock(properties);
     }
 
+    protected void NotifyProgressChanged()
+    {
+        ProgressChanged?.Invoke();
+    }
+
     private void Upload()
     {
         surface.SetPixels32(pixels);
@@ -126,6 +132,7 @@ public abstract class DirtSurface : MonoBehaviour
         if (changed)
         {
             Upload();
+            NotifyProgressChanged();
         }
     }
 

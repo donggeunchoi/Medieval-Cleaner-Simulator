@@ -30,7 +30,7 @@ public sealed class FloorDirt : DirtSurface
 
     [SerializeField] private EResidue residue;
     [SerializeField, Range(0, 2)] private int variation;
-    private ToolWheel.ETool RequiredTool => residue switch
+    internal ToolWheel.ETool RequiredTool => residue switch
     {
         EResidue.Dust => ToolWheel.ETool.Broom,
         EResidue.HoofMud => ToolWheel.ETool.Mop,
@@ -60,6 +60,7 @@ public sealed class FloorDirt : DirtSurface
 
     private static readonly int opacity = Shader.PropertyToID("_Opacity");
     private float progress;
+    internal override float Progress => progress;
     private MeshRenderer surfaceRenderer;
     private MaterialPropertyBlock properties;
 
@@ -86,6 +87,7 @@ public sealed class FloorDirt : DirtSurface
         progress = Mathf.Clamp01(progress + _amount);
         properties.SetFloat(opacity, 1f - progress);
         surfaceRenderer.SetPropertyBlock(properties);
+        NotifyProgressChanged();
         if (progress >= 1f)
         {
             gameObject.SetActive(false);
