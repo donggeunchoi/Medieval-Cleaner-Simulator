@@ -29,3 +29,13 @@
 ## 확인 결과
 
 Unity 6000.4.0f1 검증 복사본에서 Tutorial_Test 직접 실행과 Lobby 버튼을 통한 Main 진입을 각각 확인했다. 이동과 시점, 도구 입력 및 진행 메서드를 자동으로 실행했다. 2.34m에서 발자국을 조준해 대걸레로 닦고 현관과 게시판을 거쳐 13번 의뢰서를 열고 닫은 뒤 이동이 복구됐다. Main의 누락 스크립트는 0개였다. FirstMorningTests의 씬 연결과 빌드 목록 검사 3개를 통과했다. 로비 진입 자동 검사 중 에디터 SearchDatabase 인덱스 예외가 기록됐으나 진행 검사는 통과했다. 물리 키보드와 마우스를 이용한 수동 플레이는 확인하지 않았다.
+
+## 5안 안내와 의뢰서
+
+- FirstMorning.prefab의 Morning UI에 5안 Tool, Tasks, ActionPrompt, ProgressFill과 집·게시판·상점 아이콘을 배치했다. 기존 한글 폰트와 메시 참조를 사용한다. CanvasScaler는 1280×720 기준 Expand로 설정했다.
+- FirstMorning.cs는 진흙을 닦는 단계에만 막대와 정수 퍼센트를 표시한다. BakeryEntrance.cs에서 같은 플레이어에게 보낸 문 열기·건너뛰기 안내는 튜토리얼 종료 후에도 표시한다. Tutorial_Test.unity는 #27 원본을 유지한다.
+- FirstMorningTests.cs에서 두 씬의 UI 메시와 폰트 연결을 검사한다. Unity 6000.4.0f1에서 마을 전환 반영 후 EditMode 검사 51건 통과. Main 플레이 중 테스트 코드로 위치·청소량·상호작용을 지정해 이동, 56% 청소, 현관, 게시판, 13번 의뢰서, 완료, 빵집 안내를 캡처했다. 빵집 진입 조건은 true였으며 포커스가 없는 상태에서 안내 및 연출 메서드를 직접 호출했다. 실제 키 입력 검증은 별도다.
+
+## Main 마을 전환
+
+Main.unity의 FirstMorning.onFinished에 Forge HUD.SetActive(true)를 연결했다. 13번 의뢰서를 닫고 완료 안내가 3초 뒤 사라지면 기존 플레이어의 미니맵·잔액·진행률과 게시판·상점이 활성화된다. 의뢰서 열람과 게시판 의뢰 수락은 별개다. [마을 UI 검증](ui.md#main-마을-ui)

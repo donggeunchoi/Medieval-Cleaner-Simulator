@@ -135,6 +135,8 @@ public sealed class BakeryEntrance : MonoBehaviour
 
     private void OnDisable()
     {
+        available = false;
+        SetPrompt(null);
         if (!playing)
         {
             return;
@@ -149,15 +151,21 @@ public sealed class BakeryEntrance : MonoBehaviour
         }
     }
 
-    private void OnGUI()
+    internal static event System.Action<FirstPersonPlayer, string> PromptChanged;
+    private string lastPrompt;
+
+    private void LateUpdate()
     {
-        if (!available && (!playing || skipScan))
+        SetPrompt(available ? "[E]  빵집 문 열기" : playing && !skipScan ? "[Space]  둘러보기 건너뛰기" : null);
+    }
+
+    private void SetPrompt(string _message)
+    {
+        if (lastPrompt == _message)
         {
             return;
         }
-
-        const float width = 190f;
-        Rect hint = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.76f, width, 28f);
-        GUI.Box(hint, available ? "[E]  빵집 문 열기" : "[Space]  둘러보기 건너뛰기");
+        lastPrompt = _message;
+        PromptChanged?.Invoke(movement, _message);
     }
 }
