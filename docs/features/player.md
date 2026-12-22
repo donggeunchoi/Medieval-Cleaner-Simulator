@@ -8,7 +8,7 @@
 
 ## 검증 방법
 
-1. Unity 6000.4.0f1에서 Assets/_Project/Scenes/Player_Test.unity를 열고 Play를 누른다. 이 씬은 빌드에서 제외한다.
+1. Unity 6000.4.0f1에서 Assets/_Project/Scenes/TestScenes/Player_Test.unity를 열고 Play를 누른다. 이 씬은 빌드에서 제외한다.
 2. WASD로 전후좌우 이동하고 W+D로 대각선 속도를 확인한다. 정면 장애물과 외곽 벽을 통과하지 않아야 한다.
 3. 마우스를 돌린 뒤 W를 누르면 바라보는 수평 방향으로 걷는다. 위아래로 돌려도 카메라가 뒤집히지 않는다.
 4. Esc 또는 포커스 상실 시 조작이 멈춘다. Game 화면을 클릭하고 이동 키를 놓았다 다시 누르면 이동한다.
