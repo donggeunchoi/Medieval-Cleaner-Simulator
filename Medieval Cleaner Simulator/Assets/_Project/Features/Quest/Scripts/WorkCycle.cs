@@ -25,7 +25,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Text resultReward;
     [SerializeField] private Text placeName;
     [SerializeField] private Text areaName;
-    // 마을 지도처럼 현장에서는 맞지 않는 화면
+    [SerializeField] private FieldHudView map;
+    // 지도 프레임은 유지하고 마을 도면만 숨긴다.
     [SerializeField] private GameObject[] villageOnly;
 
     private const string FieldArea = "의뢰 현장";
@@ -149,6 +150,7 @@ public sealed class WorkCycle : MonoBehaviour
         {
             item.SetActive(!_toField);
         }
+        map.ShowField(_toField ? field : null);
         placeName.text = _toField ? quest.Current.Place : villageName;
         areaName.text = _toField ? FieldArea : villageArea;
         Transform destination = _toField ? field.Entry : boardReturn;

@@ -24,7 +24,7 @@ public sealed class WorkCycleTests
     {
         var view = Object.FindAnyObjectByType<VillageInteractionView>();
         int page = (int)typeof(VillageInteractionView).GetField("page", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
-        return QuestManager.Instance.BoardLetters()[page].Id;
+        return ((string[])typeof(VillageInteractionView).GetField("letterIds", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view))[page];
     }
 
     private static string Posted()
@@ -83,6 +83,39 @@ public sealed class WorkCycleTests
             yield return null;
         }
         Assert.AreEqual(_phase, QuestManager.Instance.Phase);
+    }
+
+    [TestCase(Main)]
+    [TestCase(TestScene)]
+    [TestCase("Assets/_Project/Scenes/TestScenes/Village_Test.unity")]
+    public void BoardTargetsTenIndividualPapers(string _path)
+    {
+        var roots = EditorSceneManager.OpenScene(_path).GetRootGameObjects();
+        var view = roots.SelectMany(_root => _root.GetComponentsInChildren<VillageInteractionView>(true)).Single();
+        var data = new SerializedObject(view);
+        var papers = data.FindProperty("papers");
+        var ids = data.FindProperty("letterIds");
+        var board = (Transform)data.FindProperty("board").objectReferenceValue;
+        var popup = (QuestDetails)data.FindProperty("popup").objectReferenceValue;
+        Assert.IsFalse(popup.gameObject.activeSelf);
+        Assert.AreEqual(2, popup.GetComponentsInChildren<Button>(true).Length);
+        Assert.AreEqual(10, papers.arraySize);
+        Assert.AreEqual(10, ids.arraySize);
+        Assert.AreEqual(10, data.FindProperty("highlights").arraySize);
+        var rows = new System.Collections.Generic.List<float>();
+        var numbers = new System.Collections.Generic.HashSet<string>();
+        Vector3 origin = board.position - board.forward * 2f;
+        for (int i = 0; i < 10; i++)
+        {
+            var paper = (RectTransform)papers.GetArrayElementAtIndex(i).objectReferenceValue;
+            var id = ids.GetArrayElementAtIndex(i).stringValue;
+            Assert.IsTrue(numbers.Add(id));
+            Assert.AreEqual("Letter " + id, paper.name);
+            rows.Add(paper.anchoredPosition.y);
+            Assert.AreEqual(i, Call(view, "PaperAt", origin, (paper.position - origin).normalized));
+        }
+        CollectionAssert.AreEqual(new[] { 5, 5 }, rows.GroupBy(_y => _y).Select(_row => _row.Count()));
+        Assert.AreEqual(-1, Call(view, "PaperAt", origin, board.forward));
     }
 
     [TestCase(Main)]
@@ -153,7 +186,10 @@ public sealed class WorkCycleTests
         Assert.IsFalse(player.enabled);
         yield return WaitFor(EQuestPhase.Working);
         Assert.IsTrue(player.enabled);
-        Assert.IsFalse(map.activeSelf);
+        Assert.IsTrue(map.activeInHierarchy);
+        Assert.IsTrue(map.transform.Find("Plan 13").gameObject.activeInHierarchy);
+        Assert.IsFalse(map.transform.Find("Village_Test-Plan").gameObject.activeSelf);
+        Assert.Less(((RectTransform)map.transform.Find("Pin-Player")).anchoredPosition.magnitude, 140f);
         var field = Object.FindAnyObjectByType<QuestField>();
         Assert.Less(Vector3.Distance(player.transform.position, field.Entry.position), 0.5f);
         StringAssert.Contains("6 / 6", remaining.text);
@@ -189,6 +225,8 @@ public sealed class WorkCycleTests
         yield return WaitFor(EQuestPhase.Board);
         Assert.IsTrue(player.enabled);
         Assert.IsTrue(map.activeSelf);
+        Assert.IsTrue(map.transform.Find("Village_Test-Plan").gameObject.activeSelf);
+        Assert.IsFalse(map.transform.Find("Plan 13").gameObject.activeSelf);
         Assert.IsTrue(field == null);
         Assert.Less(Vector3.Distance(player.transform.position, new Vector3(35f, 0f, 21.65f)), 0.5f);
         Assert.AreEqual("의뢰 대기 중", remaining.text);
@@ -201,6 +239,7 @@ public sealed class WorkCycleTests
         Assert.IsTrue(quest.Accept("03").Ok);
         yield return WaitFor(EQuestPhase.Working);
         var tower = Object.FindAnyObjectByType<QuestField>();
+        Assert.IsTrue(map.transform.Find("Plan 03").gameObject.activeInHierarchy);
         Assert.AreEqual("03", tower.LetterId);
         Assert.Less(Vector3.Distance(player.transform.position, tower.Entry.position), 0.5f);
         StringAssert.Contains("12 / 12", remaining.text);
@@ -233,6 +272,7 @@ public sealed class WorkCycleTests
         Assert.IsTrue(quest.Accept("66").Ok);
         yield return WaitFor(EQuestPhase.Working);
         var bakery = Object.FindAnyObjectByType<QuestField>();
+        Assert.IsTrue(map.transform.Find("Plan 66").gameObject.activeInHierarchy);
         Assert.AreEqual("66", bakery.LetterId);
         Assert.Less(Vector3.Distance(player.transform.position, bakery.Entry.position), 0.5f);
         StringAssert.Contains("28 / 28", remaining.text);
