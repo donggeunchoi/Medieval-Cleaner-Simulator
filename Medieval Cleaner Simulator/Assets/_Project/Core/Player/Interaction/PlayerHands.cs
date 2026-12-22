@@ -22,6 +22,8 @@ public sealed class PlayerHands : MonoBehaviour
     internal WindowCleaning Window { get; private set; }
     private HandItem target;
     private float holdTime;
+    private const float dropNoticeTime = 1.5f;
+    private float dropBlockedUntil;
     private bool valid;
     private InteractionGlow glow;
     private HandItem held;
@@ -240,7 +242,15 @@ public sealed class PlayerHands : MonoBehaviour
 
             if (_cancel)
             {
-                held.Restore();
+                if (!held.IsCargo)
+                {
+                    held.Restore();
+                }
+                else if (!held.TryDrop(transform))
+                {
+                    dropBlockedUntil = Time.time + dropNoticeTime;
+                    return;
+                }
                 Release();
                 return;
             }
@@ -326,9 +336,10 @@ public sealed class PlayerHands : MonoBehaviour
             broomItem = _item;
         }
         held = _item;
+        dropBlockedUntil = 0f;
         target = null;
         holdTime = 0f;
-        crateGrip.localPosition = CarryingBody ? new Vector3(-0.51f, -0.155f, 0.55f) : gripRest;
+        crateGrip.localPosition = CarryingBody ? new Vector3(-0.445f, -0.195f, 0.68f) : gripRest;
         crateGrip.gameObject.SetActive(!broom && !CarryingBundle);
         broomGrip.gameObject.SetActive(broom);
         handRoot.gameObject.SetActive(true);
@@ -373,7 +384,7 @@ public sealed class PlayerHands : MonoBehaviour
         if (CarryingBundle)
         {
             DrawHint(target == null ? "쓰레기 보따리를 수레로 운반하세요" : "좌클릭   수레에 싣기", 0);
-            DrawHint("우클릭   원위치", 1);
+            DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);
         }
         else if (target != null && target.Kind == HandItem.EKind.Bundle)
         {
@@ -382,7 +393,7 @@ public sealed class PlayerHands : MonoBehaviour
         else if (CarryingBody)
         {
             DrawHint(target == null ? "수레로 운반하세요" : "좌클릭   천으로 감싸 수레에 싣기", 0);
-            DrawHint("우클릭   원위치", 1);
+            DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);
         }
         else if (target != null && target.Kind == HandItem.EKind.Body)
         {

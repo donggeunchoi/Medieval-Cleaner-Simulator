@@ -1,0 +1,67 @@
+Shader "Medieval/RaisedDirt"
+{
+    Properties
+    {
+        _MainTex ("Surface", 2D) = "white" {}
+        _Opacity ("Opacity", Range(0,1)) = 1
+        _Gloss ("Gloss", Range(0,1)) = 0
+    }
+    SubShader
+    {
+        Tags { "RenderPipeline"="UniversalPipeline" "Queue"="Transparent" "RenderType"="Transparent" }
+        Pass
+        {
+            Tags { "LightMode"="UniversalForward" }
+            ZWrite On
+            Blend SrcAlpha OneMinusSrcAlpha
+            HLSLPROGRAM
+            #pragma vertex vert
+            #pragma fragment frag
+            #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
+            TEXTURE2D(_MainTex);
+            SAMPLER(sampler_MainTex);
+            half _Opacity;
+            half _Gloss;
+            struct Attributes
+            {
+                float4 position : POSITION;
+                float3 normal : NORMAL;
+                float2 uv : TEXCOORD0;
+                half4 tint : COLOR;
+            };
+            struct Varyings
+            {
+                float4 position : SV_POSITION;
+                float2 uv : TEXCOORD0;
+                float3 world : TEXCOORD1;
+                float3 normal : TEXCOORD2;
+                half3 tint : TEXCOORD3;
+            };
+            Varyings vert(Attributes input)
+            {
+                Varyings output;
+                output.world = TransformObjectToWorld(input.position.xyz);
+                output.position = TransformWorldToHClip(output.world);
+                output.normal = TransformObjectToWorldNormal(input.normal);
+                output.uv = input.uv;
+                output.tint = input.tint.rgb;
+                return output;
+            }
+            half4 frag(Varyings input) : SV_Target
+            {
+                half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
+                half3 normal = normalize(input.normal);
+                Light light = GetMainLight(TransformWorldToShadowCoord(input.world));
+                half3 lit = light.color * saturate(dot(normal, light.direction)) * light.shadowAttenuation + SampleSH(normal);
+                // 잉크와 비늘처럼 젖거나 반들거리는 표면만 반사광을 더한다.
+                half3 view = GetWorldSpaceNormalizeViewDir(input.world);
+                half shine = pow(saturate(dot(normal, normalize(light.direction + view))), 60) * _Gloss * light.shadowAttenuation;
+                half rim = pow(1 - saturate(dot(normal, view)), 4) * _Gloss;
+                half3 result = color.rgb * input.tint * lit + light.color * shine + SampleSH(reflect(-view, normal)) * rim;
+                return half4(result, color.a * _Opacity);
+            }
+            ENDHLSL
+        }
+    }
+}

@@ -18,17 +18,25 @@ public sealed class HandItem : MonoBehaviour
     [SerializeField] private EKind kind;
     [SerializeField] private GameObject wrappedBody;
     [SerializeField] private Transform cargo;
+    // 어깨에 걸쳐 늘어진 모양. 드는 동안에만 누운 모양과 바꾼다.
+    [SerializeField] private Mesh carriedMesh;
     internal bool IsCargo => kind == EKind.Body || kind == EKind.Bundle;
     public EKind Kind => kind;
     internal bool UsesPlacement => kind == EKind.Crate || kind == EKind.Furniture;
     internal Renderer[] Parts { get; private set; }
 
     private const float clearance = 0.002f;
+    private const float dropDepth = 3f;
+    private const float floorTolerance = 0.05f;
+    private static readonly float[] dropDistances = { 1f, 1.4f };
+    private static readonly float[] dropAngles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 180f };
     private readonly List<BoxCollider> movingParts = new List<BoxCollider>();
     private Transform startParent;
     private Vector3 startPosition;
     private Quaternion startRotation;
     private Bounds footprint;
+    private MeshFilter body;
+    private Mesh restMesh;
 
     private void Awake()
     {
@@ -58,8 +66,15 @@ public sealed class HandItem : MonoBehaviour
         if (kind == EKind.Body)
         {
             transform.SetParent(_holder, false);
-            transform.localPosition = new Vector3(-0.47f, -0.09f, 0.68f);
-            transform.localRotation = Quaternion.Euler(0f, 90f, -84f);
+            if (carriedMesh != null)
+            {
+                body = GetComponent<MeshFilter>();
+                restMesh = body.sharedMesh;
+                body.sharedMesh = carriedMesh;
+            }
+            // 엉덩이를 왼쪽 어깨에 얹고 다리는 화면 안쪽 앞으로 뻗게 한다.
+            transform.localPosition = new Vector3(-0.4f, -0.36f, 0.12f);
+            transform.localRotation = Quaternion.Euler(0f, -79f, 0f);
         }
         else if (kind == EKind.Bundle)
         {
@@ -123,6 +138,11 @@ public sealed class HandItem : MonoBehaviour
 
     private void Finish(Transform _parent, Vector3 _position, Quaternion _rotation)
     {
+        if (restMesh != null)
+        {
+            body.sharedMesh = restMesh;
+            restMesh = null;
+        }
         transform.SetParent(_parent, true);
         transform.SetPositionAndRotation(_position, _rotation);
         foreach (BoxCollider part in movingParts)
@@ -193,17 +213,69 @@ public sealed class HandItem : MonoBehaviour
         return true;
     }
 
+    // 바라보는 쪽 바닥부터 빈자리를 찾아 눕힌다. 벽 너머에는 놓지 않는다.
+    internal bool TryDrop(Transform _view)
+    {
+        Vector3 forward = Vector3.ProjectOnPlane(_view.forward, Vector3.up);
+        if (forward.sqrMagnitude < 0.0001f)
+        {
+            forward = Vector3.ProjectOnPlane(_view.up, Vector3.up);
+        }
+
+        Quaternion facing = Quaternion.LookRotation(forward, Vector3.up);
+        foreach (float angle in dropAngles)
+        {
+            Quaternion rotation = Quaternion.AngleAxis(angle, Vector3.up) * facing;
+            Vector3 direction = rotation * Vector3.forward;
+            foreach (float distance in dropDistances)
+            {
+                if (Physics.Raycast(_view.position, direction, distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                {
+                    break;
+                }
+
+                Vector3 above = _view.position + direction * distance;
+                if (Physics.Raycast(above, Vector3.down, out RaycastHit hit, dropDepth, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && HasFloor(hit, rotation) && TryPlace(hit, rotation))
+                {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    // 턱이나 좁은 상자 위에서 일부가 허공에 뜨지 않도록 네 귀퉁이의 바닥을 확인한다.
+    private bool HasFloor(RaycastHit _hit, Quaternion _rotation)
+    {
+        Vector3 center = PlacementPosition(_hit, _rotation) + _rotation * footprint.center;
+        for (int i = 0; i < 4; i++)
+        {
+            float x = (i & 1) == 0 ? -footprint.extents.x : footprint.extents.x;
+            float z = (i & 2) == 0 ? -footprint.extents.z : footprint.extents.z;
+            Vector3 corner = center + _rotation * new Vector3(x, 0f, z);
+            if (!Physics.Raycast(corner, Vector3.down, footprint.extents.y + floorTolerance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public bool TryPlace(RaycastHit _hit)
     {
-        Quaternion rotation = transform.rotation;
-        Vector3 position = PlacementPosition(_hit, rotation);
-        if (!CanPlace(_hit, position, rotation))
+        return TryPlace(_hit, transform.rotation);
+    }
+
+    private bool TryPlace(RaycastHit _hit, Quaternion _rotation)
+    {
+        Vector3 position = PlacementPosition(_hit, _rotation);
+        if (!CanPlace(_hit, position, _rotation))
         {
             return false;
         }
 
         Transform parent = _hit.collider.TryGetComponent(out HandItem support) ? support.transform : null;
-        Finish(parent, position, rotation);
+        Finish(parent, position, _rotation);
         return true;
     }
 }

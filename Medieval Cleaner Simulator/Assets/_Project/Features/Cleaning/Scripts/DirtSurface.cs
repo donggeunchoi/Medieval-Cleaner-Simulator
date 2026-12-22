@@ -1,5 +1,6 @@
 using UnityEngine;
 
+[ExecuteAlways]
 [RequireComponent(typeof(MeshRenderer), typeof(BoxCollider))]
 public abstract class DirtSurface : MonoBehaviour
 {
@@ -17,9 +18,50 @@ public abstract class DirtSurface : MonoBehaviour
 
     protected void Awake()
     {
+        if (Application.IsPlaying(this))
+        {
+            Paint();
+        }
+    }
+
+#if UNITY_EDITOR
+    // Play 전에도 배치를 확인하도록 편집 화면에 같은 그림을 보여 준다. 씬에는 저장하지 않는다.
+    protected void OnEnable()
+    {
+        if (!Application.IsPlaying(this))
+        {
+            Paint();
+        }
+    }
+
+    protected void OnValidate()
+    {
+        if (surface != null && !Application.IsPlaying(this))
+        {
+            Paint();
+        }
+    }
+
+    protected void OnDisable()
+    {
+        if (!Application.IsPlaying(this))
+        {
+            GetComponent<MeshRenderer>().SetPropertyBlock(null);
+            DestroyImmediate(surface);
+        }
+    }
+#endif
+
+    private void Paint()
+    {
         size = transform.lossyScale;
-        surface = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
-        surface.wrapMode = TextureWrapMode.Clamp;
+        if (surface == null)
+        {
+            surface = new Texture2D(resolution, resolution, TextureFormat.RGBA32, false);
+            surface.wrapMode = TextureWrapMode.Clamp;
+            surface.hideFlags = HideFlags.DontSave;
+        }
+        remaining = 0;
         clean = CleanColor;
         for (int y = 0; y < resolution; y++)
         {
@@ -89,6 +131,9 @@ public abstract class DirtSurface : MonoBehaviour
 
     protected void OnDestroy()
     {
-        Destroy(surface);
+        if (Application.IsPlaying(this))
+        {
+            Destroy(surface);
+        }
     }
 }
