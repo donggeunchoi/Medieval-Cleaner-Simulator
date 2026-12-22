@@ -16,6 +16,7 @@
   - [도구](tools.md)
   - [오염](dirt.md)
   - [환경](environment.md)
+    - [버들나루 마을 배치와 VARCO 3D 제작안](medieval-village.md)
     - [가시성·오브젝트 풀링 개발 기준](visual-effects.md)
 - 경제와 성장
   - [경제 · StoreManager](store.md)

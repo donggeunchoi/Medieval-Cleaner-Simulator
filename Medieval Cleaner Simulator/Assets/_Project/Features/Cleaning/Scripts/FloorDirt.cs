@@ -8,13 +8,15 @@ public sealed class FloorDirt : DirtSurface
         Mud,
         Crust,
         DriedBlood,
-        FreshBlood
+        FreshBlood,
+        HoofMud
     }
 
     [SerializeField] private EResidue residue;
     private ToolWheel.ETool RequiredTool => residue switch
     {
         EResidue.Dust => ToolWheel.ETool.Broom,
+        EResidue.HoofMud => ToolWheel.ETool.Mop,
         EResidue.Mud => ToolWheel.ETool.Mop,
         EResidue.Crust => ToolWheel.ETool.Brush,
         EResidue.DriedBlood => ToolWheel.ETool.Brush,
@@ -65,6 +67,10 @@ public sealed class FloorDirt : DirtSurface
         float clump = Mathf.PerlinNoise(_u * 12f, _v * 12f);
         Vector2 point = new Vector2(_u - 0.5f, _v - 0.5f);
         float fade = Mathf.Clamp01((0.49f - point.magnitude) * 14f);
+        if (residue == EResidue.HoofMud)
+        {
+            return SampleHoofMud(point, grain, clump);
+        }
         if (residue == EResidue.FreshBlood)
         {
             return SampleFreshBlood(point);
@@ -104,6 +110,30 @@ public sealed class FloorDirt : DirtSurface
 
         Color mud = Color.Lerp(new Color32(57, 32, 19, 255), new Color32(130, 76, 43, 255), clump);
         mud.a = coverage * fade * 0.95f;
+        return mud;
+    }
+
+    private static Color32 SampleHoofMud(Vector2 _point, float _grain, float _clump)
+    {
+        float coverage = 0f;
+        for (int step = 0; step < 2; step++)
+        {
+            float side = step == 0 ? -1f : 1f;
+            float x = (_point.x - side * 0.135f) * 8f;
+            float y = (_point.y - side * 0.235f) * 6.8f;
+            float radius = new Vector2(x + side * y * 0.14f, y).magnitude;
+            float edge = radius + (_clump - 0.5f) * 0.22f + (_grain - 0.5f) * 0.16f;
+            float rim = Mathf.Clamp01((1f - edge) * 18f) * Mathf.Clamp01((edge - 0.59f) * 12f);
+            float heel = Mathf.Clamp01((y + 0.68f) * 11f);
+            float fill = Mathf.Clamp01((0.8f - edge) * 4f) * _clump * 0.55f;
+            float flecks = Mathf.Clamp01((_grain + _clump * 0.42f - 0.89f) * 10f);
+            float spatter = flecks * Mathf.Clamp01((1.68f - radius) * 2f);
+            coverage = Mathf.Max(coverage, Mathf.Max(heel * (rim + fill), spatter));
+        }
+
+        Color mud = Color.Lerp(new Color32(41, 22, 13, 255), new Color32(112, 66, 32, 255), _clump);
+        float border = 0.5f - Mathf.Max(Mathf.Abs(_point.x), Mathf.Abs(_point.y));
+        mud.a = Mathf.Clamp01(coverage) * Mathf.Clamp01(border * 36f);
         return mud;
     }
 
