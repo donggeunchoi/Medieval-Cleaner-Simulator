@@ -23,7 +23,7 @@ Unity Hub에서 저장소 안의 `Medieval Cleaner Simulator` 폴더를 추가�
 
 테스트 씬 13개를 `Assets/_Project/Scenes/TestScenes/`로 이동했다. 씬을 추가할 때도 이 폴더를 사용하고 Build Profiles의 Scene List에는 Lobby와 Main만 있는지 확인한다.
 
-세 씬에는 기본 카메라, 방향광과 Global Volume이 배치되어 있다. 로그인, 게임 시작 버튼과 청소 동작은 각 기능에서 구현한다.
+Lobby의 게임 시작 버튼을 누르면 Main으로 이동한다. Main은 [주인공 집](first-morning.md)에서 Player 프리팹의 1인칭 카메라로 시작한다.
 
 ## 패키지와 검증
 

@@ -4,6 +4,7 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |
 | 씬 구성 검증 | PlayMode에서 빌드 씬 개수가 3으로 집계됨 | [Test Runner의 임시 씬 처리](playmode-build-scene-count.md) |
 | 가구 배치 | 빈 평지에서 설치 거부 | [해결 기록](furniture-flat-floor.md) |
 | 상호작용 | 배경 전체가 파랗게 표시됨 | [해결 기록](interaction-glow-background.md) |
@@ -17,3 +18,7 @@
 | 플레이어 | 벽에 붙으면 손과 도구가 벽을 뚫고 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
+| 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
+| 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |
+| 첫 아침 | 확장 후 빈 바닥에 검은 사각형이 남음 | [해결 기록](first-morning-floor.md) |
+| 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |

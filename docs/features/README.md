@@ -7,6 +7,7 @@
 - 개발 환경
   - [Unity 프로젝트와 씬 구성](project-setup.md)
 - 플레이어와 조작
+  - [첫 아침 튜토리얼](first-morning.md)
   - [플레이어](player.md)
   - [상호작용](interaction.md)
   - [시체 운반](body-delivery.md)

@@ -4,7 +4,7 @@
 
 ## 데이터
 
-`Assets/_Project/Data/QuestLetters.csv`는 빗자루, 대걸레, 작은 솔, 작은 천으로 수행할 수 있다고 분류한 의뢰 11개의 자료다. 씬이나 런타임 로더는 포함하지 않는다.
+`Assets/_Project/Data/QuestLetters.csv`는 빗자루, 대걸레, 작은 솔, 작은 천으로 수행할 수 있다고 분류한 의뢰 11개의 자료다. [첫 아침 튜토리얼](first-morning.md)에서는 QuestLetterReader로 13번을 읽어 마을 게시판에 표시한다.
 
 - UTF-8 BOM, 쉼표 구분, 첫 행은 열 이름이다. 인용부호 안의 쉼표를 보존하는 CSV 파서를 사용한다.
 - `id`는 앞자리 0을 보존하는 두 자리 원본 번호다. `level`은 별 개수, `rewardSilver`는 은화 수량이다.
