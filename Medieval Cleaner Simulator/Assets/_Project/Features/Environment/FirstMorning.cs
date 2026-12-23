@@ -43,6 +43,8 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private Text washPercent;
     [SerializeField] private GameObject bakeryPrompt;
     [SerializeField] private Text bakeryHint;
+    // 켜면 청소 후 집 게시판에서 정식 의뢰를 고르고, 이후 이동과 정산은 WorkCycle이 맡는다.
+    [SerializeField] private bool usesQuestBoard;
     [SerializeField] private UnityEngine.Events.UnityEvent onFinished = new UnityEngine.Events.UnityEvent();
     private int lastProgress = -1;
 
@@ -186,6 +188,15 @@ public sealed class FirstMorning : MonoBehaviour
             }
             washTrack.SetActive(false);
             stage = Stage.Board;
+            if (usesQuestBoard)
+            {
+                onFinished.Invoke();
+            }
+            return;
+        }
+        if (stage == Stage.Board && usesQuestBoard)
+        {
+            GuideToQuestBoard();
             return;
         }
         if (stage == Stage.Board)
@@ -198,6 +209,25 @@ public sealed class FirstMorning : MonoBehaviour
                 ReadLetter();
             }
         }
+    }
+
+    private void GuideToQuestBoard()
+    {
+        if (QuestManager.Instance.Phase != EQuestPhase.Board)
+        {
+            HideGuide();
+            enabled = false;
+            return;
+        }
+        // 의뢰서를 읽는 동안에는 안내가 본문을 가리지 않게 한다.
+        if (!movement.enabled)
+        {
+            HideGuide();
+            return;
+        }
+        bool near = PointAt(board);
+        marker.gameObject.SetActive(!near && !wheel.IsOpen);
+        Show("첫 아침   /   03   첫 의뢰", near ? "13번 의뢰서를 화면 가운데에 맞추고 [E]를 누르세요." : "현관 옆 게시판에서 의뢰서를 확인하세요.");
     }
 
     private string GetCleaningHint()

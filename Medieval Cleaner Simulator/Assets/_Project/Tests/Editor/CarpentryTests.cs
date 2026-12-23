@@ -1,13 +1,14 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// 의뢰 21번 마을 목공소의 요람 톱밥을 작은 솔로 털고, 입구에서 걸어서 모두 닿는지 확인한다.
+// 의뢰 21번 마을 목공소의 요람 톱밥, 바닥 먼지, 창문을 맞는 도구로 치우고, 입구에서 걸어서 모두 닿는지 확인한다.
 public sealed class CarpentryTests
 {
     private const string Folder = "Assets/_Project/Scenes/TestScenes/";
@@ -15,6 +16,8 @@ public sealed class CarpentryTests
     private const string OutsideScene = Folder + "Carpentry_Test.unity";
     private const int SawdustCount = 8;
     private const int CornerCount = 4;
+    private const int DustCount = 4;
+    private const int WindowCount = 2;
     private const float AimDistance = 0.75f;
     private const float EyeHeight = 1.62f;
     private const float Reach = 2.5f;
@@ -27,7 +30,9 @@ public sealed class CarpentryTests
     {
         EditorSceneManager.OpenScene(TestScene);
         Assert.AreEqual(SawdustCount, QuestCleanupDriver.Dirt("Sawdust - ").Length);
-        Assert.AreEqual(SawdustCount, Object.FindObjectsByType<DirtSurface>().Length);
+        Assert.AreEqual(DustCount, QuestCleanupDriver.Dirt("Dust - ").Length);
+        Assert.AreEqual(WindowCount, Object.FindObjectsByType<WindowDirt>().Length);
+        Assert.AreEqual(SawdustCount + DustCount + WindowCount, Object.FindObjectsByType<DirtSurface>().Length);
         // 브랜치를 합칠 때 종류 번호가 밀려 다른 오염으로 바뀌지 않았는지 확인한다
         foreach (FloorDirt dirt in QuestCleanupDriver.Dirt("Sawdust - "))
         {
@@ -52,14 +57,14 @@ public sealed class CarpentryTests
 
     // 가구 사이를 걸어서 갈 수 있는 자리에서만 조준해 본다
     [Test]
-    public void EverySawdustPatch_CanBeAimedAtOnFoot()
+    public void EverySurface_CanBeAimedAtOnFoot()
     {
         EditorSceneManager.OpenScene(TestScene);
         Physics.SyncTransforms();
         Collider body = Object.FindAnyObjectByType<CharacterController>();
         body.enabled = false;
         List<Vector3> spots = WalkableSpots(Object.FindAnyObjectByType<QuestField>().Entry.position);
-        foreach (FloorDirt dirt in QuestCleanupDriver.Dirt("Sawdust - "))
+        foreach (DirtSurface dirt in Object.FindObjectsByType<DirtSurface>())
         {
             Vector3 point = dirt.GetComponent<BoxCollider>().bounds.center;
             bool reached = spots.Any(_spot => CanAim(_spot + Vector3.up * EyeHeight, point, dirt));
@@ -96,7 +101,7 @@ public sealed class CarpentryTests
         return spots;
     }
 
-    private static bool CanAim(Vector3 _eye, Vector3 _point, FloorDirt _dirt)
+    private static bool CanAim(Vector3 _eye, Vector3 _point, DirtSurface _dirt)
     {
         return Physics.Raycast(_eye, _point - _eye, out RaycastHit hit, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider.gameObject == _dirt.gameObject;
     }
@@ -113,6 +118,28 @@ public sealed class CarpentryTests
         yield return QuestCleanupDriver.CleanAll("Sawdust - south", "Brush", -AimDistance);
         yield return QuestCleanupDriver.CleanAll("Sawdust - ", "Brush", AimDistance);
         Assert.IsEmpty(QuestCleanupDriver.Dirt("Sawdust - "));
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator FloorDustNeedsTheBroom_AndWindowsOpenForWiping()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        Object.FindAnyObjectByType<CharacterController>().enabled = false;
+        yield return QuestCleanupDriver.CleanAll("Dust - ", "Broom", AimDistance);
+        Assert.IsEmpty(QuestCleanupDriver.Dirt("Dust - "));
+        PlayerHands hands = QuestCleanupDriver.Hands();
+        object cleaning = typeof(PlayerHands).GetProperty("Window", BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(hands);
+        foreach (WindowDirt pane in Object.FindObjectsByType<WindowDirt>())
+        {
+            QuestCleanupDriver.AimAt(pane.GetComponent<BoxCollider>(), 1.4f);
+            Assert.IsTrue((bool)QuestCleanupDriver.Call(cleaning, "TryBegin"), pane.name);
+            QuestCleanupDriver.Call(cleaning, "Restore");
+            QuestCleanupDriver.Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
+            Assert.IsFalse((bool)QuestCleanupDriver.Call(cleaning, "TryBegin"), "닦은 창문은 다시 열리지 않는다");
+        }
         yield return new ExitPlayMode();
     }
 
