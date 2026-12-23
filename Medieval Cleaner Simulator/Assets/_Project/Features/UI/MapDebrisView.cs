@@ -18,7 +18,20 @@ public sealed class MapDebrisView : MaskableGraphic
     private const float DirtyThreshold = 0.15f;
     private const float CleanedFade = 0.75f;
     private readonly Dictionary<HandItem, BoxCollider> litterShapes = new Dictionary<HandItem, BoxCollider>();
+    [SerializeField] private SurfaceProgressView preview;
     private QuestField field;
+
+    internal void ShowPreview(Vector2 _center, float _scale)
+    {
+        center = _center;
+        scale = _scale;
+        foreach (HandItem item in preview.Litter)
+        {
+            litterShapes.Add(item, item.GetComponent<BoxCollider>());
+        }
+        preview.TargetsChanged += SetVerticesDirty;
+        SetVerticesDirty();
+    }
     private Vector2 center;
     private float scale;
 
@@ -41,6 +54,10 @@ public sealed class MapDebrisView : MaskableGraphic
 
     protected override void OnDestroy()
     {
+        if (preview)
+        {
+            preview.TargetsChanged -= SetVerticesDirty;
+        }
         Unfollow();
         base.OnDestroy();
     }
@@ -58,19 +75,30 @@ public sealed class MapDebrisView : MaskableGraphic
     protected override void OnPopulateMesh(VertexHelper _helper)
     {
         _helper.Clear();
-        if (!field)
+        if (!field && (!preview || scale <= 0f))
         {
             return;
         }
 
-        foreach (DirtSurface surface in field.Surfaces)
+        if (preview)
+        {
+            foreach (PullAway pull in preview.PullTargets)
+            {
+                if (!pull.IsCleared)
+                {
+                    Vector2 size = Vector2.one * minimumSize;
+                    AddQuad(_helper, ToMap(pull.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
+                }
+            }
+        }
+        foreach (DirtSurface surface in field ? field.Surfaces : preview.Surfaces)
         {
             if (surface.Progress < 1f)
             {
                 AddDirt(_helper, surface);
             }
         }
-        foreach (HandItem item in field.Litter)
+        foreach (HandItem item in field ? field.Litter : preview.Litter)
         {
             if (!item.IsCollected)
             {
@@ -128,7 +156,7 @@ public sealed class MapDebrisView : MaskableGraphic
     // 현장 사본은 마을 바깥에 배치되므로 원본 도면의 로컬 좌표로 환산한다.
     private Vector2 ToMap(Vector3 _world)
     {
-        Vector3 local = field.transform.InverseTransformPoint(_world);
+        Vector3 local = field ? field.transform.InverseTransformPoint(_world) : _world;
         return (new Vector2(local.x, local.z) - center) * scale;
     }
 

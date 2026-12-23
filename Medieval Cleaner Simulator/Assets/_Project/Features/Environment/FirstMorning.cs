@@ -152,6 +152,7 @@ public sealed class FirstMorning : MonoBehaviour
                 HideGuide();
                 SetControls(false);
                 elapsed = 0f;
+                washTrack.SetActive(false);
                 stage = Stage.Return;
             }
             return;
@@ -175,13 +176,7 @@ public sealed class FirstMorning : MonoBehaviour
             if (mud.gameObject.activeSelf)
             {
                 PointAt(mud.transform);
-                washProgress.anchorMax = new Vector2(mud.Progress, 0f);
-                int percent = Mathf.FloorToInt(mud.Progress * 100f);
-                if (lastProgress != percent)
-                {
-                    lastProgress = percent;
-                    washPercent.text = $"{percent}%";
-                }
+                ShowPollution(mud.Progress, 1);
                 Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
@@ -264,6 +259,8 @@ public sealed class FirstMorning : MonoBehaviour
             }
             SetControls(true);
             stage = Stage.Field;
+            washTrack.SetActive(true);
+            ShowPollution(0f, hoofprints.Length);
             elapsed = 0f;
             if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
             {
@@ -308,12 +305,25 @@ public sealed class FirstMorning : MonoBehaviour
         body.enabled = true;
     }
 
+    private void ShowPollution(float _progress, int _remaining)
+    {
+        int percent = SurfaceProgressView.RemainingPercent(_progress, _remaining);
+        if (lastProgress != percent)
+        {
+            lastProgress = percent;
+            washProgress.anchorMax = new Vector2(percent / 100f, 0f);
+            washPercent.text = $"{percent}%";
+        }
+    }
+
     private void TrackContract()
     {
         int remaining = 0;
+        float progress = 0f;
         FloorDirt next = null;
         foreach (FloorDirt dirt in hoofprints)
         {
+            progress += dirt.Progress;
             if (dirt.gameObject.activeSelf)
             {
                 remaining++;
@@ -323,6 +333,7 @@ public sealed class FirstMorning : MonoBehaviour
                 }
             }
         }
+        ShowPollution(progress / hoofprints.Length, remaining);
         if (remaining == 0)
         {
             marker.gameObject.SetActive(false);
@@ -339,7 +350,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (lastRemaining != remaining)
         {
             lastRemaining = remaining;
-            Show(AcceptedLetter.Place + "   /   " + (hoofprints.Length - remaining) + " / " + hoofprints.Length,
+            Show(AcceptedLetter.Place + "   /   남은 오염 " + remaining + " / " + hoofprints.Length,
                 "대걸레로 문간부터 안장걸이까지 발굽 자국을 닦으세요.");
         }
     }

@@ -5,10 +5,17 @@ using UnityEngine.UI;
 public sealed class SurfaceProgressView : MonoBehaviour
 {
     [SerializeField] private DirtSurface[] surfaces;
+    [SerializeField] private HandItem[] litter = System.Array.Empty<HandItem>();
+    [SerializeField] private PullAway[] pullTargets = System.Array.Empty<PullAway>();
     [SerializeField] private RectTransform fill;
     [SerializeField] private Text percentage;
     [SerializeField] private Text remaining;
     // 의뢰를 맡은 동안에는 배치된 오염 대신 그 현장을 표시한다
+    internal System.Collections.Generic.IReadOnlyList<DirtSurface> Surfaces => surfaces;
+    internal System.Collections.Generic.IReadOnlyList<HandItem> Litter => litter;
+    internal System.Collections.Generic.IReadOnlyList<PullAway> PullTargets => pullTargets;
+    internal event System.Action TargetsChanged;
+
     private QuestField field;
     private int lastPercent = -1;
     private int lastCount = -1;
@@ -19,6 +26,14 @@ public sealed class SurfaceProgressView : MonoBehaviour
         {
             surface.ProgressChanged += Refresh;
         }
+        foreach (HandItem item in litter)
+        {
+            item.Collected += Refresh;
+        }
+        foreach (PullAway target in pullTargets)
+        {
+            target.ProgressChanged += Refresh;
+        }
         if (lastPercent >= 0)
         {
             Refresh();
@@ -28,7 +43,10 @@ public sealed class SurfaceProgressView : MonoBehaviour
     // All surfaces have sampled their masks by Start.
     private void Start()
     {
-        StoreManager.Instance.Changed.Subscribe(_ => Refresh()).AddTo(this);
+        if (StoreManager.Instance != null)
+        {
+            StoreManager.Instance.Changed.Subscribe(_ => Refresh()).AddTo(this);
+        }
         Refresh();
     }
 
@@ -37,6 +55,14 @@ public sealed class SurfaceProgressView : MonoBehaviour
         foreach (DirtSurface surface in surfaces)
         {
             surface.ProgressChanged -= Refresh;
+        }
+        foreach (HandItem item in litter)
+        {
+            item.Collected -= Refresh;
+        }
+        foreach (PullAway target in pullTargets)
+        {
+            target.ProgressChanged -= Refresh;
         }
     }
 
@@ -62,7 +88,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
             DisplayWork(field.Progress, field.Remaining, field.Total);
             return;
         }
-        var run = StoreManager.Instance.Run;
+        var run = StoreManager.Instance != null ? StoreManager.Instance.Run : null;
         if (run != null)
         {
             int required = 0;
@@ -82,11 +108,12 @@ public sealed class SurfaceProgressView : MonoBehaviour
                     unfinished++;
                 }
             }
-            int value = required == 0 ? 0 : Mathf.FloorToInt(100f * complete / required);
+            int value = RemainingPercent(required == 0 ? 0f : complete / required, unfinished);
             Display(value, unfinished, $"남은 필수 목표  {unfinished} / {required}");
             return;
         }
-        if (surfaces.Length == 0)
+        int total = surfaces.Length + litter.Length + pullTargets.Length;
+        if (total == 0)
         {
             Display(0, 0, "의뢰 대기 중");
             return;
@@ -103,13 +130,38 @@ public sealed class SurfaceProgressView : MonoBehaviour
             }
         }
 
-        // One unit per placed stain or pane, independent of quest rewards.
-        DisplayWork(sum / surfaces.Length, count, surfaces.Length);
+        foreach (HandItem item in litter)
+        {
+            if (item.IsCollected)
+            {
+                sum += 1f;
+            }
+            else
+            {
+                count++;
+            }
+        }
+        foreach (PullAway target in pullTargets)
+        {
+            sum += target.Progress;
+            if (!target.IsCleared)
+            {
+                count++;
+            }
+        }
+        DisplayWork(sum / total, count, total);
+        TargetsChanged?.Invoke();
+    }
+
+    internal static int RemainingPercent(float _completed, int _remaining)
+    {
+        // 남은 대상이 있으면 부동소수점 오차로 0%가 표시되지 않도록 한다.
+        return _remaining == 0 ? 0 : Mathf.Clamp(100 - Mathf.FloorToInt(_completed * 100f), 1, 100);
     }
 
     private void DisplayWork(float _fraction, int _remaining, int _total)
     {
-        int percent = _remaining == 0 ? 100 : Mathf.Min(99, Mathf.FloorToInt(_fraction * 100f));
+        int percent = RemainingPercent(_fraction, _remaining);
         Display(percent, _remaining, _remaining == 0 ? "오염 제거 완료" : $"남은 오염  {_remaining} / {_total}");
     }
 

@@ -36,10 +36,12 @@ public sealed class QuestLoadingView : MonoBehaviour
     private Action position;
     private Step step;
     private float elapsed;
+    private bool preview;
     private bool rendered;
 
-    internal void Begin(QuestLetter _letter, Transform _eyes, Action _activate, Action _position)
+    internal void Begin(QuestLetter _letter, Transform _eyes, Action _activate, Action _position, bool _preview = false)
     {
+        preview = _preview;
         eyes = _eyes;
         activate = _activate;
         position = _position;
@@ -56,12 +58,21 @@ public sealed class QuestLoadingView : MonoBehaviour
             if (matches)
             {
                 bool alternate = lastView.TryGetValue(_letter.Id, out bool previous) && !previous;
+#if UNITY_EDITOR
+                // 테스트 씬은 Play를 다시 시작해도 같은 에디터 세션에서 다음 배경을 사용한다.
+                if (preview)
+                {
+                    string key = "QuestLoadingView.Next." + _letter.Id;
+                    alternate = UnityEditor.SessionState.GetBool(key, false);
+                    UnityEditor.SessionState.SetBool(key, !alternate);
+                }
+#endif
                 lastView[_letter.Id] = alternate;
                 background.texture = alternate ? location.second : location.first;
             }
         }
         elapsed = 0f;
-        panel.alpha = 0f;
+        panel.alpha = preview ? 1f : 0f;
         SetStep(Step.Departing, "의뢰지로 이동 중");
         gameObject.SetActive(true);
     }
@@ -73,7 +84,7 @@ public sealed class QuestLoadingView : MonoBehaviour
             case Step.Departing:
             {
                 elapsed += _delta;
-                panel.alpha = Mathf.SmoothStep(0f, 1f, elapsed / FadeDuration);
+                panel.alpha = preview ? 1f : Mathf.SmoothStep(0f, 1f, elapsed / FadeDuration);
                 if (elapsed >= FadeDuration)
                 {
                     SetStep(Step.Activating, "현장 준비 중");
@@ -96,6 +107,12 @@ public sealed class QuestLoadingView : MonoBehaviour
             }
             case Step.Rendering:
             {
+#if UNITY_EDITOR
+                if (preview && !Application.isBatchMode && UnityEditor.ShaderUtil.anythingCompiling)
+                {
+                    break;
+                }
+#endif
                 if (rendered || Application.isBatchMode)
                 {
                     elapsed = 0f;
@@ -131,6 +148,12 @@ public sealed class QuestLoadingView : MonoBehaviour
     {
         if (_camera.transform == eyes)
         {
+#if UNITY_EDITOR
+            if (preview && UnityEditor.ShaderUtil.anythingCompiling)
+            {
+                return;
+            }
+#endif
             rendered = true;
             RenderPipelineManager.endCameraRendering -= OnCameraRendered;
         }

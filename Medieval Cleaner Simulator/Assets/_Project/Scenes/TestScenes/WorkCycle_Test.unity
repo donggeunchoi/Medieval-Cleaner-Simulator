@@ -2731,6 +2731,8 @@ MonoBehaviour:
   - {fileID: 710970589}
   - {fileID: 710970588}
   - {fileID: 710970586}
+  pollution: {fileID: 1337025750}
+  remaining: {fileID: 505651926}
 --- !u!1 &403905871
 GameObject:
   m_ObjectHideFlags: 0
@@ -3709,6 +3711,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 505651925}
+  - component: {fileID: 505651926}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -8962,6 +8965,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1337025748}
   - component: {fileID: 1337025749}
+  - component: {fileID: 1337025750}
   m_Layer: 0
   m_Name: Cleaning progress
   m_TagString: Untagged
@@ -15864,6 +15868,30 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1736241042}
   m_CullTransparentMesh: 1
+--- !u!225 &505651926
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505651924}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 1
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
+--- !u!225 &1337025750
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1337025747}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 1
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
