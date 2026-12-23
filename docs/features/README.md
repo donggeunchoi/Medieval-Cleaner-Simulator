@@ -39,6 +39,7 @@
   - [별 3개 의뢰 33번 오염](three-star-quests.md)
   - [환경](environment.md)
     - [버들나루 마을 배치와 VARCO 3D 제작안](medieval-village.md)
+    - [마을 도구 상점](tool-shop.md)
     - [가시성·오브젝트 풀링 개발 기준](visual-effects.md)
 - 경제와 성장
   - [경제 · StoreManager](store.md)

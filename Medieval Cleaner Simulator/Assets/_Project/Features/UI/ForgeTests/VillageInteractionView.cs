@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public sealed class VillageInteractionView : MonoBehaviour
 {
     [SerializeField] private Transform eyes;
+    // 상점 실내처럼 게시판이 없는 씬에서는 비워 둔다.
     [SerializeField] private Transform board;
     [SerializeField] private Transform[] products;
     [SerializeField] private string[] itemIds;
@@ -113,8 +114,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         Vector3 origin = eyes.position;
         Vector3 forward = eyes.forward;
-        Vector3 offset = board.position - origin;
-        if (offset.sqrMagnitude <= reach * reach && Vector3.Dot(board.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
+        Vector3 offset = board ? board.position - origin : Vector3.zero;
+        if (board && offset.sqrMagnitude <= reach * reach && Vector3.Dot(board.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
         {
             int hit = PaperAt(origin, forward);
             if (hit < 0)
