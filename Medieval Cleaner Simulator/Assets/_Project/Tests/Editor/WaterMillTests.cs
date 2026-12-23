@@ -28,6 +28,12 @@ public sealed class WaterMillTests
         EditorSceneManager.OpenScene(TestScene);
         Assert.AreEqual(FlourCount, QuestCleanupDriver.Dirt("Flour - ").Length);
         Assert.AreEqual(FlourCount, Object.FindObjectsByType<DirtSurface>().Length);
+        // 오염 종류의 번호가 밀리면 빗자루로 쓸리는 다른 오염으로 바뀌어도 알 수 없다
+        foreach (FloorDirt dirt in QuestCleanupDriver.Dirt("Flour - "))
+        {
+            SerializedProperty residue = new SerializedObject(dirt).FindProperty("residue");
+            Assert.AreEqual("Flour", residue.enumNames[residue.enumValueIndex], dirt.name);
+        }
         CheckMeshes();
         EditorSceneManager.OpenScene(OutsideScene);
         Assert.IsNotNull(GameObject.Find("WaterMill"));

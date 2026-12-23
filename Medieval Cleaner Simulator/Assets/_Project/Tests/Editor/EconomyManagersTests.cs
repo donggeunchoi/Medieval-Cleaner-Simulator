@@ -78,6 +78,46 @@ public sealed class EconomyManagersTests
     }
 
     [Test]
+    public void ReputationAndExperienceGetters_ReturnCurrentValuesAndReset()
+    {
+        Assert.AreEqual(0, user.GetReputation());
+        Assert.AreEqual(0d, user.GetEXP());
+        Play("ST-01");
+        Assert.AreEqual(5, user.GetReputation());
+        user.AddEXP(12.5d);
+        Assert.AreEqual(12.5d, user.GetEXP());
+        store.StartNewGame();
+        Assert.AreEqual(0, user.GetReputation());
+        Assert.AreEqual(0d, user.GetEXP());
+    }
+
+    [Test]
+    public void ExperienceAwardsReputationAndCarriesRemainder()
+    {
+        int changes = 0;
+        using (user.Changed.Subscribe(_ => changes++))
+        {
+            user.AddEXP(90d);
+            Assert.AreEqual(0, user.GetReputation());
+            user.AddEXP(25d);
+            Assert.AreEqual(1, user.GetReputation());
+            Assert.AreEqual(15d, user.GetEXP());
+            user.AddEXP(285d);
+            Assert.AreEqual(4, user.GetReputation());
+            Assert.AreEqual(0d, user.GetEXP());
+            user.AddReputation(2);
+            Assert.AreEqual(6, user.GetReputation());
+            Assert.AreEqual(4, changes);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddEXP(-1d));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddEXP(double.NaN));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddReputation(-1));
+            Assert.AreEqual(6, user.GetReputation());
+            Assert.AreEqual(0d, user.GetEXP());
+            Assert.AreEqual(4, changes);
+        }
+    }
+
+    [Test]
     public void T04_SettleTwice_PaysOnce()
     {
         int runId = store.Accept("ST-01", new[] { "BR-01" }).RunId;
@@ -313,6 +353,10 @@ public sealed class EconomyManagersTests
         List<QuestLetter> letters = ReadLetters();
         Assert.AreEqual(12, letters.Count);
         Assert.AreEqual(20, letters.Sum(_letter => _letter.Objectives.Count));
+        foreach (QuestLetter letter in letters)
+        {
+            Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
+        }
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);
@@ -323,13 +367,41 @@ public sealed class EconomyManagersTests
     public void QuestLetter_PaysSilverOnce_AndLeavesGold()
     {
         List<QuestLetter> letters = ReadLetters();
-        Assert.IsTrue(user.AddQuestLetter(letters[0]).Ok);
+        QuestManager quest = PrepareQuests(letters);
+        Assert.IsTrue(quest.Accept(letters[0].Id).Ok);
         Assert.IsTrue(user.AddQuestLetter(letters[1]).Ok);
         Assert.IsFalse(user.AddQuestLetter(letters[0]).Ok);
         Assert.AreEqual(new[] { "03", "13" }, user.QuestLetters.Select(_letter => _letter.Id).ToArray());
-        Assert.IsTrue(store.CompleteQuestLetter("03").Ok);
+        int rewards = 0;
+        using var subscription = user.RewardCompleted.Subscribe(_done =>
+        {
+            Assert.IsTrue(_done);
+            Assert.AreEqual(EQuestPhase.Result, quest.Phase);
+            Assert.IsNull(quest.Current);
+            Assert.IsTrue(quest.IsCompleted("03"));
+            Assert.AreEqual(1, store.Ledger.Count);
+            Assert.AreEqual("13", user.QuestLetters.Single().Id);
+            Assert.AreEqual(letters[0].RewardSilver, user.Silver);
+            rewards++;
+        });
+        Assert.IsFalse(store.CompleteQuestLetter("03").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsFalse(store.CompleteQuestLetter("03").Ok);
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsFalse(store.CompleteQuestLetter("13").Ok);
+        Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.AreEqual(0, rewards);
+        Assert.AreEqual(0, user.GetEXP());
+        Assert.IsEmpty(store.Ledger);
+        int changes = 0;
+        using var changeSubscription = user.Changed.Subscribe(_ => changes++);
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.AreEqual(1, changes);
         Assert.IsFalse(store.CompleteQuestLetter("03").Ok);
         Assert.IsFalse(store.CompleteQuestLetter("99").Ok);
+        Assert.AreEqual(1, rewards);
+        Assert.AreEqual(user.Reputation, user.GetReputation());
+        Assert.AreEqual(letters[0].RewardXp, user.GetEXP());
         Assert.AreEqual(22, user.Silver);
         Assert.AreEqual("13", user.QuestLetters.Single().Id);
         AssertStatus(0, 0, 0);
@@ -339,6 +411,69 @@ public sealed class EconomyManagersTests
         store.StartNewGame();
         Assert.AreEqual(0, user.Silver);
         Assert.IsEmpty(user.QuestLetters);
+        Assert.AreEqual(0, user.GetEXP());
+    }
+
+    [Test]
+    public void QuestRewards_ApplyCsvXpOnce_AndCarryRemainder()
+    {
+        int total = 0;
+        int notifications = 0;
+        using var subscription = user.RewardCompleted.Subscribe(_done =>
+        {
+            Assert.IsTrue(_done);
+            Assert.AreEqual(total / 100, user.GetReputation());
+            Assert.AreEqual(total % 100, user.GetEXP());
+            notifications++;
+        });
+        List<QuestLetter> letters = ReadLetters();
+        QuestManager quest = PrepareQuests(letters);
+        foreach (QuestLetter letter in letters)
+        {
+            Assert.IsTrue(quest.Accept(letter.Id).Ok);
+            Assert.IsTrue(quest.BeginWork());
+            Assert.IsTrue(quest.ReportFieldClean());
+            int previous = user.GetReputation();
+            total += letter.RewardXp;
+            Assert.IsTrue(store.CompleteQuestLetter(letter.Id).Ok);
+            Assert.IsFalse(store.CompleteQuestLetter(letter.Id).Ok);
+            Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
+            Assert.IsTrue(quest.ReturnToBoard());
+        }
+        Assert.AreEqual(12, notifications);
+        Assert.AreEqual(170, total);
+        Assert.AreEqual(1, user.GetReputation());
+        Assert.AreEqual(70, user.GetEXP());
+        store.StartNewGame();
+        Assert.AreEqual(0, user.GetReputation());
+        Assert.AreEqual(0, user.GetEXP());
+    }
+
+    [Test]
+    public void QuestReward_OverflowLeavesClaimReady()
+    {
+        List<QuestLetter> letters = ReadLetters();
+        QuestManager quest = PrepareQuests(letters);
+        Assert.IsTrue(quest.Accept(letters[0].Id).Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        user.AddReputation(int.MaxValue);
+        user.AddEXP(99.5d);
+        Assert.IsFalse(quest.Settle().Ok);
+        Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.AreSame(letters[0], quest.Current);
+        Assert.AreSame(letters[0], user.QuestLetters.Single());
+        Assert.AreEqual(0, user.Silver);
+        Assert.AreEqual(99.5d, user.GetEXP());
+        Assert.IsEmpty(store.Ledger);
+    }
+
+    private QuestManager PrepareQuests(List<QuestLetter> _letters)
+    {
+        var quest = root.GetComponent<QuestManager>();
+        Inject(quest, "Letters", _letters);
+        quest.SetFields(_letters.Select(_letter => _letter.Id));
+        return quest;
     }
 
     private static List<QuestLetter> ReadLetters()

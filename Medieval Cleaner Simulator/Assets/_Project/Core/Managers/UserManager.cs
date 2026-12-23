@@ -8,6 +8,7 @@ using UnityEngine;
 // 재화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다.
 public sealed class UserManager : MonoBehaviour
 {
+    private const double ExperiencePerReputation = 100d;
     public static UserManager Instance { get; private set; }
 
     private readonly Dictionary<string, int> items = new Dictionary<string, int>();
@@ -15,6 +16,10 @@ public sealed class UserManager : MonoBehaviour
     private readonly Dictionary<string, int?> furniture = new Dictionary<string, int?>();
     private readonly List<QuestLetter> questLetters = new List<QuestLetter>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
+    private double experience;
+
+    private readonly Subject<Unit> gameReset = new Subject<Unit>();
+    private readonly Subject<bool> rewardCompleted = new Subject<bool>();
 
     public int Gold { get; private set; }
     public int Silver { get; private set; }
@@ -37,6 +42,14 @@ public sealed class UserManager : MonoBehaviour
     // 유저 정보가 모두 반영된 뒤 한 번 발행한다
     public IObservable<Unit> Changed => changed;
 
+    internal IObservable<Unit> GameReset => gameReset;
+    public IObservable<bool> RewardCompleted => rewardCompleted;
+
+    internal void NotifyRewardCompleted()
+    {
+        rewardCompleted.OnNext(true);
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -51,9 +64,65 @@ public sealed class UserManager : MonoBehaviour
     private void OnDestroy()
     {
         changed.Dispose();
+        gameReset.Dispose();
+        rewardCompleted.Dispose();
         if (Instance == this)
         {
             Instance = null;
+        }
+    }
+
+    public int GetReputation()
+    {
+        return Reputation;
+    }
+
+    public double GetEXP()
+    {
+        return experience;
+    }
+
+    public void AddReputation(int _amount)
+    {
+        if (_amount < 0 || _amount > int.MaxValue - Reputation)
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        if (_amount == 0)
+        {
+            return;
+        }
+        Reputation += _amount;
+        NotifyChanged();
+    }
+
+    public void AddEXP(double _amount)
+    {
+        AddEXP(_amount, true);
+    }
+
+    // 의뢰 보상은 장부까지 반영한 뒤 StoreManager에서 한 번만 알린다.
+    private void AddEXP(double _amount, bool _notify)
+    {
+        double total = experience + _amount;
+        if (double.IsNaN(_amount) || double.IsInfinity(_amount) || _amount < 0d || double.IsInfinity(total))
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        double gainedReputation = Math.Floor(total / ExperiencePerReputation);
+        if (gainedReputation > int.MaxValue - Reputation)
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        if (_amount == 0d)
+        {
+            return;
+        }
+        experience = total % ExperiencePerReputation;
+        Reputation += (int)gainedReputation;
+        if (_notify)
+        {
+            NotifyChanged();
         }
     }
 
@@ -148,6 +217,7 @@ public sealed class UserManager : MonoBehaviour
         Gold = 0;
         Silver = 0;
         Reputation = 0;
+        experience = 0d;
         HomeTier = 0;
         DepotLevel = 0;
         HasCart = false;
@@ -158,6 +228,7 @@ public sealed class UserManager : MonoBehaviour
         {
             items[item.Id] = 1;
         }
+        gameReset.OnNext(Unit.Default);
     }
 
     // 두 통화 모두 결제 가능한 경우에만 한 번에 차감한다.
@@ -204,10 +275,17 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
+    internal bool CanApplyQuestReward(QuestLetter _letter)
+    {
+        return _letter.RewardSilver >= 0 && _letter.RewardSilver <= int.MaxValue - Silver
+            && _letter.RewardXp >= 0 && Math.Floor((experience + _letter.RewardXp) / ExperiencePerReputation) <= int.MaxValue - Reputation;
+    }
+
     internal void ApplyQuestReward(QuestLetter _letter)
     {
-        Silver += _letter.RewardSilver;
         questLetters.Remove(_letter);
+        Silver += _letter.RewardSilver;
+        AddEXP(_letter.RewardXp, false);
     }
 
     internal void NotifyChanged()

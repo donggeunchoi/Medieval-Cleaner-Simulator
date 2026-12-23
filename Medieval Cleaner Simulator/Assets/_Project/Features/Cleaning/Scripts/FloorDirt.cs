@@ -60,6 +60,10 @@ public sealed class FloorDirt : DirtSurface
         ShelfDust,
         BulkheadGrease,
         DoorwaySand,
+        HerbLeaves,
+        GreenFootprints,
+        FruitJuice,
+        MeadSpill,
         Flour
     }
 
@@ -123,6 +127,10 @@ public sealed class FloorDirt : DirtSurface
         EResidue.ShelfDust => ToolWheel.ETool.Cloth,
         EResidue.BulkheadGrease => ToolWheel.ETool.Brush,
         EResidue.DoorwaySand => ToolWheel.ETool.Broom,
+        EResidue.HerbLeaves => ToolWheel.ETool.Broom,
+        EResidue.GreenFootprints => ToolWheel.ETool.Mop,
+        EResidue.FruitJuice => ToolWheel.ETool.Mop,
+        EResidue.MeadSpill => ToolWheel.ETool.Mop,
         EResidue.Flour => ToolWheel.ETool.Broom,
         _ => ToolWheel.ETool.Empty
     };
@@ -274,6 +282,10 @@ public sealed class FloorDirt : DirtSurface
             EResidue.ShelfDust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.BulkheadGrease => Color.Lerp(new Color32(34, 26, 18, 235), new Color32(72, 54, 32, 240), _clump),
             EResidue.DoorwaySand => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.HerbLeaves => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.GreenFootprints => Color.Lerp(new Color32(52, 92, 34, 225), new Color32(104, 150, 62, 235), _clump),
+            EResidue.FruitJuice => Color.Lerp(new Color32(186, 70, 46, 215), new Color32(222, 104, 68, 225), _clump),
+            EResidue.MeadSpill => Color.Lerp(new Color32(196, 124, 28, 200), new Color32(232, 168, 62, 220), _clump),
             EResidue.Flour => Color.Lerp(new Color32(232, 224, 206, 255), new Color32(255, 252, 243, 255), _grain),
             EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),

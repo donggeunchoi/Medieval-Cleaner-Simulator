@@ -2,7 +2,7 @@
 
 [기능 목차](README.md) · [의뢰서 데이터](quest-letters.md) · [바닥 오염](dirt.md) · [작업 사이클](work-cycle.md) · [환경](environment.md)
 
-[외관](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Exterior.png>) · [입구](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Entry.png>) · [맷돌](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Stones.png>) · [발자국 두 줄](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Trail.png>) · [평면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Plan.png>)
+[외관](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Exterior.png>) · [입구](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Entry.png>) · [맷돌](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Stones.png>) · [발자국 두 줄](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Trail.png>) · [평면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Plan.png>) · [로딩 화면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/WaterMill-Loading.png>)
 
 ## 현장
 
@@ -19,7 +19,7 @@
 
 발자국 프리팹 하나는 왼발과 오른발 한 걸음이다. 11곳 모두 빗자루로만 쓸린다. 미리 배치하며 반복 생성하지 않으므로 풀을 두지 않는다.
 
-- FloorDirt.cs의 EResidue에 Flour 56을 더했다. 바탕은 흰색이고 명암은 모델의 정점 색이 정한다. RaisedDirt 셰이더에 등불 빛을 받는 _LampLight를 더하고 밀가루 재질만 1로 켰다. 하늘빛만 받으면 흰 밀가루가 파랗게 보여 물처럼 읽힌다. 다른 오염은 기본값 0이라 전과 같다.
+- FloorDirt.cs의 EResidue에 Flour 60을 더했다. 바탕은 흰색이고 명암은 모델의 정점 색이 정한다. RaisedDirt 셰이더에 등불 빛을 받는 _LampLight를 더하고 밀가루 재질만 1로 켰다. 하늘빛만 받으면 흰 밀가루가 파랗게 보여 물처럼 읽힌다. 다른 오염은 기본값 0이라 전과 같다.
 - 의뢰서는 물을 뿌리지 말라고 부탁한다. 대걸레는 반응하지 않을 뿐이며, 젖은 밀가루가 반죽으로 굳는 동작은 넣지 않았다.
 - 물레와 톱니는 움직이지 않는다.
 
@@ -51,7 +51,7 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/WaterMill에, 원본 GLB는 Ar
 1. `Scenes/TestScenes/WaterMillInterior_Test`에서 Play한다. 문 앞에서 맷돌 쪽으로 이어지는 발자국 두 줄이 보이고 ‘남은 오염 11 / 11’이 표시된다.
 2. 우클릭을 유지해 빗자루를 고르고 발자국을 조준해 좌클릭을 유지한다. 한 곳이 약 2초 뒤 사라진다. 대걸레, 작은 솔, 작은 천으로는 지워지지 않는다.
 3. 발자국 8곳과 무더기 3곳을 모두 쓸면 ‘오염 제거 완료’가 표시된다.
-4. `WorkCycle_Test`에서 13번을 끝낸 뒤 게시판의 19번을 수락한다. 방앗간으로 이동하고 왼쪽 위 지도에 방앗간 도면이 나온다. 모두 쓸고 E를 누르면 은화 16닢을 받는다.
+4. `WorkCycle_Test`에서 13번을 끝낸 뒤 게시판의 19번을 수락한다. 방앗간 사진이 있는 로딩 화면을 지나 방앗간에 도착하고, 왼쪽 위 지도에 도면과 남은 밀가루가 나온다. 모두 쓸고 E를 누르면 은화 16닢과 경험치 10을 받는다.
 5. `WaterMill_Test`에서 물레방앗간 외관을 본다.
 
 Test Runner의 EditMode에서 WaterMillTests와 WorkCycleTests를 실행하면 같은 항목을 자동으로 검사한다.
@@ -61,6 +61,8 @@ Test Runner의 EditMode에서 WaterMillTests와 WorkCycleTests를 실행하면 �
 - 2026-12-23 현장, 의뢰 연결, 테스트 씬 2개, 테스트를 추가했다. 외관은 `WaterMill_Test`에만 있고 마을에는 배치하지 않았다.
 - Unity 6000.4.0f1에서 main ac52aa2를 합친 뒤 EditMode 전체 127건을 실행해 126건이 통과했다. 실패한 Flour_NeedsTheBroom은 시험 자세가 원인이었다. 카메라만 옮겨 입구에 남은 몸통이 발자국을 가렸고, 문간을 벽 바깥쪽에서 조준했다. 시험만 고친 뒤 WaterMillTests 4건이 모두 통과했다. 전체 127건을 다시 실행하지는 않았다.
 - 걸어서 닿는 자리에서 11곳을 모두 조준할 수 있음을 자동 테스트로, 실내·외관·HUD를 화면 캡처로 확인했다.
-- 실제 마우스와 키보드 조작은 확인하지 않았다.
+- 2026-12-23 main `42ba376`과 [성문 필경소](gate-scriptorium.md)를 합쳤다. Main과 WorkCycle_Test에는 필경소 다음 다섯 번째 현장으로 연결했다. 로딩 화면에 19번 문장과 `WaterMillA/B.jpg`를 등록했고, 밀가루의 오염 번호를 60으로 옮겼다.
+- Unity 6000.4.0f1, main `42ba376`과 필경소를 합친 상태에서 EditMode 전체 202건 통과. 201건은 배치 모드, 게임 화면 포커스가 필요한 상점 NPC 대화 1건은 창 모드로 실행했다.
+- 사람이 마우스와 키보드로 플레이한 확인은 하지 않았다.
 
-해결 기록: [밀가루가 파랗게 보임](../troubleshooting/flour-looks-like-water.md)
+해결 기록: [밀가루가 파랗게 보임](../troubleshooting/flour-looks-like-water.md) · [오염 종류 번호가 밀림](../troubleshooting/residue-number-shift.md)

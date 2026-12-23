@@ -23,6 +23,8 @@ public sealed class FieldHudView : MonoBehaviour
     }
 
     [SerializeField] private FieldPlan[] plans;
+    // 의뢰 현장이 있는 씬에서만 연결한다.
+    [SerializeField] private MapDebrisView debris;
     private FieldPlan currentPlan;
     private Transform fieldRoot;
 
@@ -38,6 +40,14 @@ public sealed class FieldHudView : MonoBehaviour
             {
                 currentPlan = plan;
             }
+        }
+        if (currentPlan == null)
+        {
+            debris.Show(null, Vector2.zero, 0f);
+        }
+        else
+        {
+            debris.Show(_field, currentPlan.center, currentPlan.scale);
         }
     }
 

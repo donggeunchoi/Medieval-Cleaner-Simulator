@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ public sealed class QuestField : MonoBehaviour
 
     public string LetterId => letterId;
     public Transform Entry => entry;
+    internal IReadOnlyList<DirtSurface> Surfaces => surfaces;
+    internal IReadOnlyList<HandItem> Litter => litter;
     internal int Total => surfaces.Length + litter.Length;
     internal int Remaining => surfaces.Count(_surface => _surface.Progress < 1f) + litter.Count(_item => !_item.IsCollected);
     internal float Progress => (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected)) / Total;
