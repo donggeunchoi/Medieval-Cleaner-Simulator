@@ -139,7 +139,13 @@ public sealed class ForgeSceneTests
         }
 
         var surfaces = roots.SelectMany(_root => _root.GetComponentsInChildren<DirtSurface>()).ToArray();
-        var progress = hud.GetComponentInChildren<SurfaceProgressView>();
+        bool exterior = _name == "GateScriptorium" || _name == "WaterMill" || _name == "Carpentry" || _name == "ToolShop";
+        if (exterior)
+        {
+            Assert.IsFalse(hud.transform.Find("Cleaning progress").gameObject.activeSelf);
+            Assert.IsFalse(hud.transform.Find("Remaining").gameObject.activeSelf);
+        }
+        var progress = hud.GetComponentInChildren<SurfaceProgressView>(exterior);
         Assert.AreEqual(_name != "Shop" && _name != "Economy", progress != null);
         if (progress != null)
         {
@@ -165,6 +171,34 @@ public sealed class ForgeSceneTests
 
         bool hasTools = roots.Any(_root => _root.GetComponentInChildren<ToolWheel>());
         Assert.AreEqual(hasTools, hud.transform.Find("Tool hint") != null);
+    }
+
+    [TestCase("GateScriptorium", "16")]
+    [TestCase("WaterMill", "19")]
+    [TestCase("Carpentry", "21")]
+    public void PreviewUsesAssignedLetterAndCamera(string _name, string _id)
+    {
+        foreach (bool interior in new[] { false, true })
+        {
+            var scene = EditorSceneManager.OpenScene(Folder + _name + (interior ? "Interior_Test.unity" : "_Test.unity"));
+            var hud = scene.GetRootGameObjects().Single(_root => _root.name == "Forge HUD");
+            var preview = new SerializedObject(hud.GetComponent<FieldPreview>());
+            Assert.AreEqual(_id, preview.FindProperty("letterId").stringValue);
+            Assert.IsNotNull(preview.FindProperty("letters").objectReferenceValue);
+            Assert.AreSame(hud.GetComponentInChildren<QuestLoadingView>(true), preview.FindProperty("loading").objectReferenceValue);
+            Assert.IsNotNull(preview.FindProperty("loading").objectReferenceValue);
+            Assert.AreEqual(!interior, preview.FindProperty("exteriorCamera").objectReferenceValue != null);
+            Assert.AreEqual(interior, preview.FindProperty("hands").objectReferenceValue != null);
+            Assert.AreEqual(interior, preview.FindProperty("movement").objectReferenceValue != null);
+            Assert.IsNotNull(hud.GetComponentInChildren<UIManager>());
+            if (interior)
+            {
+                var field = new SerializedObject(hud.GetComponent<FieldHudView>());
+                Assert.IsNotNull(field.FindProperty("debris").objectReferenceValue);
+                Assert.AreSame(hud.GetComponentInChildren<SurfaceProgressView>(), field.FindProperty("preview").objectReferenceValue);
+                Assert.IsTrue(hud.transform.Find("Remaining").gameObject.activeSelf);
+            }
+        }
     }
 
     [UnityTest]

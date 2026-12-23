@@ -200,3 +200,9 @@ Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 �
 필경소 16번의 지도·현장·보상을 유지하며 4성 HUD·상인 대화를 통합했다. 기존 도구 상점 씬도 [HUD 참조를 연결](../troubleshooting/tool-shop-hud-references.md)했다.
 
 검증: Unity 6000.4.0f1에서 배치 164건과 창 모드 3건, 총 167건 통과. 로비→튜토리얼→Main 상인·상품 조준→필경소의 실제 카메라 로딩, 100→90→0% 오염 표시와 은화 18·경험치 10 지급을 자동 검사했다. E키 입력은 가상 입력으로 검사했으며 사람이 직접 플레이한 확인은 아니다.
+
+### 필경소·방앗간·목공소 단독 현장
+
+GateScriptorium(16), WaterMill(19), Carpentry(21)의 외관·실내 테스트 씬은 FieldPreview.cs에서 같은 의뢰 번호로 CSV와 2안 로딩 배경을 선택한다. 평판·경험치는 기존 UIManager가 표시한다. 실내만 청소 잔량과 지도 오염 표식을 표시한다. ToolShop_Test 외관에서도 오염과 잔량을 숨겼다. Main과 의뢰 보상 데이터는 유지했다.
+
+Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 전후 확인. [수정 파일 역할과 ForgeSceneTests.cs 재검사 절차](../troubleshooting/field-preview-visibility.md)

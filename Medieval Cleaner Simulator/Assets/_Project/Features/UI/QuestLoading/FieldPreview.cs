@@ -11,6 +11,7 @@ public sealed class FieldPreview : MonoBehaviour
     [SerializeField] private QuestLoadingView loading;
     [SerializeField] private FirstPersonPlayer movement;
     [SerializeField] private PlayerHands hands;
+    [SerializeField] private Camera exteriorCamera;
     [SerializeField] private Text place;
     [SerializeField] private Text area;
     [SerializeField] private GameObject details;
@@ -49,17 +50,21 @@ public sealed class FieldPreview : MonoBehaviour
     {
         var letter = ReadLetter();
         details.SetActive(false);
-        loading.Begin(letter, hands.transform, () => details.SetActive(true), () =>
+        var eyes = exteriorCamera ? exteriorCamera.transform : hands.transform;
+        loading.Begin(letter, eyes, () => details.SetActive(true), () =>
         {
             place.text = letter.Place;
-            area.text = $"의뢰 현장  ·  {letter.Id}";
+            area.text = exteriorCamera ? $"의뢰지 외관  ·  {letter.Id}" : $"의뢰 현장  ·  {letter.Id}";
         }, true);
     }
 
     private void Start()
     {
-        movement.enabled = false;
-        hands.enabled = false;
+        if (!exteriorCamera)
+        {
+            movement.enabled = false;
+            hands.enabled = false;
+        }
         transition = Observable.EveryUpdate().Subscribe(_ =>
         {
             if (loading.Advance(Time.unscaledDeltaTime))
