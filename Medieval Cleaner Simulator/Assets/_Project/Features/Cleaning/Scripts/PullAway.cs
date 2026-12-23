@@ -25,6 +25,7 @@ public sealed class PullAway : MonoBehaviour
     private Vector3 waterScale;
     private float drained;
 
+    internal event System.Action ProgressChanged;
     public string Prompt => prompt;
     public float Progress { get; private set; }
     public bool IsCleared => Progress >= 1f;
@@ -65,6 +66,7 @@ public sealed class PullAway : MonoBehaviour
         {
             shape.SetBlendShapeWeight(1, IsCleared ? 0f : fullWeight * Mathf.Sin(Progress * Mathf.PI));
         }
+        ProgressChanged?.Invoke();
         if (!IsCleared)
         {
             return false;

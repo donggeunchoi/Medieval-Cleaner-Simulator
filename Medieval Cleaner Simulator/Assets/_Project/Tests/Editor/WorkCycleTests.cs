@@ -215,6 +215,10 @@ public sealed class WorkCycleTests
         Assert.AreEqual("13", Posted(), "처음에는 마구간만 붙는다");
         Assert.IsFalse(quest.Accept("66").Ok);
         Assert.AreEqual("의뢰 대기 중", remaining.text);
+        var pollution = hud.Find("Cleaning progress").GetComponent<CanvasGroup>();
+        var count = hud.Find("Remaining").GetComponent<CanvasGroup>();
+        Assert.AreEqual(0f, pollution.alpha);
+        Assert.AreEqual(0f, count.alpha);
         Assert.IsEmpty(MapDebris(), "마을 지도에는 현장 오염을 그리지 않는다");
 
         Assert.IsFalse(quest.Accept("18").Ok, "현장이 없는 의뢰는 수락할 수 없다");
@@ -225,6 +229,8 @@ public sealed class WorkCycleTests
         Assert.IsFalse(player.enabled);
         yield return WaitFor(EQuestPhase.Working);
         Assert.IsTrue(player.enabled);
+        Assert.AreEqual(1f, pollution.alpha);
+        Assert.AreEqual(1f, count.alpha);
         Assert.IsTrue(map.activeInHierarchy);
         Assert.IsTrue(map.transform.Find("Plan 13").gameObject.activeInHierarchy);
         Assert.IsFalse(map.transform.Find("Village_Test-Plan").gameObject.activeSelf);
@@ -317,6 +323,8 @@ public sealed class WorkCycleTests
         Assert.IsEmpty(MapDebris());
         Assert.AreEqual("오염 제거 완료", remaining.text);
         Call(cycle, "Finish");
+        Assert.AreEqual(0f, pollution.alpha);
+        Assert.AreEqual(0f, count.alpha);
         Assert.AreEqual(silver + 15 + 22, user.Silver);
         Equip("Broom");
         Call(cycle, "CloseResult");
@@ -454,6 +462,11 @@ public sealed class WorkCycleTests
         Assert.IsTrue(quest.Accept(_letterId).Ok);
         yield return WaitFor(EQuestPhase.Working);
         StringAssert.Contains(_count, remaining.text);
+        var gauge = Object.FindAnyObjectByType<SurfaceProgressView>();
+        var percent = gauge.transform.Find("Percentage").GetComponent<Text>();
+        var fill = (RectTransform)new SerializedObject(gauge).FindProperty("fill").objectReferenceValue;
+        Assert.AreEqual("100%", percent.text);
+        Assert.AreEqual(0f, fill.anchorMax.x);
         var field = Object.FindAnyObjectByType<QuestField>();
         foreach (var item in field.GetComponentsInChildren<HandItem>())
         {
@@ -471,6 +484,8 @@ public sealed class WorkCycleTests
             Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
         }
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.AreEqual("0%", percent.text);
+        Assert.AreEqual(1f, fill.anchorMax.x);
         Call(cycle, "Finish");
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);

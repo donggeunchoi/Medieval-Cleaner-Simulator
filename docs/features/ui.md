@@ -91,13 +91,13 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 - 일반 11개 씬은 Location.prefab의 장소·구분·아이콘을 씬별로 지정한다. 좌측 상단에 5안 Map-ST.svg의 지도 테두리·격자·방향 표시, field1-4-0.svg의 지갑과 작업 패널을 개별 ForgeVector로 배치한다. 지도 내부는 편집 시 씬 BoxCollider의 XZ 범위를 투영한 약도다. 플레이어가 있는 4개 씬에서 이동·회전을 반영하며 수레·쓰레기는 해당 대상이 있을 때 표시한다. 수거한 쓰레기는 표식이 사라진다.
 - Features/UI/ForgeTests/FieldHudView.cs는 EconomyManagers 프리팹의 UserManager.Changed를 구독해 금화·은화 잔액을 갱신한다. 고정 시안 금액을 사용하지 않는다. 청소 대상이 있는 씬에서는 FloorDirt.RequiredTool별 진행률과 창문 진행률을 구분한다. Player_Test에서 이동·회전 → 지도 화살표 갱신, 쓰레기 수거 → 해당 표식 제거, 빗자루로 재 쓸기 → 빗자루 항목 및 전체 게이지 변화 확인.
 - BakeryInterior, BellTowerInterior, Player, SouthStable, Village는 우클릭 도구 선택 안내를 우측 상단에 배치한다. Cleaning_Test는 청소 대상이 없어 의뢰 대기 상태로 시작한다.
-- BakeryInterior, Player, SouthStable의 SurfaceProgressView는 Inspector에 연결된 오염 대상 18·61·6개의 진행률과 남은 수를 표시한다. 진행률은 대상별 제거 비율의 산술평균을 정수 퍼센트로 내린 값이다. 의뢰가 없을 때의 현장 수치이며 의뢰 정산과 독립적이다. [PR #23](https://github.com/donggeunchoi/Medieval-Cleaner-Simulator/pull/23) 통합 후 Player_Test의 바닥 60곳과 창문 1곳을 Inspector에 연결했다.
+- BakeryInterior, Player, SouthStable의 SurfaceProgressView는 Inspector에 연결된 오염 대상 18·61·6개의 잔여 비율과 남은 수를 표시한다. 상단 오염 숫자는 100에서 대상별 평균 제거율의 정수 퍼센트를 뺀 값이다. 미완료 대상이 있으면 최소 1%, 전부 제거하면 0%다. 초록 막대는 100에서 이 숫자를 뺀 제거율만큼 채워진다. 의뢰가 없을 때의 현장 수치이며 의뢰 정산과 독립적이다. [PR #23](https://github.com/donggeunchoi/Medieval-Cleaner-Simulator/pull/23) 통합 후 Player_Test의 바닥 60곳과 창문 1곳을 Inspector에 연결했다.
 - Economy_Test는 EconomyLedgerView에서 실제 작업일·잔액·평판·미납액을 표시한다. Shop_Test는 기존 상점에 은화 잔액과 가격 표시를 연결하고 하단 테스트 버튼을 5안 프레임으로 배치했다. [상점 데이터와 검증](store.md)
 - PR #23 및 미니맵·잔액 통합 후 Unity 6000.4.0f1 EditMode 및 Play 전환 검사 44건 통과(실패·건너뜀 0). 통합 전 13개 씬 3840×2160 캡처에서 화면 배치 확인. 남문 마구간 부분 제거 8%, 한 묶음 제거 16%, 전체 제거 100%를 확인했다. 최초 셰이더 컴파일 중 청록색으로 보인 배경은 컴파일 완료 후 다시 촬영해 확인했다.
 
 ### #24 이후 현장 게이지와 마을 상호작용
 
-- 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 완료 비율의 평균과 미완료 목표 수를 표시한다. 의뢰와 오염이 모두 없을 때는 0%와 의뢰 대기 중을 표시한다.
+- 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 평균 완료율을 뺀 잔여 비율과 미완료 목표 수를 표시한다. 마을·게시판·상점에서는 오염 막대와 잔여 수를 숨긴다.
 - Village_Test의 길드 광장 게시판 앞에서 시작한다. (아래 게시판 조작은 [작업 사이클](work-cycle.md) 이후 은화 의뢰서로 바뀌었다.) Game 창 클릭 후 종이를 조준하고 E나 좌클릭으로 열람한다. VillageInteractionView의 접근 범위는 3m이며 시선이 벗어나거나 멀어지면 창이 닫힌다.
 - 도구 상점 내부 세 벽에 상품 16개를 배치했다. 시선 방향의 상품 이름·효과·가격·구매 조건을 보여 준다. E로 StoreManager.Purchase를 호출한다. 상품별 표시는 ShopScreen의 아이콘과 상점 카탈로그를 사용한다.
 - Unity 플레이 검사에서 ST-01 수락 후 ReportProgress로 흙 10, 짚 1을 순서대로 전달해 50%, 100%를 확인했다. 검사 코드로 정산 후 상품 앞에 이동해 넓은 빗자루 구매 시 100→40금화와 보유 상태를 확인했다. 현장 이동과 목표 보고·정산은 자동화된 플레이 기능에 포함되지 않는다.
@@ -166,3 +166,37 @@ Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, Econo
 배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
 
 Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.
+
+## 미션 상단 오염 잔량
+
+`Features/UI/ForgeTests/SurfaceProgressView.cs`에서 현장·필수 목표·배치 오염의 잔여 비율을 같은 방식으로 표시한다. 청소 판정과 보상 계산은 그대로 유지한다.
+
+Unity 6000.4.0f1에서 Ballroom_Test의 대상 18개를 차례로 제거하며 19단계를 확인했다. 18개·9개·0개 남았을 때 숫자 100%·50%·0%, 초록 막대 너비 0·0.5·1을 확인했다.
+
+## 4성 단독 현장 HUD
+
+[4성 의뢰 15건](four-star-quest-props.md)의 테스트 씬에 `Prefabs/UI/RemainingHud.prefab`과 기존 EconomyManagers를 배치했다. 지도·잔액·장소·평판·경험치·도구별 잔량·도구 안내를 기존 5안 구성으로 표시한다. 플레이어와 모든 청소 대상을 Inspector에서 직접 연결한다.
+
+- `FieldHudView.cs`와 `MapDebrisView.cs`는 현장별 평면도 위에 플레이어 방향과 남은 대상을 표시한다. 평면도는 씬의 충돌체를 기준으로 에디터에서 만든 정적 이미지다. 지형이나 대상 배치 변경 시 기준점·축척·평면도를 함께 확인한다.
+- `FieldPreview.cs`는 별도 4성 CSV에서 씬의 번호와 일치하는 장소·의뢰인·본문 첫 문단을 읽는다. `QuestLoadingView.cs`가 2안 양피지와 `QuestLoading/StarFour`의 현장별 정적 JPG 두 장을 같은 에디터 세션에서 교대로 표시한다. 로딩 배경용 카메라는 없다.
+- 단독 씬 Play 진입 시 에디터 준비 표시가 먼저 나타나고 Awake에서 2안 로딩 화면으로 전환한다. 에디터에서는 셰이더 컴파일과 플레이어 카메라 렌더 신호를 기다린다. Play를 누르기 전의 에셋 임포트는 포함하지 않는다. 단독 씬 진입으로 정식 의뢰를 수락하거나 보상을 지급하지 않는다.
+- `VillageInteractionView.cs`는 Main·WorkCycle_Test·Village_Test의 오염 막대와 잔여 수를 작업 중이거나 정산 직전인 경우에만 표시한다. 튜토리얼은 [첫 아침](first-morning.md) 전용 안내를 사용한다.
+
+검증은 `ForgeSceneTests.cs`의 15개 씬 참조 검사와 `WorkCycleTests.cs`의 마을·작업·정산 전환 검사로 재현한다. 각 현장의 Play에서 의뢰서, 지도, 잔액, 청소 후 핀 제거와 0%를 확인한다.
+
+Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 조정 후 씬 참조 검사 16건 재통과. 별도 플레이에서 15개 현장의 212개 대상을 청소 메서드로 처리해 각 단계의 잔량과 막대 폭, 완료 시 0%를 확인했다. 씬별 로딩 화면을 두 번 호출해 정적 배경 30장의 교대를 확인했다. Main의 게시판·상품·상인 화면에서 오염 막대와 잔량이 모두 숨겨지고 마구간 진입 시 다시 나타나는지 캡처로 확인했다.
+
+### 로딩 중 예외 처리
+
+- `Editor/FieldPreviewLoading.cs`는 4성 테스트 씬의 Play 전환 중에만 에디터 진행 창을 사용한다. `Core/Managers/LobbyUIManagers.cs`는 게임 시작 직후 버튼에 현재 언어로 로딩 문구를 표시하고 다음 프레임에 Main 로드를 시작한다. 버튼의 수치는 비동기 로드 진행률이며 현장 렌더 단계와 별개다.
+- `FieldPreview.cs`는 4성 CSV가 없거나 의뢰 행을 읽을 수 없을 때 번호를 유지하고 정보 누락 안내를 표시한다. 정식 의뢰나 보상 데이터는 변경하지 않는다. [로딩 도중 종료 처리](../troubleshooting/field-preview-exit.md)
+- `QuestLoadingView.cs`는 첫 렌더 대기가 15초를 넘으면 경고를 남기고 조작을 복원한다. 시간 초과 시 100%로 표시하지 않는다. 에디터 메인 스레드가 멈춘 동안에는 프레임 처리가 재개되어야 복구할 수 있다.
+- WoodenWhale_Test에서 카메라 일치 조건을 의도적으로 차단해 15.42초 후 로딩 종료와 이동·손 조작 복원을 확인했다. 875×547, 1366×768, 1920×1080, 2560×1440, 3840×2160에서 로딩 및 HUD를 캡처했다.
+
+4성 15개 현장의 212개 대상을 순서대로 제거하면서 잔량 숫자와 초록 막대 폭의 합이 100%인지 확인했다. 4성 씬별 조작 검사 65건 중 초기 종료 오류 2건을 수정한 후 재검사했다. 로비·의뢰·HUD·CSV 검사까지 합쳐 중복 제외 120건 통과.
+
+### PR #45·#46 통합
+
+필경소 16번의 지도·현장·보상을 유지하며 4성 HUD·상인 대화를 통합했다. 기존 도구 상점 씬도 [HUD 참조를 연결](../troubleshooting/tool-shop-hud-references.md)했다.
+
+검증: Unity 6000.4.0f1에서 배치 164건과 창 모드 3건, 총 167건 통과. 로비→튜토리얼→Main 상인·상품 조준→필경소의 실제 카메라 로딩, 100→90→0% 오염 표시와 은화 18·경험치 10 지급을 자동 검사했다. E키 입력은 가상 입력으로 검사했으며 사람이 직접 플레이한 확인은 아니다.
