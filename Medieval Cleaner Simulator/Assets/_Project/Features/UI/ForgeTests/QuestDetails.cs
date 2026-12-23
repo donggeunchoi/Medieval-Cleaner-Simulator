@@ -28,7 +28,7 @@ public sealed class QuestDetails : MonoBehaviour
         client.text = _letter.Place + "    ·    " + _letter.Client;
         story.text = _letter.Story;
         tasks.text = string.Join("\n", _letter.Objectives.Select(_item => "◆  " + _item.Description + "   /   " + string.Join(" · ", _item.Tools)));
-        reward.text = $"보상    은화 {_letter.RewardSilver}닢";
+        reward.text = "보상    " + UIManager.RewardLabel(_letter);
         status.text = string.IsNullOrEmpty(_reason) ? _letter.Warning : _reason;
         accept.interactable = string.IsNullOrEmpty(_reason);
         declineLabel.text = accept.interactable ? "거절   [Esc]" : "닫기   [Esc]";

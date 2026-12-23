@@ -16,6 +16,7 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private QuestField[] fields;
     [SerializeField] private SurfaceProgressView progress;
     [SerializeField] private Image fade;
+    [SerializeField] private QuestLoadingView loading;
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
@@ -89,7 +90,7 @@ public sealed class WorkCycle : MonoBehaviour
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
-        resultReward.text = "은화 " + letter.RewardSilver + "닢을 받았습니다";
+        resultReward.text = UIManager.RewardLabel(letter) + " 획득";
         SetControls(false);
         resultPanel.SetActive(true);
     }
@@ -104,6 +105,10 @@ public sealed class WorkCycle : MonoBehaviour
     {
         SetControls(false);
         crossing = true;
+        if (quest.Phase == EQuestPhase.Traveling)
+        {
+            loading.Begin(quest.Current, eyes, ActivateField, EnterField);
+        }
         moved = false;
         elapsed = 0f;
     }
@@ -111,6 +116,16 @@ public sealed class WorkCycle : MonoBehaviour
     // 화면이 완전히 어두운 순간에만 플레이어를 옮긴다
     private void Cross(float _delta)
     {
+        if (quest.Phase == EQuestPhase.Traveling)
+        {
+            if (loading.Advance(_delta))
+            {
+                crossing = false;
+                SetControls(true);
+                quest.BeginWork();
+            }
+            return;
+        }
         elapsed += _delta;
         float t = elapsed / FadeDuration;
         if (!moved && t >= 1f)
@@ -119,7 +134,7 @@ public sealed class WorkCycle : MonoBehaviour
             t = 1f;
             elapsed = FadeDuration;
             moved = true;
-            MovePlayer(quest.Phase == EQuestPhase.Traveling);
+            MovePlayer(false);
         }
         fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
         if (t < 2f)
@@ -128,24 +143,22 @@ public sealed class WorkCycle : MonoBehaviour
         }
         crossing = false;
         SetControls(true);
-        if (quest.Phase == EQuestPhase.Traveling)
-        {
-            quest.BeginWork();
-        }
-        else
-        {
-            quest.ReturnToBoard();
-        }
+        quest.ReturnToBoard();
+    }
+
+    private void ActivateField()
+    {
+        field = Instantiate(fields.First(_field => _field.LetterId == quest.Current.Id));
+        field.gameObject.SetActive(true);
+    }
+
+    private void EnterField()
+    {
+        MovePlayer(true);
     }
 
     private void MovePlayer(bool _toField)
     {
-        if (_toField)
-        {
-            // 원본을 치우지 않아 같은 의뢰를 다시 맡아도 처음 상태로 시작한다
-            field = Instantiate(fields.First(_field => _field.LetterId == quest.Current.Id));
-            field.gameObject.SetActive(true);
-        }
         foreach (GameObject item in villageOnly)
         {
             item.SetActive(!_toField);

@@ -13,6 +13,7 @@ public sealed class EconomyLedgerView : MonoBehaviour
 
     private void Start()
     {
+        UIManager.BindReward(user, () => reputation.text = user.GetReputation().ToString()).AddTo(this);
         store.Changed.Subscribe(_ => Refresh()).AddTo(this);
         Refresh();
     }
@@ -21,7 +22,6 @@ public sealed class EconomyLedgerView : MonoBehaviour
     {
         day.text = $"{store.Day}일";
         gold.text = $"{user.Gold:N0} 금화";
-        reputation.text = user.Reputation.ToString();
         arrears.text = $"{store.Arrears:N0} 금화";
     }
 }
