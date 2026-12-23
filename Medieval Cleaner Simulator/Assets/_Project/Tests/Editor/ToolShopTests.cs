@@ -5,6 +5,8 @@ using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -79,6 +81,52 @@ public sealed class ToolShopTests
         Assert.IsTrue(user.Has("RK-01"));
         Assert.AreEqual(gold - EconomyCatalog.Items["RK-01"].Price, user.Gold);
         Assert.IsFalse(store.Purchase("LT-01").Ok);
+        yield return new ExitPlayMode();
+    }
+
+    // 실제 키 입력이 구매까지 이어지는지 확인한다
+    [UnityTest]
+    public IEnumerator PressingEBuysTheToolInView()
+    {
+        if (Application.isBatchMode)
+        {
+            Assert.Ignore("구매 키는 게임 화면 포커스와 커서 잠금이 필요하다. -batchmode 없이 실행한다.");
+        }
+        EditorSceneManager.OpenScene(Interior);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        var eyes = player.GetComponentInChildren<Camera>().transform;
+        float eyeHeight = eyes.position.y - player.transform.position.y;
+        player.enabled = false;
+        player.GetComponent<CharacterController>().enabled = false;
+        var product = GameObject.Find("Display RK-01").transform;
+        Vector3 stand = product.position - product.forward * 1.2f;
+        stand.y = 0.05f;
+        player.transform.position = stand;
+        eyes.position = stand + Vector3.up * eyeHeight;
+        eyes.LookAt(product.position);
+        Physics.SyncTransforms();
+
+        InputSettings input = InputSystem.settings;
+        InputSettings.EditorInputBehaviorInPlayMode editorBehavior = input.editorInputBehaviorInPlayMode;
+        InputSettings.BackgroundBehavior backgroundBehavior = input.backgroundBehavior;
+        input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+        input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+        Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
+        Cursor.lockState = CursorLockMode.Locked;
+        yield return null;
+        int gold = UserManager.Instance.Gold;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+        yield return null;
+        yield return null;
+        bool bought = UserManager.Instance.Has("RK-01");
+        int spent = gold - UserManager.Instance.Gold;
+        InputSystem.RemoveDevice(keyboard);
+        input.editorInputBehaviorInPlayMode = editorBehavior;
+        input.backgroundBehavior = backgroundBehavior;
+        Assert.IsTrue(bought);
+        Assert.AreEqual(EconomyCatalog.Items["RK-01"].Price, spent);
         yield return new ExitPlayMode();
     }
 
