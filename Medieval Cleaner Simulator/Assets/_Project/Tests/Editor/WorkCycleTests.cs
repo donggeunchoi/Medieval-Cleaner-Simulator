@@ -219,6 +219,7 @@ public sealed class WorkCycleTests
         Assert.IsFalse(quest.Accept("16").Ok, "현장이 없는 의뢰는 수락할 수 없다");
         Assert.IsFalse(quest.Settle().Ok);
         Assert.IsTrue(quest.Accept("13").Ok);
+        var stable = CheckLoading(quest.Current);
         Assert.IsFalse(quest.Accept("13").Ok, "이동 중 반복 수락");
         Assert.IsFalse(player.enabled);
         yield return WaitFor(EQuestPhase.Working);
@@ -287,6 +288,8 @@ public sealed class WorkCycleTests
 
         Assert.AreEqual("03", ShownLetter());
         Assert.IsTrue(quest.Accept("03").Ok);
+        var towerImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(stable, towerImage);
         yield return WaitFor(EQuestPhase.Working);
         var tower = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 03").gameObject.activeInHierarchy);
@@ -324,6 +327,9 @@ public sealed class WorkCycleTests
         Assert.AreEqual("13,03,66", Posted());
         Assert.AreEqual("66", ShownLetter());
         Assert.IsTrue(quest.Accept("66").Ok);
+        var bakeryImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(towerImage, bakeryImage);
+        Assert.AreNotEqual(stable, bakeryImage);
         yield return WaitFor(EQuestPhase.Working);
         var bakery = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 66").gameObject.activeInHierarchy);
@@ -380,7 +386,10 @@ public sealed class WorkCycleTests
         yield return Repeat("03", "12 / 12");
         Assert.AreEqual(silver + 15 + 22, user.Silver);
         yield return Repeat("66", "28 / 28");
+        var loadingImage = cycle.GetComponentInChildren<QuestLoadingView>(true).transform.Find("Location").GetComponent<RawImage>();
+        Assert.AreNotEqual(bakeryImage, loadingImage.texture);
         yield return Repeat("66", "28 / 28");
+        Assert.AreEqual(bakeryImage, loadingImage.texture);
         Assert.AreEqual(silver + 15 + 22 + 32 * 2, user.Silver);
         Assert.AreEqual(1, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());
@@ -396,6 +405,20 @@ public sealed class WorkCycleTests
         Assert.AreEqual("경험치  0", experience.text);
         Assert.AreEqual("13", Posted());
         yield return new ExitPlayMode();
+    }
+
+    private static Texture CheckLoading(QuestLetter _letter)
+    {
+        var view = Object.FindAnyObjectByType<QuestLoadingView>();
+        Assert.IsNotNull(view);
+        var labels = view.GetComponentsInChildren<Text>().Select(_text => _text.text).ToArray();
+        CollectionAssert.Contains(labels, $"의뢰서  ·  {_letter.Id}");
+        CollectionAssert.Contains(labels, _letter.Place);
+        CollectionAssert.Contains(labels, $"— {_letter.Client}");
+        CollectionAssert.Contains(labels, $"“{_letter.Story.Split('\n')[0]}”");
+        var background = view.transform.Find("Location").GetComponent<RawImage>().texture;
+        Assert.IsNotNull(background);
+        return background;
     }
 
     private static IEnumerator Repeat(string _letterId, string _count)

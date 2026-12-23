@@ -32,7 +32,7 @@
 
 ## 집에서 의뢰지로 이동
 
-`Main`과 `Tutorial_Test`에서 공유하는 `Prefabs/Tutorial/FirstMorning.prefab`의 Morning UI 아래에 Quest loading을 배치했다. 5안의 Tool, 집 아이콘, ProgressFill을 재사용한다. 의뢰서 수락 후 목적지 이름, 단계 문구, 게이지와 퍼센트를 표시한다. 마을 복귀는 기존 암전 연출을 유지한다.
+Main과 Tutorial_Test의 `Prefabs/Tutorial/FirstMorning.prefab`에서 [공용 로딩 화면](ui.md#의뢰지-로딩)을 사용한다. 수락한 의뢰의 내용과 진행률을 오른쪽 양피지에 표시한다. 마을 복귀는 기존 암전을 유지한다.
 
 `Features/Environment/FirstMorning.cs`가 같은 씬의 현장을 활성화하므로 진행률은 파일 전송량이나 GPU 작업량 추정치가 아니라 준비 단계 완료 비율이다.
 
@@ -46,4 +46,4 @@
 
 다른 카메라의 렌더 완료는 무시한다. 전환이 끝나면 로딩 UI를 숨기고 조작을 복원한다. 렌더 이벤트 구독은 해당 카메라가 처음 그려지거나 컴포넌트가 비활성화되면 해제한다.
 
-검증은 `Tests/Editor/FirstMorningTests.cs`의 양쪽 씬 참조·표시 순서·초기 게이지 검사와 Unity 6000.4.0f1 로비부터 실플레이 자동 캡처로 진행했다. 첫 아침·로비·Forge 관련 25건 통과. 집에서 의뢰 수락 후 다섯 단계의 문구와 게이지 일치, 첫 화면 렌더 후 100%, 마구간 입장 후 조작 복원 확인.
+Unity 6000.4.0f1에서 FirstMorningTests와 WorkCycleTests 등 33건 통과. 로비부터 플레이하며 다섯 단계의 문구와 게이지, 첫 렌더 후 100%, 마구간 입장 후 조작 복원 확인.

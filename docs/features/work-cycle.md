@@ -130,3 +130,9 @@ Unity 6000.4.0f1에서 EditMode 전체 60건 통과, 실패·건너뜀 0건. Wor
 확인 절차: WorkCycle_Test에서 13번을 대걸레로 끝낸다 → 결과를 닫고 마을로 돌아온다 → 맨손이 보인다.
 
 2026-12-23, Unity 6000.4.0f1 배치 모드. WorkCycleTests에서 대걸레와 빗자루를 각각 든 채 복귀해 맨손이 되는 것을 확인했다. 전체 EditMode 121건 통과, 실패·건너뜀 0건.
+
+## 의뢰지 이동 화면
+
+`Prefabs/Quest/WorkCycle.prefab`에서 [공용 로딩 화면](ui.md#의뢰지-로딩)을 참조한다. `Features/Quest/Scripts/WorkCycle.cs`가 수락한 의뢰와 이동 단계를 전달한다. 복귀 시 기존 암전 유지.
+
+WorkCycleTests와 Unity 플레이로 마구간·종탑·빵집의 의뢰서, 재방문 배경 교대와 보상 수령 후 복귀 확인.

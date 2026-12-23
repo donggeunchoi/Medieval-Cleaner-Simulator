@@ -25,17 +25,32 @@ public sealed class FirstMorningTests
             Assert.AreEqual(camera, morning.GetComponentInChildren<Canvas>(true).worldCamera);
             Assert.AreEqual(camera.GetComponent<ToolWheel>(), data.FindProperty("wheel").objectReferenceValue);
 
-            var loading = (CanvasGroup)data.FindProperty("loadingPanel").objectReferenceValue;
-            var fill = (RectTransform)data.FindProperty("loadingProgress").objectReferenceValue;
+            var loading = (QuestLoadingView)data.FindProperty("loading").objectReferenceValue;
+            var layout = new SerializedObject(loading);
+            var fill = (RectTransform)layout.FindProperty("fill").objectReferenceValue;
+            var locations = layout.FindProperty("locations");
+            Assert.AreEqual(3, locations.arraySize);
+            var images = new System.Collections.Generic.HashSet<Texture2D>();
+            for (int i = 0; i < locations.arraySize; i++)
+            {
+                var pair = locations.GetArrayElementAtIndex(i);
+                Assert.IsNotNull(pair.FindPropertyRelative("seal").objectReferenceValue);
+                foreach (string key in new[] { "first", "second" })
+                {
+                    var texture = (Texture2D)pair.FindPropertyRelative(key).objectReferenceValue;
+                    Assert.IsNotNull(texture);
+                    Assert.IsTrue(images.Add(texture));
+                }
+            }
             var fade = (UnityEngine.UI.Image)data.FindProperty("fade").objectReferenceValue;
             Assert.IsFalse(loading.gameObject.activeSelf);
             Assert.AreEqual(fade.transform.parent, loading.transform.parent);
             Assert.Greater(loading.transform.GetSiblingIndex(), fade.transform.GetSiblingIndex());
             Assert.IsTrue(fill.IsChildOf(loading.transform));
             Assert.AreEqual(0f, fill.anchorMax.x);
-            foreach (string label in new[] { "loadingTitle", "loadingStatus", "loadingPercent" })
+            foreach (string label in new[] { "heading", "place", "story", "client", "status", "percent" })
             {
-                var text = (UnityEngine.UI.Text)data.FindProperty(label).objectReferenceValue;
+                var text = (UnityEngine.UI.Text)layout.FindProperty(label).objectReferenceValue;
                 Assert.IsTrue(text.transform.IsChildOf(loading.transform));
             }
 
