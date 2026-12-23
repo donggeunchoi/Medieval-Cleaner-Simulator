@@ -25,6 +25,25 @@ public sealed class FirstMorningTests
             Assert.AreEqual(camera, morning.GetComponentInChildren<Canvas>(true).worldCamera);
             Assert.AreEqual(camera.GetComponent<ToolWheel>(), data.FindProperty("wheel").objectReferenceValue);
 
+            var home = (GameObject)data.FindProperty("room").objectReferenceValue;
+            var board = (Transform)data.FindProperty("board").objectReferenceValue;
+            Assert.IsTrue(board.IsChildOf(home.transform));
+            Assert.IsNotNull(board.GetComponent<MeshFilter>().sharedMesh);
+            var location = (GameObject)data.FindProperty("destination").objectReferenceValue;
+            var spawn = (Transform)data.FindProperty("arrival").objectReferenceValue;
+            Assert.IsTrue(spawn.IsChildOf(location.transform));
+            Assert.IsFalse(location.activeSelf);
+            var letters = (TextAsset)data.FindProperty("letters").objectReferenceValue;
+            var id = data.FindProperty("letterId").stringValue;
+            var offer = QuestLetterReader.Read(letters.text).Single(_letter => _letter.Id == id);
+            Assert.AreEqual("남문 마구간", offer.Place);
+            var trail = data.FindProperty("hoofprints");
+            Assert.AreEqual(6, trail.arraySize);
+            var marks = Enumerable.Range(0, trail.arraySize)
+                .Select(_index => (FloorDirt)trail.GetArrayElementAtIndex(_index).objectReferenceValue).ToArray();
+            Assert.AreEqual(6, marks.Distinct().Count());
+            Assert.IsTrue(marks.All(_mark => _mark.transform.IsChildOf(location.transform)));
+
             var frames = morning.GetComponentsInChildren<ForgeVector>(true);
             Assert.GreaterOrEqual(frames.Length, 8);
             foreach (var frame in frames)

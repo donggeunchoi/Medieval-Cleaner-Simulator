@@ -6,7 +6,7 @@ using UnityEngine.InputSystem;
 
 public sealed class FirstMorning : MonoBehaviour
 {
-    private enum Stage { Wake, Walk, Wash, Exit, Crossing, Board, Reading, Done }
+    private enum Stage { Wake, Walk, Wash, Board, Reading, Travel, Field, Done, Return }
 
     [SerializeField] private FirstPersonPlayer movement;
     [SerializeField] private CharacterController body;
@@ -18,8 +18,10 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private Transform sitting;
     [SerializeField] private GameObject room;
     [SerializeField] private FloorDirt mud;
-    [SerializeField] private Transform door;
-    [SerializeField] private Transform outside;
+    [SerializeField] private GameObject destination;
+    [SerializeField] private Transform arrival;
+    [SerializeField] private Transform village;
+    [SerializeField] private FloorDirt[] hoofprints;
     [SerializeField] private Transform board;
     [SerializeField] private TextAsset letters;
     [SerializeField] private string letterId = "13";
@@ -67,11 +69,15 @@ public sealed class FirstMorning : MonoBehaviour
     private Vector3 standingEye;
     private Quaternion standingLook;
     private float elapsed;
-    private bool outdoors;
+    private QuestLetter offer;
+    private int lastRemaining = -1;
+
+    public QuestLetter AcceptedLetter { get; private set; }
 
     private void Start()
     {
         BakeryEntrance.PromptChanged += OnBakeryPrompt;
+        offer = QuestLetterReader.Read(letters.text).Find(_item => _item.Id == letterId);
         bedside = body.transform.position;
         standingEye = eyes.transform.position;
         standingLook = eyes.transform.rotation;
@@ -93,11 +99,18 @@ public sealed class FirstMorning : MonoBehaviour
     private void LateUpdate()
     {
 #if ENABLE_INPUT_SYSTEM
+        bool back = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
         bool use = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
 #else
+        bool back = Input.GetKeyDown(KeyCode.Q);
         bool use = Input.GetKeyDown(KeyCode.E);
 #endif
         bool acceptsInput = Application.isFocused && (stage == Stage.Reading || Cursor.lockState == CursorLockMode.Locked);
+        if (stage == Stage.Reading && acceptsInput && back)
+        {
+            CloseLetter();
+            return;
+        }
         Tick(Time.deltaTime, use && acceptsInput);
     }
 
@@ -109,30 +122,35 @@ public sealed class FirstMorning : MonoBehaviour
             Wake();
             return;
         }
-        if (stage == Stage.Crossing)
+        if (stage == Stage.Travel || stage == Stage.Return)
         {
-            CrossDoor();
+            Travel(stage == Stage.Return);
             return;
         }
         if (stage == Stage.Reading)
         {
             if (_use)
             {
+                AcceptedLetter = offer;
                 paper.SetActive(false);
-                SetControls(true);
-                stage = Stage.Done;
+                stage = Stage.Travel;
                 elapsed = 0f;
-                Show("첫 아침   /   완료", "의뢰서를 확인했습니다. 잠시 후 게시판에서 의뢰를 맡아 보세요.");
             }
+            return;
+        }
+        if (stage == Stage.Field)
+        {
+            TrackContract();
             return;
         }
         if (stage == Stage.Done)
         {
-            if (elapsed > 3f)
+            if (_use && !wheel.IsOpen)
             {
-                guide.SetActive(false);
-                enabled = false;
-                onFinished.Invoke();
+                HideGuide();
+                SetControls(false);
+                elapsed = 0f;
+                stage = Stage.Return;
             }
             return;
         }
@@ -165,26 +183,19 @@ public sealed class FirstMorning : MonoBehaviour
                 Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
-            washTrack.SetActive(false);
-            stage = Stage.Exit;
-        }
-        if (stage == Stage.Exit)
-        {
-            bool near = PointAt(door);
-            Show("첫 아침   /   03   외출", near ? "[E]  현관문 열고 나가기" : "청소를 마쳤습니다. 현관문 앞으로 가서 문을 바라보세요.");
-            if (free && near && _use)
+            if (mop.gameObject.activeInHierarchy)
             {
-                HideGuide();
-                SetControls(false);
-                stage = Stage.Crossing;
-                elapsed = 0f;
+                wheel.Equip(ToolWheel.ETool.Empty);
             }
+            washTrack.SetActive(false);
+            stage = Stage.Board;
             return;
         }
         if (stage == Stage.Board)
         {
             bool near = PointAt(board);
-            Show("첫 아침   /   04   마을 게시판", near ? "[E]  의뢰서 읽기" : "금색 표시를 따라가서 게시판을 바라보세요.");
+            marker.gameObject.SetActive(!near && free);
+            Show("첫 아침   /   03   첫 의뢰", near ? "[E]  벽에 걸린 의뢰서 읽기" : "현관 옆 벽에 걸린 의뢰서를 확인하세요.");
             if (free && near && _use)
             {
                 ReadLetter();
@@ -233,23 +244,82 @@ public sealed class FirstMorning : MonoBehaviour
         }
     }
 
-    private void CrossDoor()
+    private void CloseLetter()
+    {
+        paper.SetActive(false);
+        stage = Stage.Board;
+        SetControls(true);
+    }
+
+    private void Travel(bool _returning)
     {
         float t = elapsed / FadeDuration;
-        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
-        if (!outdoors && t >= 1f)
+        if (destination.activeSelf == _returning && t >= 1f)
         {
+            fade.color = Color.black;
             body.enabled = false;
-            body.transform.SetPositionAndRotation(outside.position, outside.rotation);
-            eyes.transform.localRotation = Quaternion.identity;
-            body.enabled = true;
             room.SetActive(false);
-            outdoors = true;
+            destination.SetActive(!_returning);
+            Transform target = _returning ? village : arrival;
+            body.transform.SetPositionAndRotation(target.position, Quaternion.Euler(0f, target.eulerAngles.y, 0f));
+            eyes.transform.rotation = target.rotation;
+            body.enabled = true;
+            elapsed = FadeDuration;
+            return;
         }
+        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
         if (t >= 2f)
         {
-            stage = Stage.Board;
             SetControls(true);
+            if (_returning)
+            {
+                enabled = false;
+                onFinished.Invoke();
+                return;
+            }
+            stage = Stage.Field;
+            elapsed = 0f;
+            if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
+            {
+                wheel.Equip(ToolWheel.ETool.Mop);
+            }
+            Show("의뢰 수락   /   " + AcceptedLetter.Place, AcceptedLetter.Objectives[0].Description);
+        }
+    }
+
+    private void TrackContract()
+    {
+        int remaining = 0;
+        FloorDirt next = null;
+        foreach (FloorDirt dirt in hoofprints)
+        {
+            if (dirt.gameObject.activeSelf)
+            {
+                remaining++;
+                if (next == null)
+                {
+                    next = dirt;
+                }
+            }
+        }
+        if (remaining == 0)
+        {
+            marker.gameObject.SetActive(false);
+            Show("청소 완료   /   " + AcceptedLetter.Place, "[E]  마을로 돌아가기");
+            stage = Stage.Done;
+            elapsed = 0f;
+            return;
+        }
+        if (elapsed < 2.5f)
+        {
+            return;
+        }
+        PointAt(next.transform);
+        if (lastRemaining != remaining)
+        {
+            lastRemaining = remaining;
+            Show(AcceptedLetter.Place + "   /   " + (hoofprints.Length - remaining) + " / " + hoofprints.Length,
+                "대걸레로 문간부터 안장걸이까지 발굽 자국을 닦으세요.");
         }
     }
 
@@ -264,13 +334,13 @@ public sealed class FirstMorning : MonoBehaviour
         Vector2 anchor = new Vector2(Mathf.Clamp(point.x, 0.05f, 0.95f), Mathf.Clamp(point.y, 0.21f, 0.91f));
         marker.anchorMin = marker.anchorMax = anchor;
         marker.gameObject.SetActive(!wheel.IsOpen);
-        bool visible = point.z > 0f && point.x >= 0f && point.x <= 1f && point.y >= 0f && point.y <= 1f;
+        bool visible = point.z > 0f && point.x >= 0.2f && point.x <= 0.8f && point.y >= 0.15f && point.y <= 0.85f;
         return visible && Vector3.Distance(eyes.transform.position, _target.position) < 2.35f;
     }
 
     private void ReadLetter()
     {
-        QuestLetter letter = QuestLetterReader.Read(letters.text).Find(item => item.Id == letterId);
+        QuestLetter letter = offer;
         title.text = letter.Title;
         client.text = letter.Place + "   /   " + letter.Client;
         story.text = letter.Story;
