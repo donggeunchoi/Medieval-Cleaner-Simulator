@@ -166,7 +166,7 @@ public sealed class WorkCycle : MonoBehaviour
         else
         {
             field.ProgressChanged -= CheckField;
-            hands.ClearLitter();
+            hands.EmptyHands();
             progress.Follow(null);
             field.Discard();
         }

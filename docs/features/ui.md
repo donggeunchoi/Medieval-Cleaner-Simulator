@@ -128,3 +128,17 @@ Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
 Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 해금, 현장별 지도, 보상과 복귀를 확인했다. 위치와 진행량을 테스트 코드로 제어하고 Unity 버튼에 클릭 이벤트를 전달했다. 실제 마우스·키보드 입력은 별도 확인 대상이다. [지도 복구 기록](../troubleshooting/quest-field-map.md)
+
+## 현장 지도의 오염과 쓰레기
+
+의뢰 현장에 들어가면 왼쪽 위 지도에 아직 치우지 않은 대상을 실제 위치에 표시한다. 오염은 번진 모양 그대로 짙은 청회색 얼룩으로, 주울 쓰레기는 다른 씬의 쓰레기 핀과 같은 붉은 조각으로 그린다. 창문과 벽의 오염은 벽을 따라 놓인 띠로 보인다. 바닥 오염은 닦을수록 옅어지고 다 닦으면 사라진다. 쓰레기는 보자기에 담기면 사라진다. 마을 지도에는 표시하지 않는다.
+
+- `Features/UI/MapDebrisView.cs`가 표식 전체를 메시 하나로 그린다. Main과 WorkCycle_Test의 MapFrame 아래 Debris에 배치했고, 색과 최소 크기는 Inspector에서 조절한다.
+- 대상 목록은 `QuestField`에 연결된 오염과 쓰레기를 그대로 쓴다. 새 현장은 FieldHudView의 Plans에 도면을 추가하면 함께 표시된다. `QuestField.ProgressChanged`가 올 때만 다시 그린다.
+- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다.
+- 종탑처럼 층이 겹치는 현장은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
+- 이 기능은 QuestField를 쓰는 현장에 적용된다. 단독 테스트 씬(Player_Test, SouthStable_Test, BakeryInterior_Test 등)의 지도는 기존 표시를 유지한다.
+
+확인 절차: WorkCycle_Test에서 Play → 13번 수락 → 지도에 발굽 자국 표시 → 대걸레로 닦으면 해당 자국이 옅어지다 사라짐. 66번에서는 나무 조각을 주울 때마다 붉은 조각이 하나씩 사라진다.
+
+검증: 2026-12-23, Unity 6000.4.0f1 배치 모드. WorkCycleTests가 세 현장에서 표식이 도면 안에 그려지고 청소와 수거 뒤 사라지는지 검사한다. 전체 EditMode 121건 통과, 실패·건너뜀 0건. Main과 WorkCycle_Test의 세 현장 지도를 캡처해 위치와 색을 확인했다. 개발자가 WorkCycle_Test의 빵집 현장을 직접 플레이해 지도 표시를 확인했다.
