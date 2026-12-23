@@ -24,6 +24,8 @@ public sealed class ForgeSceneTests
     [TestCase("Player", "플레이어")]
     [TestCase("Shop", "상점 열기")]
     [TestCase("SouthStable", "남문 마구간")]
+    [TestCase("ToolShop", "마을 도구 상점")]
+    [TestCase("ToolShopInterior", "마을 도구 상점")]
     [TestCase("Village", "버들나루")]
     public void SceneHasForgeLayout(string _name, string _label)
     {
