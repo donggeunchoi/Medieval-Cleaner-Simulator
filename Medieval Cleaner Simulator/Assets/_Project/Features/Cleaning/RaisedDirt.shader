@@ -5,6 +5,7 @@ Shader "Medieval/RaisedDirt"
         _MainTex ("Surface", 2D) = "white" {}
         _Opacity ("Opacity", Range(0,1)) = 1
         _Gloss ("Gloss", Range(0,1)) = 0
+        _LampLight ("Lamp Light", Range(0,1)) = 0
     }
     SubShader
     {
@@ -18,11 +19,14 @@ Shader "Medieval/RaisedDirt"
             #pragma vertex vert
             #pragma fragment frag
             #pragma multi_compile _ _MAIN_LIGHT_SHADOWS _MAIN_LIGHT_SHADOWS_CASCADE _MAIN_LIGHT_SHADOWS_SCREEN
+            #pragma multi_compile _ _ADDITIONAL_LIGHTS
+            #pragma multi_compile _ _CLUSTER_LIGHT_LOOP
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
             half _Opacity;
             half _Gloss;
+            half _LampLight;
             struct Attributes
             {
                 float4 position : POSITION;
@@ -48,12 +52,28 @@ Shader "Medieval/RaisedDirt"
                 output.tint = input.tint.rgb;
                 return output;
             }
+            // 밀가루처럼 밝은 오염은 실내등을 받지 않으면 하늘빛만 남아 물처럼 파랗게 보인다.
+            half3 LampLight(Varyings input, half3 normal)
+            {
+                half3 lamps = 0;
+                #if defined(_ADDITIONAL_LIGHTS) || defined(_CLUSTER_LIGHT_LOOP)
+                InputData inputData = (InputData)0;
+                inputData.positionWS = input.world;
+                inputData.normalizedScreenSpaceUV = GetNormalizedScreenSpaceUV(input.position);
+                uint count = GetAdditionalLightsCount();
+                LIGHT_LOOP_BEGIN(count)
+                    Light lamp = GetAdditionalLight(lightIndex, input.world);
+                    lamps += lamp.color * lamp.distanceAttenuation * saturate(dot(normal, lamp.direction));
+                LIGHT_LOOP_END
+                #endif
+                return lamps * _LampLight;
+            }
             half4 frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
                 half3 normal = normalize(input.normal);
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.world));
-                half3 lit = light.color * saturate(dot(normal, light.direction)) * light.shadowAttenuation + SampleSH(normal);
+                half3 lit = light.color * saturate(dot(normal, light.direction)) * light.shadowAttenuation + SampleSH(normal) + LampLight(input, normal);
                 // 잉크와 비늘처럼 젖거나 반들거리는 표면만 반사광을 더한다.
                 half3 view = GetWorldSpaceNormalizeViewDir(input.world);
                 half shine = pow(saturate(dot(normal, normalize(light.direction + view))), 60) * _Gloss * light.shadowAttenuation;

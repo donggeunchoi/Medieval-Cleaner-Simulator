@@ -19,6 +19,7 @@
   - [오염](dirt.md)
   - [수도원 종탑 의뢰 소품](bell-tower.md)
   - [의뢰 13·16·18번 오염](quest-stains.md)
+  - [의뢰 19번 물레방앗간 현장](water-mill.md)
   - [별 5개 의뢰의 치울 것 모델](quest-cleanup-props.md)
     - [의뢰 12번 광장 청소](royal-square.md)
     - [의뢰 53번 왕궁 동쪽 성루 청소](flag-rampart.md)
