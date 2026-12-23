@@ -9,9 +9,9 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 7280547041438612134}
-  - component: {fileID: 8439432488477752521}
-  - component: {fileID: 8443672699738151580}
   - component: {fileID: 8758271183707760624}
+  - component: {fileID: 7135839378442595947}
+  - component: {fileID: 485139705629225974}
   m_Layer: 0
   m_Name: FurnaceAsh
   m_TagString: Untagged
@@ -34,16 +34,29 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &8439432488477752521
-MeshFilter:
+--- !u!65 &8758271183707760624
+BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7168363879398542564}
-  m_Mesh: {fileID: -658413578130124438, guid: 7c657d883a9572141bb3caf27f421d99, type: 3}
---- !u!23 &8443672699738151580
-MeshRenderer:
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 0.54, y: 0.1, z: 0.46}
+  m_Center: {x: 0, y: 0.05, z: 0}
+--- !u!137 &7135839378442595947
+SkinnedMeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
@@ -57,7 +70,7 @@ MeshRenderer:
   m_MotionVectors: 1
   m_LightProbeUsage: 1
   m_ReflectionProbeUsage: 1
-  m_RayTracingMode: 2
+  m_RayTracingMode: 3
   m_RayTraceProcedural: 0
   m_RayTracingAccelStructBuildFlagsOverride: 0
   m_RayTracingAccelStructBuildFlags: 1
@@ -68,8 +81,8 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: a38092f20e8a6bc4988ea500046d12ec, type: 2}
-  - {fileID: 2100000, guid: 0ca8499e9b2aa1444998c9dec24143fa, type: 2}
   - {fileID: 2100000, guid: 8e3451b2c0a04e948a86369c151cf96f, type: 2}
+  - {fileID: 2100000, guid: 0ca8499e9b2aa1444998c9dec24143fa, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -92,25 +105,35 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_MaskInteraction: 0
-  m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &8758271183707760624
-BoxCollider:
+  serializedVersion: 2
+  m_Quality: 0
+  m_UpdateWhenOffscreen: 0
+  m_SkinnedMotionVectors: 1
+  m_Mesh: {fileID: -658413578130124438, guid: 7c657d883a9572141bb3caf27f421d99, type: 3}
+  m_Bones: []
+  m_BlendShapeWeights: []
+  m_RootBone: {fileID: 0}
+  m_AABB:
+    m_Center: {x: 0, y: 0.060000002, z: 0}
+    m_Extent: {x: 0.4, y: 0.125, z: 0.35}
+  m_DirtyAABB: 0
+--- !u!114 &485139705629225974
+MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7168363879398542564}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 1
-  m_ProvidesContacts: 0
   m_Enabled: 1
-  serializedVersion: 3
-  m_Size: {x: 0.543918, y: 0.09040707, z: 0.4595359}
-  m_Center: {x: -0.016594127, y: 0.045203537, z: -0.012980528}
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98b065a8c8138fd4d9baf73c9d88cfd5, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PullAway
+  prompt: "\uC7AC \uAC70\uB974\uAE30"
+  seconds: 3
+  shape: {fileID: 7135839378442595947}
+  blockedWater: {fileID: 0}
+  drainSeconds: 1.6
+  scoops: 5
+  container: {fileID: 0}
+  containerRise: 0.16

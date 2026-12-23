@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8703073673856793722}
   - component: {fileID: 544932616390421222}
   - component: {fileID: 1639841756288006061}
+  - component: {fileID: 7637840347661466541}
   m_Layer: 0
   m_Name: GlassLumps
   m_TagString: Untagged
@@ -68,10 +69,8 @@ MeshRenderer:
   m_RendererPriority: 0
   m_Materials:
   - {fileID: 2100000, guid: 31fd2dc7841cd83459713b362fdf3c1f, type: 2}
-  - {fileID: 2100000, guid: e947e5d90d6829a45a564c53766ce3dc, type: 2}
-  - {fileID: 2100000, guid: f3ef545ba19d10c49a8c1ccff4927b9d, type: 2}
+  - {fileID: 2100000, guid: a9203bd6820ab054d9f4a23c96d547a5, type: 2}
   - {fileID: 2100000, guid: 8e3451b2c0a04e948a86369c151cf96f, type: 2}
-  - {fileID: 2100000, guid: 0ca8499e9b2aa1444998c9dec24143fa, type: 2}
   - {fileID: 2100000, guid: a38092f20e8a6bc4988ea500046d12ec, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
@@ -115,5 +114,21 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.27621394, y: 0.042339675, z: 0.3140551}
-  m_Center: {x: 0.0157559, y: 0.021169838, z: -0.0069438443}
+  m_Size: {x: 0.22, y: 0.07, z: 0.17}
+  m_Center: {x: 0.02, y: 0.035, z: 0}
+--- !u!114 &7637840347661466541
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7069275449953790597}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+  kind: 0
+  wrappedBody: {fileID: 0}
+  cargo: {fileID: 0}
+  carriedMesh: {fileID: 0}

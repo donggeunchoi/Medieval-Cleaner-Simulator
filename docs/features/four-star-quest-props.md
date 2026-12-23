@@ -6,7 +6,7 @@
 
 - 의뢰 번호마다 `Art/Quests/Star4/<번호>`에 모델(`SM_*.fbx`)과 재질(`M_*.mat`)을, `Prefabs/Art/<번호>`에 같은 이름의 프리팹을 둔다. 청소 목표 하나에 모델 하나가 대응한다.
 - `Art/Quests/Star4/QuestLetters_4star.csv`는 원본 의뢰서 사이트에서 별 4개만 뽑은 정리용 목록이다. 게임이 읽는 `Data/QuestLetters.csv`에는 넣지 않았다.
-- 10번은 [숲가 약초 작업실](herb-workshop.md), 11번은 [성당 지하 납골당](crypt.md), 43번은 [왕궁 알현실](throne-room.md), 44번은 [영주관 연회장](ballroom.md), 45번은 [항구 축제장의 나무 고래](wooden-whale.md), 46번은 [옛 수도원 회랑](cloister.md)에 치우는 동작과 테스트 씬이 있다. 나머지 9건은 모양과 충돌체만 있고 동작을 연결하지 않았다.
+- 10번은 [숲가 약초 작업실](herb-workshop.md), 11번은 [성당 지하 납골당](crypt.md), 43번은 [왕궁 알현실](throne-room.md), 44번은 [영주관 연회장](ballroom.md), 45번은 [항구 축제장의 나무 고래](wooden-whale.md), 46번은 [옛 수도원 회랑](cloister.md), 47번은 [왕립 유리 공방](glassworks.md)에 치우는 동작과 테스트 씬이 있다. 나머지 8건은 모양과 충돌체만 있고 동작을 연결하지 않았다.
 - 줍거나 걷는 물건의 충돌체는 막히게, 바닥과 가구에 붙은 오염의 충돌체는 트리거로 두었다.
 - 원점은 바닥면이다. 거미줄(CryptCobweb, BeamCobweb)은 세워진 모양이며 원점이 모서리다. 벽에 붙는 수초(WallWaterweed)와 그을음(LampSoot)은 눕혀 만들었으므로 X축으로 -90도 돌려 세운다.
 - 가구와 배경은 포함하지 않는다. 동작을 연결한 의뢰의 테스트 씬에만 배치했고 반복 생성하지 않으므로 풀을 두지 않는다.

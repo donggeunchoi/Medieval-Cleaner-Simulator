@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8728345822825133781}
   - component: {fileID: 4063716386652280031}
   - component: {fileID: 2091643003927783505}
+  - component: {fileID: 2438608395359781826}
   m_Layer: 0
   m_Name: WorkbenchSoot
   m_TagString: Untagged
@@ -67,8 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 0be1fd459fbe9ba48988ad31019ee16e, type: 2}
-  - {fileID: 2100000, guid: 0ca8499e9b2aa1444998c9dec24143fa, type: 2}
+  - {fileID: 2100000, guid: 17d16b9d052db494ab21b34021ac45d2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.42837286, y: 0.02, z: 0.42986363}
-  m_Center: {x: -0.007946007, y: 0.01, z: -0.0053120255}
+  m_Size: {x: 0.45747373, y: 0.04, z: 0.420959}
+  m_Center: {x: -0.01295346, y: 0.004491382, z: -0.013711236}
+--- !u!114 &2438608395359781826
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 661489838995707424}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 44
+  variation: 0
