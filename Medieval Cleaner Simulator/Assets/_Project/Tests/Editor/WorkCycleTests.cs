@@ -8,7 +8,7 @@ using UnityEngine;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-// 의뢰서 13번, 03번, 66번, 16번, 19번을 이어서 돌리고 완료한 의뢰를 다시 맡는다.
+// 의뢰서 13번, 03번, 66번, 16번, 19번, 21번을 이어서 돌리고 완료한 의뢰를 다시 맡는다.
 public sealed class WorkCycleTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
@@ -170,12 +170,13 @@ public sealed class WorkCycleTests
         }
         Assert.IsTrue(fields.All(_field => !_field.gameObject.activeSelf));
         var order = new SerializedObject(cycle).FindProperty("fields");
-        Assert.AreEqual(5, order.arraySize);
+        Assert.AreEqual(6, order.arraySize);
         CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 6);
         CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 0);
+        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 8, 0);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
         var hands = roots.SelectMany(_root => _root.GetComponentsInChildren<PlayerHands>(true)).Single();
         Assert.IsNotNull(new SerializedObject(hands).FindProperty("broomItem").objectReferenceValue);
@@ -291,7 +292,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual("의뢰 대기 중", remaining.text);
         Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "버들나루"));
         Assert.IsNull(quest.Current);
-        Assert.AreEqual("03,66,16,19", Posted());
+        Assert.AreEqual("03,66,16,19,21", Posted());
         Assert.IsFalse(quest.Accept("13").Ok, "모두 열리기 전 재수락");
 
         Assert.AreEqual("03", ShownLetter());
@@ -334,7 +335,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual("의뢰 대기 중", remaining.text);
         Assert.AreEqual(0, BagCount(), "종탑의 깃털을 다음 현장에 가져가지 않는다");
 
-        Assert.AreEqual("13,03,66,16,19", Posted());
+        Assert.AreEqual("13,03,66,16,19,21", Posted());
         Assert.AreEqual("66", ShownLetter());
         Assert.IsTrue(quest.Accept("66").Ok);
         var bakeryImage = CheckLoading(quest.Current);
@@ -386,7 +387,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(0, BundleCount(), "들고 있던 보따리는 마을로 가져오지 않는다");
         Assert.IsTrue(IsBareHanded());
         Assert.AreEqual(0, BagCount());
-        Assert.AreEqual("13,03,66,16,19", Posted());
+        Assert.AreEqual("13,03,66,16,19,21", Posted());
         Assert.IsFalse(quest.Accept("18").Ok);
 
         // 필경소의 잉크는 작은 천으로만 닦인다
@@ -433,6 +434,30 @@ public sealed class WorkCycleTests
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
 
+        // 요람의 톱밥은 작은 솔로만 털린다
+        silver = user.Silver;
+        Assert.IsTrue(quest.Accept("21").Ok);
+        var carpentryImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(millImage, carpentryImage);
+        yield return WaitFor(EQuestPhase.Working);
+        var shop = Object.FindAnyObjectByType<QuestField>();
+        Assert.IsTrue(map.transform.Find("Plan 21").gameObject.activeInHierarchy);
+        Assert.Less(Vector3.Distance(player.transform.position, shop.Entry.position), 0.5f);
+        StringAssert.Contains("8 / 8", remaining.text);
+        Assert.IsNotEmpty(MapDebris(), "톱밥이 지도에 보인다");
+        foreach (var sawdust in shop.GetComponentsInChildren<FloorDirt>())
+        {
+            Clean(sawdust, "Broom", 1f);
+            Assert.AreEqual(EQuestPhase.Working, quest.Phase);
+            Clean(sawdust, "Brush", 1f);
+        }
+        Assert.IsEmpty(MapDebris());
+        Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Call(cycle, "Finish");
+        Assert.AreEqual(silver + 18, user.Silver);
+        Call(cycle, "CloseResult");
+        yield return WaitFor(EQuestPhase.Board);
+
         // 완료한 의뢰를 다시 맡으면 현장이 처음 상태로 돌아오고 보상도 다시 나온다
         silver = user.Silver;
         yield return Repeat("13", "6 / 6");
@@ -448,14 +473,16 @@ public sealed class WorkCycleTests
         Assert.AreNotEqual(scriptoriumImage, loadingImage.texture);
         yield return Repeat("19", "11 / 11");
         Assert.AreNotEqual(millImage, loadingImage.texture);
-        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16, user.Silver);
+        yield return Repeat("21", "8 / 8");
+        Assert.AreNotEqual(carpentryImage, loadingImage.texture);
+        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18, user.Silver);
         Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(40, user.GetEXP());
+        Assert.AreEqual(60, user.GetEXP());
         Assert.AreEqual("평판  1", reputation.text);
-        Assert.AreEqual("경험치  40", experience.text);
-        Assert.AreEqual("13,03,66,16,19", Posted());
+        Assert.AreEqual("경험치  60", experience.text);
+        Assert.AreEqual("13,03,66,16,19,21", Posted());
         yield return Repeat("13", "6 / 6");
-        Assert.AreEqual("경험치  50", experience.text);
+        Assert.AreEqual("경험치  70", experience.text);
         StoreManager.Instance.StartNewGame();
         yield return null;
         yield return null;
@@ -515,8 +542,8 @@ public sealed class WorkCycleTests
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
-        // 씬에 배치한 원본 다섯 개만 남고 사본과 주운 쓰레기는 쌓이지 않는다
-        Assert.AreEqual(5, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
+        // 씬에 배치한 원본 여섯 개만 남고 사본과 주운 쓰레기는 쌓이지 않는다
+        Assert.AreEqual(6, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
         Assert.AreEqual(16, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
         Assert.AreEqual(0, BundleCount());
         Assert.AreEqual(0, BagCount());

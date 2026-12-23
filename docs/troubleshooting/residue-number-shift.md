@@ -10,6 +10,8 @@
 - `Prefabs/Dirt`의 FlourPrints_A·B, FlourSpill_A·B를 `residue: 60`으로 바꿨다.
 - `WaterMillTests.ScenesHaveFlourAndBuilding_AndStayOutOfBuild`가 밀가루 11곳의 종류 이름이 Flour인지 확인한다.
 
+2026-12-23 [마을 목공소](../features/village-carpentry.md)를 합칠 때 재발했다. Sawdust가 쓰던 57번은 main의 GreenFootprints였다. 그대로 두면 톱밥이 초록 발자국으로 바뀌고 대걸레로 지워진다. Sawdust를 61번으로 옮기고 톱밥 프리팹 4종을 `residue: 61`로 바꿨으며, CarpentryTests에도 종류 이름 검사를 넣었다. 합친 상태에서 EditMode 전체 240건이 통과했다.
+
 오염 종류를 추가한 브랜치를 합칠 때는 `EResidue`의 순서와 자기 프리팹의 `residue` 값을 함께 확인한다.
 
 ## 검증 결과

@@ -107,6 +107,8 @@ public sealed class ForgeSceneTests
     [TestCase("Shop", "상점 열기")]
     [TestCase("WaterMill", "물레방앗간")]
     [TestCase("WaterMillInterior", "물레방앗간")]
+    [TestCase("Carpentry", "마을 목공소")]
+    [TestCase("CarpentryInterior", "마을 목공소")]
     [TestCase("SouthStable", "남문 마구간")]
     [TestCase("ToolShop", "마을 도구 상점")]
     [TestCase("ToolShopInterior", "마을 도구 상점")]

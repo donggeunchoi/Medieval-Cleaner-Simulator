@@ -163,7 +163,7 @@ Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, Econo
 
 2안 적용. `Prefabs/UI/QuestLoading.prefab`과 `Features/UI/QuestLoading/QuestLoadingView.cs`를 첫 아침과 정식 의뢰에서 공유한다. 수락한 의뢰 번호·장소·본문 첫 문단·의뢰인과 [준비 단계별 진행률](first-morning.md#집에서-의뢰지로-이동)을 표시한다.
 
-배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
+배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg, 마을 목공소(21)는 CarpentryA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
 
 Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.
 
