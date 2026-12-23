@@ -11,6 +11,10 @@ internal sealed class BareArms
     private float landing;
     private float fallSpeed;
 
+    // 보자기나 물건을 잡는 동안에는 손가락을 펴지 않는다.
+    internal bool LeftGrips { get; private set; }
+    internal bool RightGrips { get; private set; }
+
     internal BareArms(Transform _left, Transform _right)
     {
         left = _left;
@@ -21,6 +25,8 @@ internal sealed class BareArms
 
     internal void Move(Vector3 _velocity, bool _grounded, bool _crouching, float _runSpeed)
     {
+        LeftGrips = false;
+        RightGrips = false;
         float dt = Time.deltaTime;
         float blend = 1f - Mathf.Exp(-13f * dt);
         float speed = new Vector2(_velocity.x, _velocity.z).magnitude;
@@ -46,6 +52,7 @@ internal sealed class BareArms
     {
         Vector3 grip = _tied ? new Vector3(-0.30f, -0.075f, 0.57f) : new Vector3(-0.39f, -0.125f, 0.55f);
         left.SetLocalPositionAndRotation(grip, Quaternion.Euler(-10f, 18f, -24f));
+        LeftGrips = true;
     }
 
     internal void Deposit(float _progress)
@@ -55,6 +62,7 @@ internal sealed class BareArms
         Vector3 position = Vector3.Lerp(right.localPosition, new Vector3(-0.122f, -0.02f, 0.58f), reach);
         Quaternion rotation = Quaternion.Slerp(right.localRotation, Quaternion.Euler(-14f, -32f, -10f), reach);
         right.SetLocalPositionAndRotation(position, rotation);
+        RightGrips = _progress < 0.7f;
     }
 
     // 양손을 뻗어 붙잡고 번갈아 당긴다. 진행도가 늘 때만 손이 움직인다.
@@ -64,17 +72,22 @@ internal sealed class BareArms
         float heave = Mathf.Sin(_progress * heaves * 2f * Mathf.PI);
         left.SetLocalPositionAndRotation(new Vector3(-0.13f, -0.13f, 0.62f + 0.07f * heave), Quaternion.Euler(-14f, 28f, -16f));
         right.SetLocalPositionAndRotation(new Vector3(0.13f, -0.13f, 0.62f - 0.07f * heave), Quaternion.Euler(-14f, -28f, 16f));
+        LeftGrips = true;
+        RightGrips = true;
     }
 
     private void Pose(Transform _hand, float _side)
     {
         float swing = Mathf.Sin(phase) * stride * _side;
         float breath = Mathf.Sin(Time.time * 1.8f) * 0.004f * (1f - stride);
-        float x = 0.29f - stride * 0.046f - swing * 0.024f + lift * 0.028f;
-        float y = -0.195f + breath + stride * 0.036f + swing * 0.055f + lift * 0.092f - crouch * 0.02f;
-        float z = 0.54f + swing * 0.08f - crouch * 0.03f;
+        // 걸을 때는 팔을 내려 앞으로 온 손만 화면에 올라오고 뒤로 간 손은 아래로 빠지게 한다.
+        float walk = Mathf.Clamp01(stride * 2f);
+        float x = 0.29f - walk * 0.015f - swing * 0.05f + lift * 0.028f;
+        float y = -0.195f + breath - walk * 0.1f + swing * 0.17f + lift * 0.092f - crouch * 0.02f;
+        float z = 0.54f - walk * 0.05f + swing * 0.17f - crouch * 0.03f;
         Vector3 position = new Vector3(x * _side, y, z);
-        Quaternion rotation = Quaternion.Euler(-6f - swing * 12f - lift * 14f, -_side * (12f + swing * 8f), _side * (24f + swing * 9f));
+        // 손을 세워 엄지가 위로, 손바닥이 안쪽으로 오게 한다. 손목은 팔뚝을 따라가도록 거의 꺾지 않는다.
+        Quaternion rotation = Quaternion.Euler(-6f + walk * 6f + swing * 4f - lift * 14f, -_side * 12f, _side * (-31f + swing * 4f));
         _hand.SetLocalPositionAndRotation(position, rotation);
     }
 }

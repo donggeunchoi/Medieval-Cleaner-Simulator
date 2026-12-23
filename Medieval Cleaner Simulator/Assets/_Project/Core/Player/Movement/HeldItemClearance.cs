@@ -18,6 +18,7 @@ public sealed class HeldItemClearance : MonoBehaviour
 
     private const float WallGap = 0.02f;
     private const float FingerLength = 0.12f;
+    private const float OpenFingerLength = 0.22f;
     private const float SampleGap = 0.08f;
 
     [SerializeField] private FirstPersonArms arms;
@@ -142,8 +143,9 @@ public sealed class HeldItemClearance : MonoBehaviour
         }
 
         Vector3 hand = _arm.Hand.position;
-        float knuckles = FreeScale(hand + (hand - _arm.Fore.position).normalized * FingerLength);
-        return Mathf.Min(knuckles, FreeScale(hand + transform.forward * FingerLength));
+        float length = Mathf.Lerp(FingerLength, OpenFingerLength, _arm.Openness);
+        float knuckles = FreeScale(hand + (hand - _arm.Fore.position).normalized * length);
+        return Mathf.Min(knuckles, FreeScale(hand + transform.forward * length));
     }
 
     private float FreeScale(Vector3 _point)
