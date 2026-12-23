@@ -27,6 +27,17 @@ public sealed class VillageInteractionView : MonoBehaviour
     [SerializeField] private NpcTalkView npcTalk;
     [SerializeField] private CanvasGroup pollution;
     [SerializeField] private CanvasGroup remaining;
+    // 집 안처럼 같은 의뢰서를 붙인 다른 게시판. 순서는 letterIds와 같다.
+    [System.Serializable]
+    private class BoardSpot
+    {
+        [SerializeField] internal Transform surface;
+        [SerializeField] internal RectTransform[] papers;
+        [SerializeField] internal GameObject[] highlights;
+    }
+
+    [SerializeField] private BoardSpot[] otherBoards;
+    private BoardSpot spot;
     private int highlighted = -1;
     private const int None = -2;
     private const int Board = -1;
@@ -52,6 +63,7 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 게시판으로 돌아올 때마다 아직 해 보지 않은 의뢰서를 먼저 펼친다
     private void OnQuestChanged()
     {
+        ShowPostedPapers();
         bool working = quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready;
         pollution.alpha = remaining.alpha = working ? 1f : 0f;
         if (quest.Phase == EQuestPhase.Board)
@@ -119,8 +131,10 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         Vector3 origin = eyes.position;
         Vector3 forward = eyes.forward;
-        Vector3 offset = board ? board.position - origin : Vector3.zero;
-        if (board && offset.sqrMagnitude <= reach * reach && Vector3.Dot(board.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
+        SelectBoard(origin);
+        Transform surface = Surface;
+        Vector3 offset = surface ? surface.position - origin : Vector3.zero;
+        if (surface && offset.sqrMagnitude <= reach * reach && Vector3.Dot(surface.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
         {
             int hit = PaperAt(origin, forward);
             if (hit < 0)
@@ -180,18 +194,56 @@ public sealed class VillageInteractionView : MonoBehaviour
         action.text = check.Ok ? "[E] 구매" : check.Message;
     }
 
+    // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서다.
+    private void ShowPostedPapers()
+    {
+        var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
+        for (int i = 0; i < letterIds.Length; i++)
+        {
+            bool visible = posted.Contains(letterIds[i]);
+            papers[i].gameObject.SetActive(visible);
+            foreach (BoardSpot other in otherBoards)
+            {
+                other.papers[i].gameObject.SetActive(visible);
+            }
+        }
+    }
+
+    private Transform Surface => spot == null ? board : spot.surface;
+    private RectTransform[] Papers => spot == null ? papers : spot.papers;
+    private GameObject[] Highlights => spot == null ? highlights : spot.highlights;
+
+    private void SelectBoard(Vector3 _origin)
+    {
+        BoardSpot next = null;
+        foreach (BoardSpot other in otherBoards)
+        {
+            if ((other.surface.position - _origin).sqrMagnitude <= reach * reach)
+            {
+                next = other;
+                break;
+            }
+        }
+        if (spot != next)
+        {
+            Highlight(-1);
+            spot = next;
+        }
+    }
+
     // 게시판 옆이나 종이 사이의 빈 공간에서는 의뢰를 열지 않는다.
     private int PaperAt(Vector3 _origin, Vector3 _forward)
     {
         var ray = new Ray(_origin, _forward);
-        if (!new Plane(board.forward, papers[0].position).Raycast(ray, out float distance))
+        RectTransform[] targets = Papers;
+        if (!new Plane(Surface.forward, targets[0].position).Raycast(ray, out float distance))
         {
             return -1;
         }
         Vector3 point = ray.GetPoint(distance);
-        for (int i = 0; i < papers.Length; i++)
+        for (int i = 0; i < targets.Length; i++)
         {
-            if (papers[i].rect.Contains(papers[i].InverseTransformPoint(point)))
+            if (targets[i].gameObject.activeSelf && targets[i].rect.Contains(targets[i].InverseTransformPoint(point)))
             {
                 return i;
             }
@@ -207,12 +259,12 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         if (highlighted >= 0)
         {
-            highlights[highlighted].SetActive(false);
+            Highlights[highlighted].SetActive(false);
         }
         highlighted = _index;
         if (_index >= 0)
         {
-            highlights[_index].SetActive(true);
+            Highlights[_index].SetActive(true);
         }
     }
 
@@ -220,7 +272,7 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         var letter = letters[page];
         Highlight(page);
-        heading.text = $"의뢰 게시판    {page + 1:00} / {letters.Count}";
+        heading.text = $"의뢰 게시판    {letter.Id}번";
         title.text = letter.Title;
         detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
         action.text = "[E]  상세보기   ·   좌클릭";

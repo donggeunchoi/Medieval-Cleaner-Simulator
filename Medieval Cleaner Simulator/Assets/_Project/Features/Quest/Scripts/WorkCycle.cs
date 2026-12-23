@@ -40,6 +40,9 @@ public sealed class WorkCycle : MonoBehaviour
     private bool crossing;
     private bool moved;
 
+    // 플레이어를 옮긴 직후 알린다. 참이면 의뢰 현장, 거짓이면 복귀 지점이다.
+    internal event System.Action<bool> PlayerMoved;
+
     private void Start()
     {
         quest = QuestManager.Instance;
@@ -183,6 +186,7 @@ public sealed class WorkCycle : MonoBehaviour
             progress.Follow(null);
             field.Discard();
         }
+        PlayerMoved?.Invoke(_toField);
     }
 
     private void CheckField()
