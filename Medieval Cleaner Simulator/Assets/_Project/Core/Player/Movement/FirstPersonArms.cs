@@ -16,6 +16,9 @@ public sealed class FirstPersonArms : MonoBehaviour
         [SerializeField] private Vector3 gripAxis;
         [SerializeField] private Vector3 pole;
         [SerializeField] private Transform[] targets;
+        [SerializeField] private Transform openTarget;
+        [SerializeField] private Transform[] fingers;
+        [SerializeField] private Quaternion[] openFingers;
 
         private Vector3 upperRestPosition;
         private Quaternion upperRest;
@@ -23,10 +26,14 @@ public sealed class FirstPersonArms : MonoBehaviour
         private Quaternion handRest;
         private float upperLength;
         private float foreLength;
+        private Quaternion[] gripFingers;
+        private Transform lastTarget;
 
         internal Transform Fore => fore;
         internal Transform Hand => hand;
+        internal Transform[] Fingers => fingers;
         internal bool Visible { get; private set; }
+        internal float Openness { get; private set; }
 
         internal void Initialize()
         {
@@ -36,9 +43,10 @@ public sealed class FirstPersonArms : MonoBehaviour
             handRest = hand.localRotation;
             upperLength = Vector3.Distance(upper.position, fore.position);
             foreLength = Vector3.Distance(fore.position, hand.position);
+            gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
@@ -49,8 +57,11 @@ public sealed class FirstPersonArms : MonoBehaviour
             upper.localScale = Visible ? Vector3.one : Vector3.one * HiddenScale;
             if (!Visible)
             {
+                lastTarget = null;
                 return;
             }
+
+            BendFingers(target, _gripping);
 
             // 쥔 손의 막대 축을 표식의 위쪽에 맞추고, 아래팔은 어깨 쪽을 향하게 돌린다.
             Vector3 axis = hand.TransformDirection(gripAxis);
@@ -93,6 +104,18 @@ public sealed class FirstPersonArms : MonoBehaviour
             hand.rotation = handGoal;
         }
 
+        // 맨손일 때만 손가락을 편다. 도구로 바꿀 때는 자루가 손가락을 뚫지 않도록 바로 쥔다.
+        private void BendFingers(Transform _target, bool _gripping)
+        {
+            float goal = _target == openTarget && !_gripping ? 1f : 0f;
+            Openness = _target == lastTarget ? Mathf.MoveTowards(Openness, goal, Time.deltaTime * FingerSpeed) : goal;
+            lastTarget = _target;
+            for (int i = 0; i < fingers.Length; i++)
+            {
+                fingers[i].localRotation = Quaternion.Slerp(gripFingers[i], openFingers[i], Openness);
+            }
+        }
+
         private Transform ActiveTarget()
         {
             foreach (Transform t in targets)
@@ -108,8 +131,10 @@ public sealed class FirstPersonArms : MonoBehaviour
     }
 
     private const float HiddenScale = 0.001f;
+    private const float FingerSpeed = 8f;
 
     [SerializeField] private Transform view;
+    [SerializeField] private PlayerHands hands;
     [SerializeField, Range(0.5f, 1f)] private float reachRatio = 0.95f;
     [SerializeField, Range(0f, 1f)] private float twistShare = 0.6f;
     [SerializeField] private Arm left = new Arm();
@@ -126,7 +151,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare);
-        right.Solve(view, reachRatio, twistShare);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips);
     }
 }
