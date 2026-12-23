@@ -25,6 +25,7 @@ public sealed class FieldHudView : MonoBehaviour
     [SerializeField] private FieldPlan[] plans;
     // 의뢰 현장이 있는 씬에서만 연결한다.
     [SerializeField] private MapDebrisView debris;
+    [SerializeField] private SurfaceProgressView preview;
     private FieldPlan currentPlan;
     private Transform fieldRoot;
 
@@ -63,9 +64,18 @@ public sealed class FieldHudView : MonoBehaviour
         }
         user.Changed.Subscribe(_ => RefreshBalance()).AddTo(this);
         RefreshBalance();
+        if (preview)
+        {
+            debris.ShowPreview(origin, pixelsPerUnit);
+            counts[0] = preview.Litter.Count + preview.PullTargets.Count;
+            preview.TargetsChanged += RefreshWork;
+        }
         foreach (var surface in surfaces)
         {
-            surface.ProgressChanged += RefreshWork;
+            if (!preview)
+            {
+                surface.ProgressChanged += RefreshWork;
+            }
             counts[Group(surface)]++;
         }
         RefreshWork();
@@ -73,6 +83,10 @@ public sealed class FieldHudView : MonoBehaviour
 
     private void OnDestroy()
     {
+        if (preview)
+        {
+            preview.TargetsChanged -= RefreshWork;
+        }
         foreach (var surface in surfaces)
         {
             surface.ProgressChanged -= RefreshWork;
@@ -97,6 +111,17 @@ public sealed class FieldHudView : MonoBehaviour
         {
             totals[Group(surface)] += surface.Progress;
         }
+        if (preview)
+        {
+            foreach (var item in preview.Litter)
+            {
+                totals[0] += item.IsCollected ? 1f : 0f;
+            }
+            foreach (var pull in preview.PullTargets)
+            {
+                totals[0] += pull.Progress;
+            }
+        }
         for (int i = 0; i < percentages.Length; i++)
         {
             if (counts[i] == 0)
@@ -104,6 +129,10 @@ public sealed class FieldHudView : MonoBehaviour
                 continue;
             }
             int percent = Mathf.FloorToInt(100f * totals[i] / counts[i]);
+            if (preview)
+            {
+                percent = 100 - percent;
+            }
             if (last[i] != percent)
             {
                 last[i] = percent;

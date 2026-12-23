@@ -35,6 +35,8 @@ public sealed class NpcTalkView : MonoBehaviour
         return Application.isFocused && Cursor.lockState == CursorLockMode.Locked && movement.enabled && hands.enabled && !wheel.IsOpen && !hands.Window.Active;
     }
 
+    internal bool IsAimingAtNpc => isActiveAndEnabled && AimedNpc() != null;
+
     private NpcTalk AimedNpc()
     {
         if (!Physics.Raycast(eyes.position, eyes.forward, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))

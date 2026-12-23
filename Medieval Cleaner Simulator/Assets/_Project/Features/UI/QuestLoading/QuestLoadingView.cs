@@ -30,16 +30,19 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     // 첫 아침과 정식 의뢰의 화면이 달라도 같은 현장은 직전 구도와 교대한다.
     private static readonly Dictionary<string, bool> lastView = new Dictionary<string, bool>();
+    private const float RenderTimeout = 15f;
     private const float FadeDuration = 0.4f;
     private Transform eyes;
     private Action activate;
     private Action position;
     private Step step;
     private float elapsed;
+    private bool preview;
     private bool rendered;
 
-    internal void Begin(QuestLetter _letter, Transform _eyes, Action _activate, Action _position)
+    internal void Begin(QuestLetter _letter, Transform _eyes, Action _activate, Action _position, bool _preview = false)
     {
+        preview = _preview;
         eyes = _eyes;
         activate = _activate;
         position = _position;
@@ -56,12 +59,21 @@ public sealed class QuestLoadingView : MonoBehaviour
             if (matches)
             {
                 bool alternate = lastView.TryGetValue(_letter.Id, out bool previous) && !previous;
+#if UNITY_EDITOR
+                // 테스트 씬은 Play를 다시 시작해도 같은 에디터 세션에서 다음 배경을 사용한다.
+                if (preview)
+                {
+                    string key = "QuestLoadingView.Next." + _letter.Id;
+                    alternate = UnityEditor.SessionState.GetBool(key, false);
+                    UnityEditor.SessionState.SetBool(key, !alternate);
+                }
+#endif
                 lastView[_letter.Id] = alternate;
                 background.texture = alternate ? location.second : location.first;
             }
         }
         elapsed = 0f;
-        panel.alpha = 0f;
+        panel.alpha = preview ? 1f : 0f;
         SetStep(Step.Departing, "의뢰지로 이동 중");
         gameObject.SetActive(true);
     }
@@ -73,7 +85,7 @@ public sealed class QuestLoadingView : MonoBehaviour
             case Step.Departing:
             {
                 elapsed += _delta;
-                panel.alpha = Mathf.SmoothStep(0f, 1f, elapsed / FadeDuration);
+                panel.alpha = preview ? 1f : Mathf.SmoothStep(0f, 1f, elapsed / FadeDuration);
                 if (elapsed >= FadeDuration)
                 {
                     SetStep(Step.Activating, "현장 준비 중");
@@ -89,6 +101,7 @@ public sealed class QuestLoadingView : MonoBehaviour
             case Step.Positioning:
             {
                 position();
+                elapsed = 0f;
                 rendered = false;
                 SetStep(Step.Rendering, "첫 화면 렌더링 중");
                 RenderPipelineManager.endCameraRendering += OnCameraRendered;
@@ -96,10 +109,18 @@ public sealed class QuestLoadingView : MonoBehaviour
             }
             case Step.Rendering:
             {
+                elapsed += Time.unscaledDeltaTime;
                 if (rendered || Application.isBatchMode)
                 {
                     elapsed = 0f;
                     SetStep(Step.Ready, "현장 준비 완료");
+                }
+                else if (elapsed >= RenderTimeout)
+                {
+                    // 렌더 콜백 누락 시 완료를 가장하지 않고 조작을 복구한다.
+                    Debug.LogWarning("첫 화면 렌더 확인 시간 초과. 로딩 화면을 닫습니다.", this);
+                    gameObject.SetActive(false);
+                    return true;
                 }
                 break;
             }
@@ -131,6 +152,12 @@ public sealed class QuestLoadingView : MonoBehaviour
     {
         if (_camera.transform == eyes)
         {
+#if UNITY_EDITOR
+            if (preview && UnityEditor.ShaderUtil.anythingCompiling)
+            {
+                return;
+            }
+#endif
             rendered = true;
             RenderPipelineManager.endCameraRendering -= OnCameraRendered;
         }
