@@ -128,3 +128,41 @@ Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
 Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 해금, 현장별 지도, 보상과 복귀를 확인했다. 위치와 진행량을 테스트 코드로 제어하고 Unity 버튼에 클릭 이벤트를 전달했다. 실제 마우스·키보드 입력은 별도 확인 대상이다. [지도 복구 기록](../troubleshooting/quest-field-map.md)
+
+## 현장 지도의 오염과 쓰레기
+
+의뢰 현장에 들어가면 왼쪽 위 지도에 아직 치우지 않은 대상을 실제 위치에 표시한다. 오염은 번진 모양 그대로 짙은 청회색 얼룩으로, 주울 쓰레기는 다른 씬의 쓰레기 핀과 같은 붉은 조각으로 그린다. 창문과 벽의 오염은 벽을 따라 놓인 띠로 보인다. 바닥 오염은 닦을수록 옅어지고 다 닦으면 사라진다. 쓰레기는 보자기에 담기면 사라진다. 마을 지도에는 표시하지 않는다.
+
+- `Features/UI/MapDebrisView.cs`가 표식 전체를 메시 하나로 그린다. Main과 WorkCycle_Test의 MapFrame 아래 Debris에 배치했고, 색과 최소 크기는 Inspector에서 조절한다.
+- 대상 목록은 `QuestField`에 연결된 오염과 쓰레기를 그대로 쓴다. 새 현장은 FieldHudView의 Plans에 도면을 추가하면 함께 표시된다. `QuestField.ProgressChanged`가 올 때만 다시 그린다.
+- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다.
+- 종탑처럼 층이 겹치는 현장은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
+- 이 기능은 QuestField를 쓰는 현장에 적용된다. 단독 테스트 씬(Player_Test, SouthStable_Test, BakeryInterior_Test 등)의 지도는 기존 표시를 유지한다.
+
+확인 절차: WorkCycle_Test에서 Play → 13번 수락 → 지도에 발굽 자국 표시 → 대걸레로 닦으면 해당 자국이 옅어지다 사라짐. 66번에서는 나무 조각을 주울 때마다 붉은 조각이 하나씩 사라진다.
+
+검증: 2026-12-23, Unity 6000.4.0f1 배치 모드. WorkCycleTests가 세 현장에서 표식이 도면 안에 그려지고 청소와 수거 뒤 사라지는지 검사한다. 전체 EditMode 121건 통과, 실패·건너뜀 0건. Main과 WorkCycle_Test의 세 현장 지도를 캡처해 위치와 색을 확인했다. 개발자가 WorkCycle_Test의 빵집 현장을 직접 플레이해 지도 표시를 확인했다.
+
+
+## 보상 수령 HUD
+
+표시 문구는 `UIManager.RewardLabel`로 통일했다. `VillageInteractionView`, `QuestDetails`, `WorkCycle`에서 같은 의뢰의 은화와 XP를 표시한다.
+
+`Main`, `Village_Test`, `WorkCycle_Test`의 Forge HUD 아래에 평판과 경험치 텍스트를 배치했다. `Core/Managers/UIManager.cs`가 최초 표시 후 `UserManager.RewardCompleted`의 true 알림 또는 별도 `GameReset` 알림을 UniRx 메인 스레드에서 받아 두 값을 다시 읽는다. 새 게임 초기화는 수령 횟수에 포함하지 않는다. `ShopScreen.cs`와 `EconomyLedgerView.cs`의 평판도 같은 구독 방식을 쓴다. 잔액과 구매 정보는 기존 변경 알림을 유지한다.
+
+`QuestManager`가 진행 단계를 관리한다. UI는 의뢰 수락, 청소 진행, 구매, 실패한 정산에서 평판과 경험치를 새로 읽지 않는다. 확인 절차는 `Tests/Editor/WorkCycleTests.cs`의 실제 수령 전후 경험치와 100 XP 도달 시 평판 비교와 `EconomyManagersTests.cs`의 중복 수령 알림 횟수 검사다.
+
+Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, EconomyManagersTests 25건, ForgeSceneTests 18건, FirstMorningTests 4건, LobbyIntegrationTests 3건, ShopScreenTests 2건.
+
+- 플레이 자동 검증 · 로비 → 첫 아침 → 마구간·종탑·빵집 7회 정산 · 중복 입력 14회 중 알림 7회
+- 누적 은화 163 · 90 XP → 100 XP → 평판 1 · 잔여 0 XP
+
+검증 사본에서 Unity를 시작할 때 발생한 [검색 인덱스 예외와 복구 절차](../troubleshooting/editor-search-index.md).
+
+## 의뢰지 로딩
+
+2안 적용. `Prefabs/UI/QuestLoading.prefab`과 `Features/UI/QuestLoading/QuestLoadingView.cs`를 첫 아침과 정식 의뢰에서 공유한다. 수락한 의뢰 번호·장소·본문 첫 문단·의뢰인과 [준비 단계별 진행률](first-morning.md#집에서-의뢰지로-이동)을 표시한다.
+
+배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
+
+Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.

@@ -59,6 +59,38 @@ public sealed class WorkCycleTests
         }
     }
 
+    // 지도에 그린 오염과 쓰레기의 꼭짓점. 모두 도면 안에 있어야 한다
+    private static Vector3[] MapDebris()
+    {
+        var view = Object.FindAnyObjectByType<MapDebrisView>();
+        var populate = typeof(MapDebrisView).GetMethod("OnPopulateMesh", BindingFlags.Instance | BindingFlags.NonPublic, null, new[] { typeof(VertexHelper) }, null);
+        var mesh = new Mesh();
+        using (var helper = new VertexHelper())
+        {
+            populate.Invoke(view, new object[] { helper });
+            helper.FillMesh(mesh);
+        }
+        var vertices = mesh.vertices;
+        Object.DestroyImmediate(mesh);
+        var area = ((RectTransform)view.transform).rect;
+        Assert.IsTrue(vertices.All(_vertex => area.Contains(_vertex)), "도면 밖에 그린 표식");
+        return vertices;
+    }
+
+    private static void Equip(string _tool)
+    {
+        Call(Object.FindAnyObjectByType<PlayerHands>(), "Equip", System.Enum.Parse(typeof(ToolWheel).GetNestedType("ETool", BindingFlags.NonPublic), _tool));
+        Assert.IsFalse(IsBareHanded(), _tool);
+    }
+
+    private static bool IsBareHanded()
+    {
+        var hands = Object.FindAnyObjectByType<PlayerHands>();
+        object Field(string _name) => typeof(PlayerHands).GetField(_name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hands);
+        bool wiping = (bool)typeof(ToolWheel).GetProperty("HasWipingTool", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hands.GetComponent<ToolWheel>());
+        return Field("held") == null && !wiping && !((HandItem)Field("broomItem")).gameObject.activeSelf && !((Transform)Field("handRoot")).gameObject.activeSelf;
+    }
+
     private static object Bag()
     {
         return typeof(PlayerHands).GetField("bag", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(Object.FindAnyObjectByType<PlayerHands>());
@@ -175,14 +207,20 @@ public sealed class WorkCycleTests
         var remaining = hud.Find("Remaining/Count").GetComponent<Text>();
         var map = hud.Find("MapFrame").gameObject;
         int silver = user.Silver;
+        var experience = hud.Find("Reputation and experience/experience").GetComponent<Text>();
+        var reputation = hud.Find("Reputation and experience/reputation").GetComponent<Text>();
+        Assert.AreEqual("평판  " + user.GetReputation(), reputation.text);
+        Assert.AreEqual("경험치  0", experience.text);
         Assert.AreEqual("13", ShownLetter());
         Assert.AreEqual("13", Posted(), "처음에는 마구간만 붙는다");
         Assert.IsFalse(quest.Accept("66").Ok);
         Assert.AreEqual("의뢰 대기 중", remaining.text);
+        Assert.IsEmpty(MapDebris(), "마을 지도에는 현장 오염을 그리지 않는다");
 
         Assert.IsFalse(quest.Accept("18").Ok, "현장이 없는 의뢰는 수락할 수 없다");
         Assert.IsFalse(quest.Settle().Ok);
         Assert.IsTrue(quest.Accept("13").Ok);
+        var stable = CheckLoading(quest.Current);
         Assert.IsFalse(quest.Accept("13").Ok, "이동 중 반복 수락");
         Assert.IsFalse(player.enabled);
         yield return WaitFor(EQuestPhase.Working);
@@ -199,31 +237,44 @@ public sealed class WorkCycleTests
 
         var dirt = field.GetComponentsInChildren<FloorDirt>();
         Assert.AreEqual(6, dirt.Length);
+        int drawn = MapDebris().Length;
+        Assert.Greater(drawn, 0);
         for (int i = 0; i < 5; i++)
         {
             Mop(dirt[i], 1f);
         }
         Mop(dirt[5], 0.5f);
+        Assert.Greater(MapDebris().Length, 0);
+        Assert.Less(MapDebris().Length, drawn);
         Assert.AreEqual(EQuestPhase.Working, quest.Phase);
         Assert.IsFalse(quest.Settle().Ok, "남은 오염이 있으면 정산할 수 없다");
         Assert.AreEqual(silver, user.Silver);
         Mop(dirt[5], 0.5f);
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.IsEmpty(MapDebris());
         Assert.IsTrue(cycle.transform.Find("Finish prompt").gameObject.activeSelf);
 
+        Assert.AreEqual("경험치  0", experience.text);
         int rows = StoreManager.Instance.Ledger.Count;
         Call(cycle, "Finish");
         Call(cycle, "Finish");
         Assert.IsFalse(quest.Settle().Ok);
         Assert.AreEqual(silver + 15, user.Silver);
         Assert.AreEqual(rows + 1, StoreManager.Instance.Ledger.Count);
+        Assert.AreEqual("경험치  0", experience.text);
+        yield return null;
+        yield return null;
+        Assert.AreEqual(10, user.GetEXP());
+        Assert.AreEqual("경험치  10", experience.text);
         Assert.AreEqual(EQuestPhase.Result, quest.Phase);
         Assert.IsFalse(cycle.transform.Find("Finish prompt").gameObject.activeSelf);
         Assert.IsTrue(cycle.transform.Find("Result").gameObject.activeSelf);
         Assert.IsFalse(player.enabled);
 
+        Equip("Mop");
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
+        Assert.IsTrue(IsBareHanded(), "대걸레를 넣고 맨손으로 돌아온다");
         Assert.IsTrue(player.enabled);
         Assert.IsTrue(map.activeSelf);
         Assert.IsTrue(map.transform.Find("Village_Test-Plan").gameObject.activeSelf);
@@ -238,6 +289,8 @@ public sealed class WorkCycleTests
 
         Assert.AreEqual("03", ShownLetter());
         Assert.IsTrue(quest.Accept("03").Ok);
+        var towerImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(stable, towerImage);
         yield return WaitFor(EQuestPhase.Working);
         var tower = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 03").gameObject.activeInHierarchy);
@@ -253,6 +306,7 @@ public sealed class WorkCycleTests
             Clean(dropping, "Brush", 1f);
         }
         StringAssert.Contains("6 / 12", remaining.text);
+        Assert.AreEqual(feathers.Length * 8, MapDebris().Length, "남은 깃털만 테두리와 함께 그린다");
         Assert.AreEqual(EQuestPhase.Working, quest.Phase);
         foreach (var feather in feathers)
         {
@@ -260,17 +314,23 @@ public sealed class WorkCycleTests
             yield return Collect(feather);
         }
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.IsEmpty(MapDebris());
         Assert.AreEqual("오염 제거 완료", remaining.text);
         Call(cycle, "Finish");
         Assert.AreEqual(silver + 15 + 22, user.Silver);
+        Equip("Broom");
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
+        Assert.IsTrue(IsBareHanded(), "빗자루를 넣고 맨손으로 돌아온다");
         Assert.AreEqual("의뢰 대기 중", remaining.text);
         Assert.AreEqual(0, BagCount(), "종탑의 깃털을 다음 현장에 가져가지 않는다");
 
         Assert.AreEqual("13,03,66,16", Posted());
         Assert.AreEqual("66", ShownLetter());
         Assert.IsTrue(quest.Accept("66").Ok);
+        var bakeryImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(towerImage, bakeryImage);
+        Assert.AreNotEqual(stable, bakeryImage);
         yield return WaitFor(EQuestPhase.Working);
         var bakery = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 66").gameObject.activeInHierarchy);
@@ -300,12 +360,14 @@ public sealed class WorkCycleTests
             Clean(stain, "Brush", 1f);
         }
         StringAssert.Contains("4 / 28", remaining.text);
+        Assert.IsNotEmpty(MapDebris(), "창문 얼룩이 남아 있다");
         foreach (var pane in bakery.GetComponentsInChildren<WindowDirt>())
         {
             Assert.AreEqual(EQuestPhase.Working, quest.Phase);
             Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
         }
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+        Assert.IsEmpty(MapDebris());
         Call(cycle, "Finish");
         Assert.AreEqual(silver + 15 + 22 + 32, user.Silver);
         Assert.IsTrue(cycle.GetComponentsInChildren<Text>().Any(_text => _text.text == "바닥의 밀가루 먼지 쓸기 외 4건"));
@@ -313,6 +375,7 @@ public sealed class WorkCycleTests
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
         Assert.AreEqual(0, BundleCount(), "들고 있던 보따리는 마을로 가져오지 않는다");
+        Assert.IsTrue(IsBareHanded());
         Assert.AreEqual(0, BagCount());
         Assert.AreEqual("13,03,66,16", Posted());
         Assert.IsFalse(quest.Accept("18").Ok);
@@ -320,6 +383,8 @@ public sealed class WorkCycleTests
         // 필경소의 잉크는 작은 천으로만 닦인다
         silver = user.Silver;
         Assert.IsTrue(quest.Accept("16").Ok);
+        var scriptoriumImage = CheckLoading(quest.Current);
+        Assert.AreNotEqual(bakeryImage, scriptoriumImage);
         yield return WaitFor(EQuestPhase.Working);
         var scriptorium = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 16").gameObject.activeInHierarchy);
@@ -344,11 +409,41 @@ public sealed class WorkCycleTests
         yield return Repeat("03", "12 / 12");
         Assert.AreEqual(silver + 15 + 22, user.Silver);
         yield return Repeat("66", "28 / 28");
+        var loadingImage = cycle.GetComponentInChildren<QuestLoadingView>(true).transform.Find("Location").GetComponent<RawImage>();
+        Assert.AreNotEqual(bakeryImage, loadingImage.texture);
         yield return Repeat("66", "28 / 28");
+        Assert.AreEqual(bakeryImage, loadingImage.texture);
         yield return Repeat("16", "10 / 10");
+        Assert.AreNotEqual(scriptoriumImage, loadingImage.texture);
         Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18, user.Silver);
+        Assert.AreEqual(1, user.GetReputation());
+        Assert.AreEqual(20, user.GetEXP());
+        Assert.AreEqual("평판  1", reputation.text);
+        Assert.AreEqual("경험치  20", experience.text);
         Assert.AreEqual("13,03,66,16", Posted());
+        yield return Repeat("13", "6 / 6");
+        Assert.AreEqual("경험치  30", experience.text);
+        StoreManager.Instance.StartNewGame();
+        yield return null;
+        yield return null;
+        Assert.AreEqual("평판  0", reputation.text);
+        Assert.AreEqual("경험치  0", experience.text);
+        Assert.AreEqual("13", Posted());
         yield return new ExitPlayMode();
+    }
+
+    private static Texture CheckLoading(QuestLetter _letter)
+    {
+        var view = Object.FindAnyObjectByType<QuestLoadingView>();
+        Assert.IsNotNull(view);
+        var labels = view.GetComponentsInChildren<Text>().Select(_text => _text.text).ToArray();
+        CollectionAssert.Contains(labels, $"의뢰서  ·  {_letter.Id}");
+        CollectionAssert.Contains(labels, _letter.Place);
+        CollectionAssert.Contains(labels, $"— {_letter.Client}");
+        CollectionAssert.Contains(labels, $"“{_letter.Story.Split('\n')[0]}”");
+        var background = view.transform.Find("Location").GetComponent<RawImage>().texture;
+        Assert.IsNotNull(background);
+        return background;
     }
 
     private static IEnumerator Repeat(string _letterId, string _count)

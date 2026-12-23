@@ -12,7 +12,7 @@
 | Ready | 완료 안내가 뜨면 E | 은화 지급 성공 |
 | Result | 보상과 후일담을 읽고 E | 게시판 앞으로 복귀 |
 
-지급은 수락 한 번에 한 번만 가능하다. 복귀 후 다시 조준해 의뢰를 선택한다.
+지급은 수락 한 번에 한 번만 가능하다. 복귀 후 다시 조준해 의뢰를 선택한다. 마을로 돌아오면 들고 있던 청소도구를 넣고 맨손이 된다.
 
 ## 게시판 공개 순서
 
@@ -43,7 +43,7 @@
 
 ## 구성
 
-- `Core/Managers/QuestManager.cs`: 단계와 완료 기록을 관리한다. EconomyManagers.prefab에 있어 Lobby에서 Main으로 넘어가도 유지된다. 은화와 장부는 `StoreManager.CompleteQuestLetter`가 처리한다.
+- `Core/Managers/QuestManager.cs`: 단계와 완료 기록을 관리한다. EconomyManagers.prefab에 있어 Lobby에서 Main으로 넘어가도 유지된다. 현재 의뢰가 Ready일 때만 `TryFinish`에서 완료 기록을 남기고 Current를 비운 뒤 Result로 바꾼다. `UserManager`가 목록 제거와 은화·경험치 지급을 맡고 `StoreManager`는 장부 기록 후 진행도·잔액·보상 순서로 알림을 보낸다. [정산 순서와 우회 차단](../troubleshooting/quest-settlement-order.md)
 - `Features/Quest/Scripts/WorkCycle.cs`: 화면 전환, 플레이어 이동, 완료 안내와 결과 화면을 맡는다. `Prefabs/Quest/WorkCycle.prefab`에 UI가 함께 있다.
 - `Features/Quest/Scripts/QuestField.cs`: 의뢰서 번호, 입장 위치, 오염과 쓰레기 목록을 가진 현장이다. `Prefabs/Quest/`에 의뢰별 프리팹이 있다. 씬에 놓은 원본은 항상 꺼 두고, 입장할 때 WorkCycle이 사본을 만들어 켠 뒤 복귀할 때 지운다. 원본을 치우지 않으므로 같은 의뢰를 다시 맡아도 처음 상태로 시작한다. 한 번에 사본 하나만 있고 화면이 어두울 때 바뀌어 풀링은 하지 않는다.
 
@@ -61,7 +61,7 @@
 - 03번 의뢰서 원문의 도구는 `빗자루+작은 솔`이지만 깃털은 기존 [종탑 소품](bell-tower.md) 결정대로 손으로 줍는다. 원문은 고치지 않았다.
 - 2026-12-22 개발자 결정: 세 번째 현장은 빵집이며 28곳을 모두 치워야 완료한다. 맞는 의뢰서가 없어 66번을 새로 썼다. 번호, 문구, 별 2개, 은화 32닢은 초안이다.
 - 게시판 10종 열람과 현장 3종 수락 조건을 구분한다. 금화 계약의 동작은 유지한다.
-- 은화 의뢰는 작업일, 세금, 평판을 바꾸지 않는다. 기획에서 정해지면 StoreManager에 반영한다.
+- 은화 의뢰는 작업일과 세금을 유지한다. 수령 시 100 XP마다 평판 1을 더한다. `WorkCycle.cs`는 정산 성공 시에만 결과 화면에 은화와 XP를 표시한다.
 - 반복 보상은 첫 보상과 같은 금액이다. 줄이거나 횟수를 제한하는 규칙은 정하지 않았다.
 - 완료 기록은 실행 중에만 유지된다. 저장 기능은 아직 없다. 의뢰 포기도 넣지 않았다.
 
@@ -122,6 +122,24 @@
 
 Unity 6000.4.0f1에서 EditMode 전체 60건 통과, 실패·건너뜀 0건. WorkCycleTests.cs가 Main·WorkCycle_Test·Village_Test의 2행 5열, 10종 중복 여부, 각 종이 조준과 빈칸 무반응을 검사한다. Main 플레이 캡처 25장(3840×2160)을 확인했다.
 
-### 16번 성문 필경소 추가
+### 현장 지도의 오염과 쓰레기
+
+현장 지도에 남은 오염과 쓰레기를 표시한다. `QuestField`는 연결된 대상 목록을 읽기 전용으로 제공한다. [표시 규칙과 검증](ui.md#현장-지도의-오염과-쓰레기)
+
+### 복귀할 때 맨손 전환
+
+`PlayerHands.EmptyHands`가 화면이 어두워진 순간 대걸레, 작은 솔, 작은 천, 빗자루와 보따리를 치운다. 도구는 휠에서 다시 고를 수 있다.
+
+확인 절차: WorkCycle_Test에서 13번을 대걸레로 끝낸다 → 결과를 닫고 마을로 돌아온다 → 맨손이 보인다.
+
+2026-12-23, Unity 6000.4.0f1 배치 모드. WorkCycleTests에서 대걸레와 빗자루를 각각 든 채 복귀해 맨손이 되는 것을 확인했다. 전체 EditMode 121건 통과, 실패·건너뜀 0건.
+
+## 의뢰지 이동 화면
+
+`Prefabs/Quest/WorkCycle.prefab`에서 [공용 로딩 화면](ui.md#의뢰지-로딩)을 참조한다. `Features/Quest/Scripts/WorkCycle.cs`가 수락한 의뢰와 이동 단계를 전달한다. 복귀 시 기존 암전 유지.
+
+WorkCycleTests와 Unity 플레이로 마구간·종탑·빵집의 의뢰서, 재방문 배경 교대와 보상 수령 후 복귀 확인.
+
+## 16번 성문 필경소 추가
 
 2026-12-23, Unity 6000.4.0f1 배치 모드. 네 번째 현장으로 ScriptoriumField를 Main과 WorkCycle_Test에 연결했다. WorkCycleTests에 16번의 완료, 은화 18닢, 재수락을 더했다. 전체 EditMode 126건 통과, 실패·건너뜀 0건. 실제 마우스 조작은 확인하지 않았다. 자세한 기록은 [성문 필경소](gate-scriptorium.md#작업-기록)에 있다.

@@ -24,7 +24,7 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 | 상점 | `CheckPurchase(itemId)`로 버튼 상태와 거부 사유 표시, `Purchase(itemId)`로 구매 |
 | 게시판 | `IsUnlocked`, `UnlockConditions`, `CheckLoadout`, `Accept(contractId, 장비, 세정제)` |
 | 청소·운반 | 수락 때 받은 `RunId`로 `ReportProgress(runId, targetId, 현재 누적량)`, `UseCleaner(runId)` |
-| 은화 의뢰서 | `UserManager.AddQuestLetter(letter)`로 받고 `CompleteQuestLetter(id)`로 은화 지급 |
+| 은화 의뢰서 | `QuestManager.Accept(id)`로 수락. `StoreManager.CompleteQuestLetter(id)`도 현재 의뢰와 Ready 단계를 확인한 뒤 은화·경험치를 지급하고 `RepDelta`에 실제 평판 증가량 기록 |
 | 정산·포기 | `Settle(runId, out result)`, `CloseResult()`, `Abandon(runId)` |
 | HUD | `UserManager.Instance.Gold` 등 읽기, `Upcoming()`으로 다음 세금·월세 |
 

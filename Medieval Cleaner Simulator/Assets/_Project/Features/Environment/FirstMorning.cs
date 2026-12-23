@@ -26,6 +26,7 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private TextAsset letters;
     [SerializeField] private string letterId = "13";
     [SerializeField] private Image fade;
+    [SerializeField] private QuestLoadingView loading;
     [SerializeField] private GameObject guide;
     [SerializeField] private Text step;
     [SerializeField] private Text hint;
@@ -124,7 +125,7 @@ public sealed class FirstMorning : MonoBehaviour
         }
         if (stage == Stage.Travel || stage == Stage.Return)
         {
-            Travel(stage == Stage.Return);
+            Travel(stage == Stage.Return, _delta);
             return;
         }
         if (stage == Stage.Reading)
@@ -133,6 +134,7 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 AcceptedLetter = offer;
                 paper.SetActive(false);
+                loading.Begin(AcceptedLetter, eyes.transform, ActivateField, EnterField);
                 stage = Stage.Travel;
                 elapsed = 0f;
             }
@@ -251,32 +253,16 @@ public sealed class FirstMorning : MonoBehaviour
         SetControls(true);
     }
 
-    private void Travel(bool _returning)
+    private void Travel(bool _returning, float _delta)
     {
         float t = elapsed / FadeDuration;
-        if (destination.activeSelf == _returning && t >= 1f)
+        if (!_returning)
         {
-            fade.color = Color.black;
-            body.enabled = false;
-            room.SetActive(false);
-            destination.SetActive(!_returning);
-            Transform target = _returning ? village : arrival;
-            body.transform.SetPositionAndRotation(target.position, Quaternion.Euler(0f, target.eulerAngles.y, 0f));
-            eyes.transform.rotation = target.rotation;
-            body.enabled = true;
-            elapsed = FadeDuration;
-            return;
-        }
-        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
-        if (t >= 2f)
-        {
-            SetControls(true);
-            if (_returning)
+            if (!loading.Advance(_delta))
             {
-                enabled = false;
-                onFinished.Invoke();
                 return;
             }
+            SetControls(true);
             stage = Stage.Field;
             elapsed = 0f;
             if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
@@ -284,7 +270,42 @@ public sealed class FirstMorning : MonoBehaviour
                 wheel.Equip(ToolWheel.ETool.Mop);
             }
             Show("의뢰 수락   /   " + AcceptedLetter.Place, AcceptedLetter.Objectives[0].Description);
+            return;
         }
+        if (destination.activeSelf && t >= 1f)
+        {
+            fade.color = Color.black;
+            destination.SetActive(false);
+            MoveTo(village);
+            elapsed = FadeDuration;
+            return;
+        }
+        fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
+        if (t >= 2f)
+        {
+            SetControls(true);
+            enabled = false;
+            onFinished.Invoke();
+        }
+    }
+
+    private void ActivateField()
+    {
+        room.SetActive(false);
+        destination.SetActive(true);
+    }
+
+    private void EnterField()
+    {
+        MoveTo(arrival);
+    }
+
+    private void MoveTo(Transform _target)
+    {
+        body.enabled = false;
+        body.transform.SetPositionAndRotation(_target.position, Quaternion.Euler(0f, _target.eulerAngles.y, 0f));
+        eyes.transform.rotation = _target.rotation;
+        body.enabled = true;
     }
 
     private void TrackContract()

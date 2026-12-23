@@ -2,7 +2,7 @@
 
 [기능 목차](README.md) · [의뢰서 데이터](quest-letters.md) · [잉크 오염](quest-stains.md) · [작업 사이클](work-cycle.md) · [환경](environment.md)
 
-[외관](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Exterior.png>) · [입구](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Entry.png>) · [창가 책상](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Desk.png>) · [책장 쪽](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-East.png>) · [평면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Plan.png>)
+[외관](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Exterior.png>) · [입구](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Entry.png>) · [창가 책상](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Desk.png>) · [책장 쪽](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-East.png>) · [평면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Plan.png>) · [로딩 화면](<../../Medieval Cleaner Simulator/Assets/_Project/Art/House/Previews/Scriptorium-Loading.png>)
 
 ## 현장
 
@@ -47,7 +47,7 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/GateScriptorium에, 원본 GLB
 1. `Scenes/TestScenes/GateScriptoriumInterior_Test`에서 Play한다. 정면에 창 세 개와 책상이 보이고 ‘남은 오염 10 / 10’이 표시된다.
 2. 우클릭을 유지해 작은 천을 고르고 창가 책상의 잉크를 조준해 좌클릭을 유지한다. 한 곳이 약 2초 뒤 사라진다. 빗자루, 대걸레, 작은 솔로는 지워지지 않는다.
 3. 필사 책상 2곳, 바닥 3곳, 왼쪽 창턱 아래 벽 1곳까지 닦으면 ‘오염 제거 완료’가 표시된다.
-4. `WorkCycle_Test`에서 13번을 끝낸 뒤 게시판의 16번을 수락한다. 필경소로 이동하고 왼쪽 위 지도에 필경소 도면이 나온다. 모두 닦고 E를 누르면 은화 18닢을 받는다.
+4. `WorkCycle_Test`에서 13번을 끝낸 뒤 게시판의 16번을 수락한다. 필경소 사진이 있는 로딩 화면을 지나 필경소에 도착하고, 왼쪽 위 지도에 도면과 남은 잉크가 나온다. 모두 닦고 E를 누르면 은화 18닢과 경험치 10을 받는다.
 5. `GateScriptorium_Test`에서 성문 외관을 본다.
 
 Test Runner의 EditMode에서 GateScriptoriumTests와 WorkCycleTests를 실행하면 같은 항목을 자동으로 검사한다.
@@ -61,4 +61,13 @@ Test Runner의 EditMode에서 GateScriptoriumTests와 WorkCycleTests를 실행�
 - WorkCycleTests가 16번의 수락, 청소, 은화 18닢 지급, 복귀, 재수락을 확인한다.
 - 실내 8곳과 외관, HUD 화면을 캡처해 보았다. 의자가 바닥과 벽의 잉크를 가려 옆으로 옮겼다.
 - Main과 WorkCycle_Test는 Unity가 다시 저장하며 순서만 바꾼 부분을 되돌리고 현장 연결에 필요한 블록만 남겼다.
-- 실제 마우스·키보드 조작은 확인하지 않았다. 성문 외관은 테스트 씬에만 있고 마을에는 배치하지 않았다.
+- 사람이 마우스·키보드로 플레이한 확인은 하지 않았다. 성문 외관은 테스트 씬에만 있고 마을에는 배치하지 않았다.
+
+### 최신 main 병합과 로딩 화면 연결
+
+2026-12-23. 평판·경험치 HUD와 의뢰지 로딩 화면이 들어온 main(`42ba376`)을 합쳤다.
+
+- `Main.unity`와 `WorkCycle_Test.unity`는 main의 내용에 필경소의 도면, 현장, 목록 항목만 더했다. UnityYAMLMerge의 결과와 내용이 같다.
+- `QuestLoading.prefab`의 locations에 16번이 없으면 직전 현장의 사진이 남는다. 16번 문장과 `ScriptoriumA/B.jpg`를 등록했다. 새 현장을 연결할 때 이 목록에도 함께 추가한다.
+- WorkCycleTests에 16번 배경의 교대와 경험치를, FirstMorningTests에 로딩 배경 4곳 검사를 반영했다.
+- EditMode 전체 196건 통과. 195건은 배치 모드, 게임 화면 포커스가 필요한 상점 NPC 대화 1건은 창 모드로 실행했다.

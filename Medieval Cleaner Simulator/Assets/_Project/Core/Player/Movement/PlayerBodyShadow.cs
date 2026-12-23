@@ -57,6 +57,7 @@ public sealed class PlayerBodyShadow : MonoBehaviour
         [SerializeField] private Transform upper;
         [SerializeField] private Transform fore;
         [SerializeField] private Transform hand;
+        [SerializeField] private Transform[] fingers;
 
         private Quaternion upperRest;
         private Quaternion foreRest;
@@ -90,6 +91,10 @@ public sealed class PlayerBodyShadow : MonoBehaviour
             upper.rotation = Quaternion.FromToRotation(fore.position - upper.position, _arm.Fore.position - upper.position) * upper.rotation;
             fore.SetPositionAndRotation(_arm.Fore.position, _arm.Fore.rotation);
             hand.SetPositionAndRotation(_arm.Hand.position, _arm.Hand.rotation);
+            for (int i = 0; i < fingers.Length; i++)
+            {
+                fingers[i].localRotation = _arm.Fingers[i].localRotation;
+            }
         }
     }
 
