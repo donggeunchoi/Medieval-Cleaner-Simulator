@@ -59,7 +59,9 @@ public sealed class FloorDirt : DirtSurface
         MothCocoons,
         ShelfDust,
         BulkheadGrease,
-        DoorwaySand
+        DoorwaySand,
+        HerbLeaves,
+        GreenFootprints
     }
 
     [SerializeField] private EResidue residue;
@@ -122,6 +124,8 @@ public sealed class FloorDirt : DirtSurface
         EResidue.ShelfDust => ToolWheel.ETool.Cloth,
         EResidue.BulkheadGrease => ToolWheel.ETool.Brush,
         EResidue.DoorwaySand => ToolWheel.ETool.Broom,
+        EResidue.HerbLeaves => ToolWheel.ETool.Broom,
+        EResidue.GreenFootprints => ToolWheel.ETool.Mop,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -272,6 +276,8 @@ public sealed class FloorDirt : DirtSurface
             EResidue.ShelfDust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.BulkheadGrease => Color.Lerp(new Color32(34, 26, 18, 235), new Color32(72, 54, 32, 240), _clump),
             EResidue.DoorwaySand => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.HerbLeaves => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.GreenFootprints => Color.Lerp(new Color32(52, 92, 34, 225), new Color32(104, 150, 62, 235), _clump),
             EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),
             EResidue.PotSoot => Color.Lerp(new Color32(20, 18, 18, 255), new Color32(58, 54, 52, 255), _grain),
