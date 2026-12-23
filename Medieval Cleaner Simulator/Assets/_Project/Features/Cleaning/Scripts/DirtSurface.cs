@@ -5,6 +5,7 @@ using UnityEngine;
 public abstract class DirtSurface : MonoBehaviour
 {
     private const int resolution = 192;
+    private const int shareStep = 4;
     protected abstract Color32 CleanColor { get; }
     protected abstract Color32 Sample(float _u, float _v);
     private readonly Color32[] pixels = new Color32[resolution * resolution];
@@ -86,6 +87,26 @@ public abstract class DirtSurface : MonoBehaviour
     protected void NotifyProgressChanged()
     {
         ProgressChanged?.Invoke();
+    }
+
+    // 오염 면을 격자로 나눈 한 칸에서 아직 남은 오염의 비율. 지도처럼 작게 그리는 곳에 쓴다.
+    internal float DirtyShare(int _x, int _y, int _cells)
+    {
+        int span = resolution / _cells;
+        int dirty = 0;
+        int samples = 0;
+        for (int y = shareStep / 2; y < span; y += shareStep)
+        {
+            for (int x = shareStep / 2; x < span; x += shareStep)
+            {
+                samples++;
+                if (pixels[(_y * span + y) * resolution + _x * span + x].a != clean.a)
+                {
+                    dirty++;
+                }
+            }
+        }
+        return (float)dirty / samples;
     }
 
     private void Upload()

@@ -379,12 +379,12 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.EndStroke();
     }
 
-    // 의뢰를 마치고 현장을 떠날 때 부른다
-    internal void ClearLitter()
+    // 의뢰를 마치고 현장을 떠날 때 부른다. 쓰던 도구와 보따리를 치우고 맨손으로 돌아간다
+    internal void EmptyHands()
     {
-        if (CarryingBundle)
+        if (held == null || CarryingBundle || held.Kind == HandItem.EKind.Broom)
         {
-            Release();
+            Equip(ToolWheel.ETool.Empty);
         }
         target = null;
         bag.Clear();
