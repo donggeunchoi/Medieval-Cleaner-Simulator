@@ -6,6 +6,7 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.UI;
 
 public sealed class ToolShopTests
 {
@@ -51,6 +52,12 @@ public sealed class ToolShopTests
             var product = (Transform)products.GetArrayElementAtIndex(i).objectReferenceValue;
             Assert.AreEqual("Display " + itemIds[i], product.name);
             Assert.AreEqual(2, product.GetComponentsInChildren<MeshRenderer>().Length, product.name);
+            // 간판의 이름과 가격은 상품 목록과 같아야 한다
+            var item = EconomyCatalog.Items[itemIds[i]];
+            var labels = product.GetComponentInChildren<ShopPriceSign>().GetComponentsInChildren<Text>();
+            Assert.AreEqual(2, labels.Length, product.name);
+            Assert.AreEqual(item.Name, labels[0].text);
+            Assert.AreEqual(item.Price + " 금화", labels[1].text);
             // 위에서 내려다보는 탁자 상품은 문이 있는 남쪽에서 다가간다
             Vector3 toward = Mathf.Abs(product.forward.y) > 0.9f ? Vector3.forward : product.forward;
             Vector3 stand = product.position - toward * 1.2f;
