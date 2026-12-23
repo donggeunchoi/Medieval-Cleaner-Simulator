@@ -121,3 +121,7 @@
 `WorkCycle.cs`는 현장 이동 시 마을 도면만 숨기고 `FieldHudView.cs`에 현재 사본을 전달한다. [지도 복구 기록](../troubleshooting/quest-field-map.md)과 [UI 검증](ui.md#게시판과-현장-게이지--작업-사이클)을 참고한다. Main 자동 플레이에서 세 현장 완료 후 은화 15→37→69와 복귀를 확인했다.
 
 Unity 6000.4.0f1에서 EditMode 전체 60건 통과, 실패·건너뜀 0건. WorkCycleTests.cs가 Main·WorkCycle_Test·Village_Test의 2행 5열, 10종 중복 여부, 각 종이 조준과 빈칸 무반응을 검사한다. Main 플레이 캡처 25장(3840×2160)을 확인했다.
+
+### 16번 성문 필경소 추가
+
+2026-12-23, Unity 6000.4.0f1 배치 모드. 네 번째 현장으로 ScriptoriumField를 Main과 WorkCycle_Test에 연결했다. WorkCycleTests에 16번의 완료, 은화 18닢, 재수락을 더했다. 전체 EditMode 126건 통과, 실패·건너뜀 0건. 실제 마우스 조작은 확인하지 않았다. 자세한 기록은 [성문 필경소](gate-scriptorium.md#작업-기록)에 있다.

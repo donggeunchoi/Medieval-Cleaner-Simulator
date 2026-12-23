@@ -51,3 +51,14 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/GateScriptorium에, 원본 GLB
 5. `GateScriptorium_Test`에서 성문 외관을 본다.
 
 Test Runner의 EditMode에서 GateScriptoriumTests와 WorkCycleTests를 실행하면 같은 항목을 자동으로 검사한다.
+
+## 작업 기록
+
+2026-12-23, Unity 6000.4.0f1 배치 모드. 최신 main을 합친 상태에서 검사했다.
+
+- EditMode 전체 126건 통과, 실패·건너뜀 0건. 시간을 줄이려고 프로젝트 사본으로 세 묶음을 나눠 돌렸고 테스트 클래스 23개가 모두 포함됐다.
+- GateScriptoriumTests가 입구에서 걸어서 닿는 자리만 골라 잉크 10곳을 모두 조준할 수 있는지, 작은 천으로만 닦이는지, 두 테스트 씬이 빌드 목록에 없는지 확인한다.
+- WorkCycleTests가 16번의 수락, 청소, 은화 18닢 지급, 복귀, 재수락을 확인한다.
+- 실내 8곳과 외관, HUD 화면을 캡처해 보았다. 의자가 바닥과 벽의 잉크를 가려 옆으로 옮겼다.
+- Main과 WorkCycle_Test는 Unity가 다시 저장하며 순서만 바꾼 부분을 되돌리고 현장 연결에 필요한 블록만 남겼다.
+- 실제 마우스·키보드 조작은 확인하지 않았다. 성문 외관은 테스트 씬에만 있고 마을에는 배치하지 않았다.
