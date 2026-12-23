@@ -92,6 +92,16 @@ public sealed class LobbyIntegrationTests
         const string prefab = "Assets/_Project/Prefabs/UI/Lobby/LobbyUI.prefab";
         Assert.AreEqual(prefab, PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(ui.gameObject));
         string[] dependencies = AssetDatabase.GetDependencies(prefab);
+        const string artwork = root + "Lobby/StableCleaning.png";
+        CollectionAssert.Contains(dependencies, artwork);
+        var background = ui.transform.Find("Stable background").GetComponent<RawImage>();
+        Assert.AreEqual(0, background.transform.GetSiblingIndex());
+        Assert.IsFalse(background.raycastTarget);
+        Assert.IsNotNull(background.texture);
+        Assert.AreEqual(artwork, AssetDatabase.GetAssetPath(background.texture));
+        var fitter = background.GetComponent<AspectRatioFitter>();
+        Assert.AreEqual(AspectRatioFitter.AspectMode.EnvelopeParent, fitter.aspectMode);
+        Assert.AreEqual((float)background.texture.width / background.texture.height, fitter.aspectRatio, 0.001f);
         Assert.AreEqual(5, dependencies.Count(_path => _path.EndsWith(".ttf")));
         Assert.AreEqual(2, dependencies.Count(_path => _path.EndsWith(".wav")));
         Assert.AreEqual(10, dependencies.Count(_path => _path.EndsWith(".txt")));
@@ -135,6 +145,15 @@ public sealed class LobbyIntegrationTests
         Assert.AreEqual(1, Object.FindObjectsByType<StoreManager>().Length);
 
         Canvas.ForceUpdateCanvases();
+        var background = ui.transform.Find("Stable background").GetComponent<RawImage>();
+        Rect canvas = ui.GetComponent<RectTransform>().rect;
+        Rect image = background.rectTransform.rect;
+        Assert.IsTrue(background.isActiveAndEnabled);
+        Assert.IsFalse(background.canvasRenderer.cull);
+        Assert.Greater(background.canvasRenderer.GetMesh().vertexCount, 0);
+        Assert.GreaterOrEqual(image.width + 1f, canvas.width);
+        Assert.GreaterOrEqual(image.height + 1f, canvas.height);
+        Assert.AreEqual((float)background.texture.width / background.texture.height, image.width / image.height, 0.002f);
         Transform menu = Field<CanvasGroup>(ui, "menu").transform;
         foreach (Graphic graphic in menu.GetComponentsInChildren<Graphic>())
         {
