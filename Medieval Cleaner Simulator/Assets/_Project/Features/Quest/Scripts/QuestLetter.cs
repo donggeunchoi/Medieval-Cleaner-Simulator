@@ -11,6 +11,7 @@ public sealed class QuestLetter
     public string Client { get; internal set; }
     public string Story { get; internal set; }
     public int RewardSilver { get; internal set; }
+    public int RewardXp { get; internal set; }
     public string Warning { get; internal set; }
     public string Ending { get; internal set; }
     public IReadOnlyList<QuestObjective> Objectives { get; internal set; }

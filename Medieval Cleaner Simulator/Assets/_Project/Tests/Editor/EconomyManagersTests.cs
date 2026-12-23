@@ -313,6 +313,10 @@ public sealed class EconomyManagersTests
         List<QuestLetter> letters = ReadLetters();
         Assert.AreEqual(12, letters.Count);
         Assert.AreEqual(20, letters.Sum(_letter => _letter.Objectives.Count));
+        foreach (QuestLetter letter in letters)
+        {
+            Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
+        }
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);
