@@ -142,3 +142,19 @@ Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 �
 확인 절차: WorkCycle_Test에서 Play → 13번 수락 → 지도에 발굽 자국 표시 → 대걸레로 닦으면 해당 자국이 옅어지다 사라짐. 66번에서는 나무 조각을 주울 때마다 붉은 조각이 하나씩 사라진다.
 
 검증: 2026-12-23, Unity 6000.4.0f1 배치 모드. WorkCycleTests가 세 현장에서 표식이 도면 안에 그려지고 청소와 수거 뒤 사라지는지 검사한다. 전체 EditMode 121건 통과, 실패·건너뜀 0건. Main과 WorkCycle_Test의 세 현장 지도를 캡처해 위치와 색을 확인했다. 개발자가 WorkCycle_Test의 빵집 현장을 직접 플레이해 지도 표시를 확인했다.
+
+
+## 보상 수령 HUD
+
+표시 문구는 `UIManager.RewardLabel`로 통일했다. `VillageInteractionView`, `QuestDetails`, `WorkCycle`에서 같은 의뢰의 은화와 XP를 표시한다.
+
+`Main`, `Village_Test`, `WorkCycle_Test`의 Forge HUD 아래에 평판과 경험치 텍스트를 배치했다. `Core/Managers/UIManager.cs`가 최초 표시 후 `UserManager.RewardCompleted`의 true 알림 또는 별도 `GameReset` 알림을 UniRx 메인 스레드에서 받아 두 값을 다시 읽는다. 새 게임 초기화는 수령 횟수에 포함하지 않는다. `ShopScreen.cs`와 `EconomyLedgerView.cs`의 평판도 같은 구독 방식을 쓴다. 잔액과 구매 정보는 기존 변경 알림을 유지한다.
+
+`QuestManager`가 진행 단계를 관리한다. UI는 의뢰 수락, 청소 진행, 구매, 실패한 정산에서 평판과 경험치를 새로 읽지 않는다. 확인 절차는 `Tests/Editor/WorkCycleTests.cs`의 실제 수령 전후 경험치와 100 XP 도달 시 평판 비교와 `EconomyManagersTests.cs`의 중복 수령 알림 횟수 검사다.
+
+Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, EconomyManagersTests 25건, ForgeSceneTests 18건, FirstMorningTests 4건, LobbyIntegrationTests 3건, ShopScreenTests 2건.
+
+- 플레이 자동 검증 · 로비 → 첫 아침 → 마구간·종탑·빵집 7회 정산 · 중복 입력 14회 중 알림 7회
+- 누적 은화 163 · 90 XP → 100 XP → 평판 1 · 잔여 0 XP
+
+검증 사본에서 Unity를 시작할 때 발생한 [검색 인덱스 예외와 복구 절차](../troubleshooting/editor-search-index.md).

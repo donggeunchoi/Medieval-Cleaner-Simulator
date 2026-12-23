@@ -19,7 +19,7 @@ UserManager가 담당하는 사용자 정보의 범위와 변경 시점을 기�
 | 의뢰서 | 보유한 의뢰서 번호 목록(받은 순서) | List, 문자열 번호 | 있음 | UserManager | 개발자 요청 |
 | 의뢰서 | 완료한 의뢰서 번호 | List, 문자열 번호 | 장부에만 있음 | 미정 | 재수락 규칙이 정해지면 확정 |
 | 성장 | 평판 | 0 이상 정수 | 있음 | UserManager | 저장 계약 |
-| 성장 | 경험치 | double | 있음 (메모리) | UserManager | 개발자 요청, 저장 및 의뢰별 보상 미정 |
+| 성장 | 경험치 | double | 있음 (메모리) | UserManager | 의뢰별 RewardXp 지급, 영구 저장 미정 |
 | 소유 | 장비와 세정제의 번호, 수량 | 번호별 정수 | 있음 | UserManager | 저장 계약 |
 | 소유 | 물품 위치(거점 보관 또는 마차 적재) | 물품별 위치 하나 | 없음 | UserManager | [거점과 이동식 창고](../../features/systems.md#거점과-이동식-창고-운영) |
 | 소유 | 가구 번호, 놓은 위치 | 가구별 칸 번호 | 있음 | UserManager | 저장 계약 |
@@ -67,9 +67,9 @@ UserManager가 담당하는 사용자 정보의 범위와 변경 시점을 기�
 
 - `UserManager.cs`의 기존 `Reputation`을 `GetReputation()`으로 조회하고, 경험치를 `double`로 보관해 `GetEXP()`로 조회한다. UI 등 다른 기능은 `UserManager.Instance`에서 두 메서드를 호출할 수 있다.
 - `AddReputation(int)`와 `AddEXP(double)`로 값을 늘린다. 경험치가 100에 도달할 때마다 평판을 1 올리고 나머지를 이월한다. 한 번에 여러 단계 상승할 수 있으며, 변경이 끝난 뒤 `Changed`를 한 번 발행한다. 음수, 비유한 수와 평판 오버플로는 거부한다.
-- 새 게임에서는 평판과 경험치를 0으로 초기화한다. main에서 의뢰서별 `RewardXp` 데이터가 추가됐지만 이번 변경에서는 의뢰 정산과 연결하지 않았다. 저장 및 화면 표시도 아직 없다.
+- 새 게임에서는 평판과 경험치를 0으로 초기화한다. 의뢰서별 `RewardXp`를 정산 시 지급하고 HUD에 표시한다. 영구 저장은 범위 밖이다.
 - Unity 6000.4.0f1에서 기존 `Economy_Test` 씬을 Play하고 기존 검산(7일·955금화·평판 65·미납 0), 경험치 90+25에서 평판 66·경험치 15, 추가 285에서 평판 69·경험치 0, 직접 평판 +2와 새 게임 초기화를 임시 검증 코드로 확인했다. 임시 코드는 실행 후 삭제했다. Unity 에디터의 검색 인덱스 초기화에서 `ArgumentOutOfRangeException`이 한 건 발생했으며 원인은 미확인이다.
-- main `66ede22` 반영 후 같은 씬에서 위 검증과 소수 경험치 12.5, 음수·NaN 거부, 상태 변경 알림을 임시 코드로 다시 확인했다. Unity 6000.4.0f1 종료 코드 0이며 임시 코드는 삭제했다. 검색 인덱스 초기화 예외는 다시 기록됐다. 기존 `EconomyManagersTests`의 EditMode 실행은 별도로 하지 않았다. `git diff --check`는 통과했다.
+- main `66ede22` 반영 후 같은 씬에서 위 검증과 소수 경험치 12.5, 음수·NaN 거부, 상태 변경 알림을 임시 코드로 다시 확인했다. Unity 6000.4.0f1 종료 코드 0이며 임시 코드는 삭제했다. 검색 인덱스 초기화 예외는 다시 기록됐다. 이후 #39와 정산 로직을 통합하여 경제·상점·작업 사이클 테스트 38건 통과. `git diff --check`는 통과했다.
 
 <!-- 작업할 때 관련 파일, 결정 사항, 실제 검증 결과와 해결 기록 링크를 여기에 추가한다. -->
 
@@ -84,10 +84,18 @@ UserManager가 담당하는 사용자 정보의 범위와 변경 시점을 기�
 - `UserManager`에 `Silver`, `QuestLetters`, `HasQuestLetter`, `AddQuestLetter`를 추가했다. 의뢰서는 `List<QuestLetter>`로 보관하고 밖에는 읽기 전용으로 제공한다. 같은 번호는 두 번 받지 않는다.
 - `Features/Quest/Scripts`의 `QuestLetterReader.Read(csv.text)`가 [QuestLetters.csv](quest-letters.md)를 의뢰서 목록으로 바꾼다. CSV는 바꾸지 않았다.
 - 은화는 `StoreManager.CompleteQuestLetter(번호)`로만 늘고 장부에 `ECurrency.Silver`로 기록된다.
-- 가정: 의뢰서 목록은 유저가 받아서 아직 끝내지 않은 의뢰서다. 완료하면 목록에서 빠진다. 은화 의뢰는 작업일, 평판, 세금을 바꾸지 않는다.
-- 결정 필요: 금화와 은화의 환율과 은화 사용처, 은화 의뢰의 작업일·평판 반영, 의뢰서 재수락, 한 번에 받을 수 있는 수.
+- 가정: 의뢰서 목록은 유저가 받아서 아직 끝내지 않은 의뢰서다. 완료하면 목록에서 빠진다. 은화 의뢰는 작업일과 세금을 유지하고 평판 경험치를 지급한다.
+- 결정 필요: 금화와 은화의 환율과 은화 사용처, 은화 의뢰의 작업일 반영, 의뢰서 재수락, 한 번에 받을 수 있는 수.
 - 검증: main 31f0919를 반영한 팀 프로젝트의 Unity 6000.4.0f1에서 24건 통과. CSV의 의뢰서 11건과 목표 15건, 중복 수령 거부, 은화 1회 지급, 금화 불변을 포함한다.
 
 ### 상점 결제
 
 `UserManager.TrySpend(int _gold, int _silver)`에서 음수 또는 한 통화라도 잔액이 부족하면 차감 없이 false를 반환한다. 성공 시 둘 다 차감하고 StoreManager가 보유품과 장부 갱신을 끝낸 뒤 변경을 알린다. UI에서는 [상점 구매](store.md)만 호출한다.
+
+## 의뢰 보상 알림
+
+`Core/Managers/UserManager.cs`는 수락한 의뢰서와 재화, 평판, 경험치를 소유한다. 수락 시 의뢰 번호를 중복 등록하지 않는다. 정산 시 수락 목록에서 해당 의뢰서를 제거하고 은화를 지급한다. `StoreManager.cs`에서 장부 기록까지 끝난 후에만 `RewardCompleted`에 true를 한 번 발행한다. 금화 계약은 기존 평판 정산을 유지한다. 미수락·중복 정산은 알림을 보내지 않는다.
+
+`GetReputation()`, `GetEXP()`는 현재 값을 반환한다. `AddEXP(double)`는 양수만 누적하고 UI를 직접 변경하지 않는다. 새 게임에서 평판·경험치를 0으로 초기화하고 `GameReset`으로 HUD와 상점·장부의 표시를 갱신한다. 정식 의뢰를 정산할 때만 `ApplyQuestReward`에서 `AddEXP(letter.RewardXp, false)`를 호출한다. 100 XP마다 기존 평판에 1을 더하고 남은 경험치를 유지한다. 저장 형식은 변경하지 않는다. [경험치 누락 해결 기록](../troubleshooting/quest-reward-xp.md)
+
+Unity 6000.4.0f1에서 EconomyManagersTests 25건 통과. 12건 정산 합계 170 XP, 평판 1, 잔여 70 XP 확인. 수령 후 목록 제거, 은화 잔액, 성공 알림 1회, 중복 무시, 경험치 접근 확인.

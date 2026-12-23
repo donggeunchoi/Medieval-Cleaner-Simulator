@@ -40,7 +40,7 @@
 
 ## 구성
 
-- `Core/Managers/QuestManager.cs`: 단계와 완료 기록을 관리한다. EconomyManagers.prefab에 있어 Lobby에서 Main으로 넘어가도 유지된다. 은화와 장부는 `StoreManager.CompleteQuestLetter`가 처리한다.
+- `Core/Managers/QuestManager.cs`: 단계와 완료 기록을 관리한다. EconomyManagers.prefab에 있어 Lobby에서 Main으로 넘어가도 유지된다. 현재 의뢰가 Ready일 때만 `TryFinish`에서 완료 기록을 남기고 Current를 비운 뒤 Result로 바꾼다. `UserManager`가 목록 제거와 은화·경험치 지급을 맡고 `StoreManager`는 장부 기록 후 진행도·잔액·보상 순서로 알림을 보낸다. [정산 순서와 우회 차단](../troubleshooting/quest-settlement-order.md)
 - `Features/Quest/Scripts/WorkCycle.cs`: 화면 전환, 플레이어 이동, 완료 안내와 결과 화면을 맡는다. `Prefabs/Quest/WorkCycle.prefab`에 UI가 함께 있다.
 - `Features/Quest/Scripts/QuestField.cs`: 의뢰서 번호, 입장 위치, 오염과 쓰레기 목록을 가진 현장이다. `Prefabs/Quest/`에 의뢰별 프리팹이 있다. 씬에 놓은 원본은 항상 꺼 두고, 입장할 때 WorkCycle이 사본을 만들어 켠 뒤 복귀할 때 지운다. 원본을 치우지 않으므로 같은 의뢰를 다시 맡아도 처음 상태로 시작한다. 한 번에 사본 하나만 있고 화면이 어두울 때 바뀌어 풀링은 하지 않는다.
 
@@ -58,7 +58,7 @@
 - 03번 의뢰서 원문의 도구는 `빗자루+작은 솔`이지만 깃털은 기존 [종탑 소품](bell-tower.md) 결정대로 손으로 줍는다. 원문은 고치지 않았다.
 - 2026-12-22 개발자 결정: 세 번째 현장은 빵집이며 28곳을 모두 치워야 완료한다. 맞는 의뢰서가 없어 66번을 새로 썼다. 번호, 문구, 별 2개, 은화 32닢은 초안이다.
 - 게시판 10종 열람과 현장 3종 수락 조건을 구분한다. 금화 계약의 동작은 유지한다.
-- 은화 의뢰는 작업일, 세금, 평판을 바꾸지 않는다. 기획에서 정해지면 StoreManager에 반영한다.
+- 은화 의뢰는 작업일과 세금을 유지한다. 수령 시 100 XP마다 평판 1을 더한다. `WorkCycle.cs`는 정산 성공 시에만 결과 화면에 은화와 XP를 표시한다.
 - 반복 보상은 첫 보상과 같은 금액이다. 줄이거나 횟수를 제한하는 규칙은 정하지 않았다.
 - 완료 기록은 실행 중에만 유지된다. 저장 기능은 아직 없다. 의뢰 포기도 넣지 않았다.
 

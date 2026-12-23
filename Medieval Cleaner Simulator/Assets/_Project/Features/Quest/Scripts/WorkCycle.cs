@@ -89,7 +89,7 @@ public sealed class WorkCycle : MonoBehaviour
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
-        resultReward.text = "은화 " + letter.RewardSilver + "닢을 받았습니다";
+        resultReward.text = UIManager.RewardLabel(letter) + " 획득";
         SetControls(false);
         resultPanel.SetActive(true);
     }

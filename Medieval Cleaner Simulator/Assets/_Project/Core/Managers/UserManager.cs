@@ -18,6 +18,9 @@ public sealed class UserManager : MonoBehaviour
     private readonly Subject<Unit> changed = new Subject<Unit>();
     private double experience;
 
+    private readonly Subject<Unit> gameReset = new Subject<Unit>();
+    private readonly Subject<bool> rewardCompleted = new Subject<bool>();
+
     public int Gold { get; private set; }
     public int Silver { get; private set; }
     public int Reputation { get; private set; }
@@ -39,6 +42,14 @@ public sealed class UserManager : MonoBehaviour
     // 유저 정보가 모두 반영된 뒤 한 번 발행한다
     public IObservable<Unit> Changed => changed;
 
+    internal IObservable<Unit> GameReset => gameReset;
+    public IObservable<bool> RewardCompleted => rewardCompleted;
+
+    internal void NotifyRewardCompleted()
+    {
+        rewardCompleted.OnNext(true);
+    }
+
     private void Awake()
     {
         if (Instance != null && Instance != this)
@@ -53,6 +64,8 @@ public sealed class UserManager : MonoBehaviour
     private void OnDestroy()
     {
         changed.Dispose();
+        gameReset.Dispose();
+        rewardCompleted.Dispose();
         if (Instance == this)
         {
             Instance = null;
@@ -85,6 +98,12 @@ public sealed class UserManager : MonoBehaviour
 
     public void AddEXP(double _amount)
     {
+        AddEXP(_amount, true);
+    }
+
+    // 의뢰 보상은 장부까지 반영한 뒤 StoreManager에서 한 번만 알린다.
+    private void AddEXP(double _amount, bool _notify)
+    {
         double total = experience + _amount;
         if (double.IsNaN(_amount) || double.IsInfinity(_amount) || _amount < 0d || double.IsInfinity(total))
         {
@@ -100,12 +119,11 @@ public sealed class UserManager : MonoBehaviour
             return;
         }
         experience = total % ExperiencePerReputation;
-        if (gainedReputation > 0d)
+        Reputation += (int)gainedReputation;
+        if (_notify)
         {
-            AddReputation((int)gainedReputation);
-            return;
+            NotifyChanged();
         }
-        NotifyChanged();
     }
 
     public int CountOf(string _itemId)
@@ -210,6 +228,7 @@ public sealed class UserManager : MonoBehaviour
         {
             items[item.Id] = 1;
         }
+        gameReset.OnNext(Unit.Default);
     }
 
     // 두 통화 모두 결제 가능한 경우에만 한 번에 차감한다.
@@ -256,10 +275,17 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
+    internal bool CanApplyQuestReward(QuestLetter _letter)
+    {
+        return _letter.RewardSilver >= 0 && _letter.RewardSilver <= int.MaxValue - Silver
+            && _letter.RewardXp >= 0 && Math.Floor((experience + _letter.RewardXp) / ExperiencePerReputation) <= int.MaxValue - Reputation;
+    }
+
     internal void ApplyQuestReward(QuestLetter _letter)
     {
-        Silver += _letter.RewardSilver;
         questLetters.Remove(_letter);
+        Silver += _letter.RewardSilver;
+        AddEXP(_letter.RewardXp, false);
     }
 
     internal void NotifyChanged()
