@@ -63,6 +63,7 @@ Test Runner의 EditMode에서 WaterMillTests와 WorkCycleTests를 실행하면 �
 - 걸어서 닿는 자리에서 11곳을 모두 조준할 수 있음을 자동 테스트로, 실내·외관·HUD를 화면 캡처로 확인했다.
 - 2026-12-23 main `42ba376`과 [성문 필경소](gate-scriptorium.md)를 합쳤다. Main과 WorkCycle_Test에는 필경소 다음 다섯 번째 현장으로 연결했다. 로딩 화면에 19번 문장과 `WaterMillA/B.jpg`를 등록했고, 밀가루의 오염 번호를 60으로 옮겼다.
 - Unity 6000.4.0f1, main `42ba376`과 필경소를 합친 상태에서 EditMode 전체 202건 통과. 201건은 배치 모드, 게임 화면 포커스가 필요한 상점 NPC 대화 1건은 창 모드로 실행했다.
+- 이어서 상점 상인과 오염 잔량 HUD가 들어온 #46(`b72f442`)을 합쳤다. Main과 WorkCycle_Test는 #46의 내용에 방앗간 연결만 더했고, 테스트 씬의 진행 막대를 같은 초록색으로 맞췄다. EditMode 전체 234건 통과. 232건은 배치 모드, 게임 화면 포커스가 필요한 2건은 창 모드로 실행했다.
 - 사람이 마우스와 키보드로 플레이한 확인은 하지 않았다.
 
 해결 기록: [밀가루가 파랗게 보임](../troubleshooting/flour-looks-like-water.md) · [오염 종류 번호가 밀림](../troubleshooting/residue-number-shift.md)
