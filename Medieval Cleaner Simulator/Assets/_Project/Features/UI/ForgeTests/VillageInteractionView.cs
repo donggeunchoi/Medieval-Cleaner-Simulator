@@ -212,7 +212,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         Highlight(page);
         heading.text = $"의뢰 게시판    {page + 1:00} / {letters.Count}";
         title.text = letter.Title;
-        detail.text = $"{letter.Place}   ·   은화 {letter.RewardSilver}닢\n{letter.ObjectiveSummary}";
+        detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
         action.text = "[E]  상세보기   ·   좌클릭";
     }
 

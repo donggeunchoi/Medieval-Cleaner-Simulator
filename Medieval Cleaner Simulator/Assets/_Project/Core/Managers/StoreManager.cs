@@ -13,6 +13,7 @@ public sealed class StoreManager : MonoBehaviour
 
     [SerializeField] private UserManager user;
     [SerializeField] private TextAsset shopData;
+    [SerializeField] private QuestManager quest;
 
     private readonly List<LedgerRow> ledger = new List<LedgerRow>();
     private readonly Dictionary<int, SettleResult> settled = new Dictionary<int, SettleResult>();
@@ -71,6 +72,7 @@ public sealed class StoreManager : MonoBehaviour
         Phase = EContractPhase.Base;
         Run = null;
         user.ResetToStart();
+        quest.ResetProgress();
         NotifyChanged();
     }
 
@@ -382,6 +384,7 @@ public sealed class StoreManager : MonoBehaviour
         settled[_runId] = _result;
         NotifyChanged();
         settlements.OnNext(_result);
+        user.NotifyRewardCompleted();
         return outcome;
     }
 
@@ -403,7 +406,7 @@ public sealed class StoreManager : MonoBehaviour
     // ---------- 의뢰서 ----------
 
     // 은화를 지급하고 의뢰서를 목록에서 뺀다. 빠진 의뢰서는 다시 지급하지 않는다.
-    // 작업일, 평판, 세금은 기획에 정해지지 않아 바꾸지 않는다.
+    // 작업일과 세금은 유지하고 경험치로 오른 평판만 장부에 기록한다.
     public ActionResult CompleteQuestLetter(string _letterId)
     {
         ActionResult result = new ActionResult();
@@ -413,11 +416,25 @@ public sealed class StoreManager : MonoBehaviour
             result.Errors.Add("받지 않은 의뢰서입니다");
             return result;
         }
+        if (!user.CanApplyQuestReward(letter))
+        {
+            result.Errors.Add("보상 수량이 허용 범위를 벗어났습니다");
+            return result;
+        }
+        if (!quest.TryFinish(letter))
+        {
+            result.Errors.Add("아직 완료할 수 없는 의뢰입니다");
+            return result;
+        }
         int before = user.Silver;
+        int previousReputation = user.GetReputation();
         user.ApplyQuestReward(letter);
-        ledger.Add(CreateRow("quest-" + nextQuestId, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, 0, Arrears, letter.Title));
+        int reputationDelta = user.GetReputation() - previousReputation;
+        ledger.Add(CreateRow("quest-" + nextQuestId, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, Arrears, letter.Title));
         nextQuestId++;
+        quest.NotifyProgress();
         NotifyChanged();
+        user.NotifyRewardCompleted();
         return result;
     }
 
