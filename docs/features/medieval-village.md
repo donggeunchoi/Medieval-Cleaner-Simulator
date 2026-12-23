@@ -126,7 +126,7 @@ Main에서 Bakery 외관의 폭과 높이를 늘리고 뒤쪽을 연장해 Bakeh
 
 Unity 6000.6.11f1 임시 복사본에서 로비 버튼 이벤트, 시작 지점의 거리 제한, 문 앞 판정, 문 회전과 입장, 좌우 시점, 건너뛰기 상태에서의 정면 복귀와 이동 재개, 양쪽 방 및 시장 왕복을 검사했다. 에디터 SearchDatabase 예외가 있었으나 검사는 완료됐다. 지정 버전 6000.4.0f1과 실제 키 입력은 미검증이다.
 
-OpenBakery/EntryWall0.asset에서 양쪽 통로 위 회벽을 들보보다 안쪽으로 조정했다. 입장 연출을 같은 경로로 다시 촬영해 [천장 경계의 깜빡임](../troubleshooting/bakery-ceiling-flicker.md)이 사라진 것을 확인했다.
+OpenBakery/EntryWall0.asset에서 양쪽 통로 위 회벽을 들보보다 안쪽으로 조정했다. 입장 연출을 같은 경로로 다시 촬영해 [천장 경계의 깜빡임](../troubleshooting/bakery-ceiling-flicker.md)이 사라진 것을 확인했다. 청소 의뢰 현장이 쓰는 Bakehouse/Shell-0.asset에도 같은 조정을 적용하고, 천장 널과 들보 사이의 틈을 메웠다.
 
 ## 시장 빵집 외관
 
