@@ -8,6 +8,7 @@ using UnityEngine.UI;
 public sealed class VillageInteractionView : MonoBehaviour
 {
     [SerializeField] private Transform eyes;
+    // 상점 실내처럼 게시판이 없는 씬에서는 비워 둔다.
     [SerializeField] private Transform board;
     [SerializeField] private Transform[] products;
     [SerializeField] private string[] itemIds;
@@ -23,6 +24,9 @@ public sealed class VillageInteractionView : MonoBehaviour
     [SerializeField] private string[] letterIds;
     [SerializeField] private RectTransform[] papers;
     [SerializeField] private GameObject[] highlights;
+    [SerializeField] private NpcTalkView npcTalk;
+    [SerializeField] private CanvasGroup pollution;
+    [SerializeField] private CanvasGroup remaining;
     private int highlighted = -1;
     private const int None = -2;
     private const int Board = -1;
@@ -48,6 +52,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 게시판으로 돌아올 때마다 아직 해 보지 않은 의뢰서를 먼저 펼친다
     private void OnQuestChanged()
     {
+        bool working = quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready;
+        pollution.alpha = remaining.alpha = working ? 1f : 0f;
         if (quest.Phase == EQuestPhase.Board)
         {
             var posted = quest.BoardLetters();
@@ -113,8 +119,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         Vector3 origin = eyes.position;
         Vector3 forward = eyes.forward;
-        Vector3 offset = board.position - origin;
-        if (offset.sqrMagnitude <= reach * reach && Vector3.Dot(board.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
+        Vector3 offset = board ? board.position - origin : Vector3.zero;
+        if (board && offset.sqrMagnitude <= reach * reach && Vector3.Dot(board.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
         {
             int hit = PaperAt(origin, forward);
             if (hit < 0)
@@ -130,6 +136,11 @@ public sealed class VillageInteractionView : MonoBehaviour
                 }
             }
             return Board;
+        }
+        // 상인 뒤 진열품이 동시에 E 입력을 받지 않도록 한다.
+        if (npcTalk != null && npcTalk.IsAimingAtNpc)
+        {
+            return None;
         }
         int best = None;
         float alignment = 0.88f;

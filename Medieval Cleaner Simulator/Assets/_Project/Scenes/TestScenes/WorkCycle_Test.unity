@@ -2747,6 +2747,8 @@ MonoBehaviour:
   - {fileID: 710970589}
   - {fileID: 710970588}
   - {fileID: 710970586}
+  pollution: {fileID: 1337025750}
+  remaining: {fileID: 505651926}
 --- !u!1 &403905871
 GameObject:
   m_ObjectHideFlags: 0
@@ -3725,6 +3727,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 505651925}
+  - component: {fileID: 505651926}
   m_Layer: 0
   m_Name: Remaining
   m_TagString: Untagged
@@ -6207,7 +6210,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ForgeVector
   m_Material: {fileID: 0}
-  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_Color: {r: 0.43, g: 1, b: 0.86, a: 1}
   m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
@@ -8980,6 +8983,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1337025748}
   - component: {fileID: 1337025749}
+  - component: {fileID: 1337025750}
   m_Layer: 0
   m_Name: Cleaning progress
   m_TagString: Untagged
@@ -16020,6 +16024,30 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5b4b90b059a1ac04aa072a4870ed8826, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::QuestField
+--- !u!225 &505651926
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 505651924}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 1
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
+--- !u!225 &1337025750
+CanvasGroup:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1337025747}
+  m_Enabled: 1
+  m_Alpha: 0
+  m_Interactable: 1
+  m_BlocksRaycasts: 0
+  m_IgnoreParentGroups: 0
 --- !u!1001 &118630836
 PrefabInstance:
   m_ObjectHideFlags: 0

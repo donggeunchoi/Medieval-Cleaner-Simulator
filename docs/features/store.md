@@ -13,6 +13,8 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 
 [상점 판매 목록](../../features/systems.md#상점과-보관)에서 상품별 ID·이름·가격을 확인한다. 기획서 정리 시 시작 지급품 2종을 제외한 판매 상품 16종을 Unity 카탈로그와 대조했다.
 
+청소도구 8종을 실물로 진열한 상점 공간은 [마을 도구 상점](tool-shop.md)에서 다룬다.
+
 [ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)는 판매 상품의 원본이다. EconomyManagers.prefab의 StoreManager에 연결된 TextAsset을 새 게임 시작 시 읽는다. 기본 지급품 2개는 카탈로그에 유지한다.
 
 ## 다른 기능에서 호출하기
