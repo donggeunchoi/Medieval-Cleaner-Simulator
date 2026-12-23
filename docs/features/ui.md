@@ -67,7 +67,9 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 - 설정 → 크레딧 → 좌우 버튼으로 출처와 라이선스를 전환하고 휠이나 스크롤바로 원문을 읽는다. 뒤로 또는 Esc로 설정에 복귀한다. 추가 고지문은 TextAsset으로 가져와 Inspector의 Credits 배열에 이름과 함께 지정한다. 5안 SVG에는 별도 라이선스가 동봉되지 않았다.
 - ForgePreview에 로비 에셋 출처, UniRx 및 Unity UI·Input System 고지문을 포함한다. 기존 3종과 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc), [JP](https://github.com/google/fonts/tree/main/ofl/notosansjp), [Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai)의 로비 전용 글자 부분집합 및 OFL 원문을 사용한다. 번역 문구를 늘릴 때 해당 폰트의 글자 포함 여부를 확인한다.
 - Unity 6000.4.0f1 Play 검증 결과(3840×2160) — 메뉴·설정·크레딧 캡처, 배경 입력 차단, 고지문 10개 순환과 스크롤 끝, 음량 43/29/66%, 5개 언어 전환, 다시 Play 후 설정 복원, Main 전환과 종료 버튼의 Play 중지 확인. 독립 실행 빌드 종료는 미검증.
-- 로비 배경은 Main Camera의 Skybox를 그대로 표시한다. 불투명한 전체 화면 배경 없이 Screen Space Overlay 메뉴만 배치하고, 설정·크레딧을 열 때만 반투명 막을 표시한다. 4K 캡처에서 지평선과 제목 외곽선, 두 팝업을 확인했다.
+- LobbyUI.prefab의 첫 번째 자식 Stable background에 승인된 마구간 청소 시안 2안 원본(Features/UI/Lobby/StableCleaning.png, 1672×941)을 연결했다. RawImage는 클릭을 받지 않고 RGB 0.75로 표시한다. AspectRatioFitter의 Envelope Parent가 비율을 유지하며 화면을 채운다. 화면비에 따라 양옆 또는 위아래가 잘릴 수 있다. 기존 제목·메뉴·설정·크레딧 배치와 카메라는 유지했다.
+- LobbyIntegrationTests.cs는 프리팹의 PNG 의존성, 배경 순서, 클릭 차단 여부, 종횡비, 화면 전체 표시와 렌더링을 검사한다. Lobby에서 Play한 뒤 메뉴와 설정·크레딧을 열어 글자와 버튼을 확인한다. PR 검증 시 기존 Library와 로컬 미추적 파일 없이 PNG와 .meta를 포함한 프로젝트를 별도로 임포트한다.
+- Unity 6000.4.0f1 검증 결과. 3840×2160 로비·설정·크레딧 캡처에서 배경과 메뉴 표시 확인. main 7a96b26의 추적 파일과 변경된 PNG·메타·프리팹·테스트만 별도 폴더에 복사해 최초 임포트 후 LobbyIntegrationTests 3건 통과. ShaderGraph GUID 오류는 [기존 기록](../troubleshooting/lobby-economy-ui-merge.md)과 같이 Unity 자동 변환 후 컴파일 완료.
 
 ### 2026-12-22 · Lobby 경제 매니저와 메뉴 통합
 
