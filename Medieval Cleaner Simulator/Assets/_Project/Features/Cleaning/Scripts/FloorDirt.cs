@@ -63,7 +63,8 @@ public sealed class FloorDirt : DirtSurface
         HerbLeaves,
         GreenFootprints,
         FruitJuice,
-        MeadSpill
+        MeadSpill,
+        Flour
     }
 
     [SerializeField] private EResidue residue;
@@ -130,6 +131,7 @@ public sealed class FloorDirt : DirtSurface
         EResidue.GreenFootprints => ToolWheel.ETool.Mop,
         EResidue.FruitJuice => ToolWheel.ETool.Mop,
         EResidue.MeadSpill => ToolWheel.ETool.Mop,
+        EResidue.Flour => ToolWheel.ETool.Broom,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -284,6 +286,7 @@ public sealed class FloorDirt : DirtSurface
             EResidue.GreenFootprints => Color.Lerp(new Color32(52, 92, 34, 225), new Color32(104, 150, 62, 235), _clump),
             EResidue.FruitJuice => Color.Lerp(new Color32(186, 70, 46, 215), new Color32(222, 104, 68, 225), _clump),
             EResidue.MeadSpill => Color.Lerp(new Color32(196, 124, 28, 200), new Color32(232, 168, 62, 220), _clump),
+            EResidue.Flour => Color.Lerp(new Color32(232, 224, 206, 255), new Color32(255, 252, 243, 255), _grain),
             EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),
             EResidue.PotSoot => Color.Lerp(new Color32(20, 18, 18, 255), new Color32(58, 54, 52, 255), _grain),
