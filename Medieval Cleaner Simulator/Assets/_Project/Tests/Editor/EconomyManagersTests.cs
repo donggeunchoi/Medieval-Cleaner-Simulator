@@ -78,6 +78,46 @@ public sealed class EconomyManagersTests
     }
 
     [Test]
+    public void ReputationAndExperienceGetters_ReturnCurrentValuesAndReset()
+    {
+        Assert.AreEqual(0, user.GetReputation());
+        Assert.AreEqual(0d, user.GetEXP());
+        Play("ST-01");
+        Assert.AreEqual(5, user.GetReputation());
+        user.AddEXP(12.5d);
+        Assert.AreEqual(12.5d, user.GetEXP());
+        store.StartNewGame();
+        Assert.AreEqual(0, user.GetReputation());
+        Assert.AreEqual(0d, user.GetEXP());
+    }
+
+    [Test]
+    public void ExperienceAwardsReputationAndCarriesRemainder()
+    {
+        int changes = 0;
+        using (user.Changed.Subscribe(_ => changes++))
+        {
+            user.AddEXP(90d);
+            Assert.AreEqual(0, user.GetReputation());
+            user.AddEXP(25d);
+            Assert.AreEqual(1, user.GetReputation());
+            Assert.AreEqual(15d, user.GetEXP());
+            user.AddEXP(285d);
+            Assert.AreEqual(4, user.GetReputation());
+            Assert.AreEqual(0d, user.GetEXP());
+            user.AddReputation(2);
+            Assert.AreEqual(6, user.GetReputation());
+            Assert.AreEqual(4, changes);
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddEXP(-1d));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddEXP(double.NaN));
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => user.AddReputation(-1));
+            Assert.AreEqual(6, user.GetReputation());
+            Assert.AreEqual(0d, user.GetEXP());
+            Assert.AreEqual(4, changes);
+        }
+    }
+
+    [Test]
     public void T04_SettleTwice_PaysOnce()
     {
         int runId = store.Accept("ST-01", new[] { "BR-01" }).RunId;
