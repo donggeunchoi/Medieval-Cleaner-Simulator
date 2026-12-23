@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1071495612371556504}
   - component: {fileID: 5995824815145103808}
   - component: {fileID: 696740780175475897}
+  - component: {fileID: 6711109963348230848}
   m_Layer: 0
   m_Name: DiscTarnish
   m_TagString: Untagged
@@ -67,8 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 6019b745187f10642affbb17588f3e52, type: 2}
-  - {fileID: 2100000, guid: 77f2a9dca817e4c4da70d340469ef6dc, type: 2}
+  - {fileID: 2100000, guid: d1604c9ba57461149b80ae8954889203, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.29558313, y: 0.02, z: 0.30782545}
-  m_Center: {x: 0.0060752407, y: 0.01, z: -0.000021614134}
+  m_Size: {x: 0.33596742, y: 0.04, z: 0.32475168}
+  m_Center: {x: -0.019676566, y: 0.0025, z: 0.024990954}
+--- !u!114 &6711109963348230848
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 540037231329918138}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 45
+  variation: 0

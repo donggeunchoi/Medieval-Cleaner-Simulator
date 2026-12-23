@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 4333664140617825435}
   - component: {fileID: 2423687418568845647}
   - component: {fileID: 3494759004520065340}
+  - component: {fileID: 7565459265437485613}
   m_Layer: 0
   m_Name: FabricScraps
   m_TagString: Untagged
@@ -113,5 +114,21 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.3194319, y: 0.04835787, z: 0.29232794}
-  m_Center: {x: 0.025316447, y: 0.02599183, z: -0.016598172}
+  m_Size: {x: 0.34, y: 0.08, z: 0.32}
+  m_Center: {x: 0, y: 0.04, z: 0}
+--- !u!114 &7565459265437485613
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7005907877895523593}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+  kind: 0
+  wrappedBody: {fileID: 0}
+  cargo: {fileID: 0}
+  carriedMesh: {fileID: 0}

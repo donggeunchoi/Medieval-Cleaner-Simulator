@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 5490271380769654040}
   - component: {fileID: 2749669103940758580}
   - component: {fileID: 635911085197778372}
+  - component: {fileID: 3885460897942847297}
   m_Layer: 0
   m_Name: DyeSplatter
   m_TagString: Untagged
@@ -67,9 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: c790c140df7dfd24fb755e1546c84f2f, type: 2}
-  - {fileID: 2100000, guid: fcfb811722db5e24686ecd8d132ece48, type: 2}
-  - {fileID: 2100000, guid: bec5d6e253be6d149965ce61b6011f6f, type: 2}
+  - {fileID: 2100000, guid: 7e03039d6c2d98d4d88db529ea21c7e2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -112,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.34794727, y: 0.02, z: 0.37835437}
-  m_Center: {x: -0.0057872534, y: 0.01, z: 0.010164492}
+  m_Size: {x: 0.4091028, y: 0.04, z: 0.17702273}
+  m_Center: {x: -0.003925793, y: 0.0025, z: 0.011233509}
+--- !u!114 &3885460897942847297
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5451893095933274743}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 53
+  variation: 0

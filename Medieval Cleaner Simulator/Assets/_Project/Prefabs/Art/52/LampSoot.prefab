@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 6418278170399841206}
   - component: {fileID: 2402872258767814043}
   - component: {fileID: 7730483516513356088}
+  - component: {fileID: 7054664513847533806}
   m_Layer: 0
   m_Name: LampSoot
   m_TagString: Untagged
@@ -67,8 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 1868c2e00d548a7408e0c2b52f4dcb4a, type: 2}
-  - {fileID: 2100000, guid: 8f027afaca19b6f4584d268128b19535, type: 2}
+  - {fileID: 2100000, guid: 1bfa944469e180f419c0cb4a7b7675d9, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.48542923, y: 0.02, z: 0.47185004}
-  m_Center: {x: 0.0016070679, y: 0.01, z: -0.030661732}
+  m_Size: {x: 0.17715237, y: 0.24039786, z: 0.06934519}
+  m_Center: {x: 0.0020893402, y: 0.30265477, z: -0.061100394}
+--- !u!114 &7054664513847533806
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8375572144576636332}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 44
+  variation: 0

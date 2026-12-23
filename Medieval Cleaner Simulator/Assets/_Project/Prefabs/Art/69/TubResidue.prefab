@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 744789788317324990}
   - component: {fileID: 8732102855307421917}
   - component: {fileID: 8834772150245967997}
+  - component: {fileID: 7820006952940007937}
   m_Layer: 0
   m_Name: TubResidue
   m_TagString: Untagged
@@ -67,9 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 71a9eab73a8c82f4eaf31bba4f976cf0, type: 2}
-  - {fileID: 2100000, guid: c790c140df7dfd24fb755e1546c84f2f, type: 2}
-  - {fileID: 2100000, guid: fcfb811722db5e24686ecd8d132ece48, type: 2}
+  - {fileID: 2100000, guid: 8c463e003c1c2f949820492e61b103ee, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -112,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.35703105, y: 0.02, z: 0.3508836}
-  m_Center: {x: 0.017561354, y: 0.0112499995, z: 0.000050529838}
+  m_Size: {x: 0.73589, y: 0.04, z: 0.73472023}
+  m_Center: {x: -0.0000018775463, y: 0.0050000004, z: -0.00035861135}
+--- !u!114 &7820006952940007937
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2697980605204062022}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 47
+  variation: 0

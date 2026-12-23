@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 38238074770696359}
   - component: {fileID: 8490497965645894202}
   - component: {fileID: 8535191250917312065}
+  - component: {fileID: 334492829988117734}
   m_Layer: 0
   m_Name: RulerStain
   m_TagString: Untagged
@@ -67,7 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 01fb77ba3bf163749a0771d8681c82bc, type: 2}
+  - {fileID: 2100000, guid: 036ffbc947551bf49bcfebf6b8eacc0a, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -110,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.42394686, y: 0.02, z: 0.17674702}
-  m_Center: {x: 0.013889484, y: 0.012, z: 0.010557532}
+  m_Size: {x: 0.50073045, y: 0.04, z: 0.1}
+  m_Center: {x: -0.015176661, y: 0.0037500001, z: 0.00839526}
+--- !u!114 &334492829988117734
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 369499705942100759}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 43
+  variation: 0

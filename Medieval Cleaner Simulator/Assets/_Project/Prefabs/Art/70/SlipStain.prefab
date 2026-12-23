@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 691149860347352386}
   - component: {fileID: 6297568602030102090}
   - component: {fileID: 2496136691350418571}
+  - component: {fileID: 6237671927437538557}
   m_Layer: 0
   m_Name: SlipStain
   m_TagString: Untagged
@@ -67,8 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 486d1aa028b97ee4ebc76f791add798e, type: 2}
-  - {fileID: 2100000, guid: e53ca8b6b1e5b9e488dd14c4cf50d70d, type: 2}
+  - {fileID: 2100000, guid: 83c6fb8e3fcf4764988032d2f30f2622, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.6971935, y: 0.02, z: 0.56131315}
-  m_Center: {x: -0.023811728, y: 0.012, z: 0.007819369}
+  m_Size: {x: 0.5515027, y: 0.04, z: 0.54271317}
+  m_Center: {x: 0.08381469, y: 0.004, z: -0.03155057}
+--- !u!114 &6237671927437538557
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2836584075591487477}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 53
+  variation: 0

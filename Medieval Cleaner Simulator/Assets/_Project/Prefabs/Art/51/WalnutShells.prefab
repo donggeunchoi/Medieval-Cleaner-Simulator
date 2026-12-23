@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8336163310223180265}
   - component: {fileID: 3056293960570843370}
   - component: {fileID: 8916682235368377815}
+  - component: {fileID: 2450153767078250940}
   m_Layer: 0
   m_Name: WalnutShells
   m_TagString: Untagged
@@ -111,5 +112,21 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.24095324, y: 0.030352563, z: 0.27697855}
-  m_Center: {x: 0.033861116, y: 0.015176281, z: -0.014120676}
+  m_Size: {x: 0.17, y: 0.07, z: 0.19}
+  m_Center: {x: 0, y: 0.035, z: 0}
+--- !u!114 &2450153767078250940
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4654737003093597230}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+  kind: 0
+  wrappedBody: {fileID: 0}
+  cargo: {fileID: 0}
+  carriedMesh: {fileID: 0}

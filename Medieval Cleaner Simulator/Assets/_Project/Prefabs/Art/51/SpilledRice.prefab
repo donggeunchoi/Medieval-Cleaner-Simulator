@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 2876102949255526222}
   - component: {fileID: 5405600143415283085}
   - component: {fileID: 5968228774611733280}
+  - component: {fileID: 7726003939845054708}
   m_Layer: 0
   m_Name: SpilledRice
   m_TagString: Untagged
@@ -67,8 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: 20a8378f2e2b8e646a9215b21246aec7, type: 2}
-  - {fileID: 2100000, guid: f99fd6ef979447f4a9541bc8ff2a5722, type: 2}
+  - {fileID: 2100000, guid: e591bd0f579cfb34abf6dfae9f55d053, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -111,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.48642504, y: 0.02, z: 0.35194284}
-  m_Center: {x: -0.0020695254, y: 0.01, z: 0.003087975}
+  m_Size: {x: 0.4655311, y: 0.04, z: 0.3335014}
+  m_Center: {x: 0.004578024, y: 0.0035538205, z: 0.0004420802}
+--- !u!114 &7726003939845054708
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7323713134658194037}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 38
+  variation: 0
