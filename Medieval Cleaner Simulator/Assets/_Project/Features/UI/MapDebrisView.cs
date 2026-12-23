@@ -34,6 +34,22 @@ public sealed class MapDebrisView : MaskableGraphic
     }
     private Vector2 center;
     private float scale;
+    private float lowest = float.NegativeInfinity;
+    private float highest = float.PositiveInfinity;
+
+    // 여러 층인 현장에서 한 층의 높이 범위에 있는 것만 그린다
+    internal void ShowBetween(float _lowest, float _highest)
+    {
+        lowest = _lowest;
+        highest = _highest;
+        SetVerticesDirty();
+    }
+
+    private bool IsShown(Transform _item)
+    {
+        float height = field ? field.transform.InverseTransformPoint(_item.position).y : _item.position.y;
+        return height >= lowest && height < highest;
+    }
 
     internal void Show(QuestField _field, Vector2 _center, float _scale)
     {
@@ -41,6 +57,8 @@ public sealed class MapDebrisView : MaskableGraphic
         field = _field;
         center = _center;
         scale = _scale;
+        lowest = float.NegativeInfinity;
+        highest = float.PositiveInfinity;
         if (field)
         {
             foreach (HandItem item in field.Litter)
@@ -84,7 +102,7 @@ public sealed class MapDebrisView : MaskableGraphic
         {
             foreach (PullAway pull in preview.PullTargets)
             {
-                if (!pull.IsCleared)
+                if (!pull.IsCleared && IsShown(pull.transform))
                 {
                     Vector2 size = Vector2.one * minimumSize;
                     AddQuad(_helper, ToMap(pull.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
@@ -93,14 +111,14 @@ public sealed class MapDebrisView : MaskableGraphic
         }
         foreach (DirtSurface surface in field ? field.Surfaces : preview.Surfaces)
         {
-            if (surface.Progress < 1f)
+            if (surface.Progress < 1f && IsShown(surface.transform))
             {
                 AddDirt(_helper, surface);
             }
         }
         foreach (HandItem item in field ? field.Litter : preview.Litter)
         {
-            if (!item.IsCollected)
+            if (!item.IsCollected && IsShown(item.transform))
             {
                 AddLitter(_helper, litterShapes[item]);
             }
