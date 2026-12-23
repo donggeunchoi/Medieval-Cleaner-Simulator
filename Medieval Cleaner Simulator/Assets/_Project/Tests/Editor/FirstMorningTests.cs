@@ -25,6 +25,20 @@ public sealed class FirstMorningTests
             Assert.AreEqual(camera, morning.GetComponentInChildren<Canvas>(true).worldCamera);
             Assert.AreEqual(camera.GetComponent<ToolWheel>(), data.FindProperty("wheel").objectReferenceValue);
 
+            var loading = (CanvasGroup)data.FindProperty("loadingPanel").objectReferenceValue;
+            var fill = (RectTransform)data.FindProperty("loadingProgress").objectReferenceValue;
+            var fade = (UnityEngine.UI.Image)data.FindProperty("fade").objectReferenceValue;
+            Assert.IsFalse(loading.gameObject.activeSelf);
+            Assert.AreEqual(fade.transform.parent, loading.transform.parent);
+            Assert.Greater(loading.transform.GetSiblingIndex(), fade.transform.GetSiblingIndex());
+            Assert.IsTrue(fill.IsChildOf(loading.transform));
+            Assert.AreEqual(0f, fill.anchorMax.x);
+            foreach (string label in new[] { "loadingTitle", "loadingStatus", "loadingPercent" })
+            {
+                var text = (UnityEngine.UI.Text)data.FindProperty(label).objectReferenceValue;
+                Assert.IsTrue(text.transform.IsChildOf(loading.transform));
+            }
+
             var home = (GameObject)data.FindProperty("room").objectReferenceValue;
             var board = (Transform)data.FindProperty("board").objectReferenceValue;
             Assert.IsTrue(board.IsChildOf(home.transform));

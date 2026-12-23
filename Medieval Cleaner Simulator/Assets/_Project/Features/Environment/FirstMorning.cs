@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Rendering;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
 #endif
@@ -26,6 +27,11 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private TextAsset letters;
     [SerializeField] private string letterId = "13";
     [SerializeField] private Image fade;
+    [SerializeField] private CanvasGroup loadingPanel;
+    [SerializeField] private Text loadingTitle;
+    [SerializeField] private Text loadingStatus;
+    [SerializeField] private RectTransform loadingProgress;
+    [SerializeField] private Text loadingPercent;
     [SerializeField] private GameObject guide;
     [SerializeField] private Text step;
     [SerializeField] private Text hint;
@@ -64,6 +70,10 @@ public sealed class FirstMorning : MonoBehaviour
     private const float WakeDuration = 3.6f;
     private const float FadeDuration = 0.4f;
     private const float WalkDistance = 0.85f;
+    private enum LoadStep { Departing, Activating, Positioning, Rendering, Ready }
+
+    private LoadStep loadStep;
+    private bool firstFrameRendered;
     private Stage stage;
     private Vector3 bedside;
     private Vector3 standingEye;
@@ -133,6 +143,10 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 AcceptedLetter = offer;
                 paper.SetActive(false);
+                loadingTitle.text = AcceptedLetter.Place;
+                loadingPanel.alpha = 0f;
+                loadingPanel.gameObject.SetActive(true);
+                ShowLoading(LoadStep.Departing, "의뢰지로 이동 중");
                 stage = Stage.Travel;
                 elapsed = 0f;
             }
@@ -254,18 +268,25 @@ public sealed class FirstMorning : MonoBehaviour
     private void Travel(bool _returning)
     {
         float t = elapsed / FadeDuration;
-        if (destination.activeSelf == _returning && t >= 1f)
+        if (!_returning && loadStep != LoadStep.Ready && t >= 1f)
+        {
+            elapsed = FadeDuration;
+            fade.color = Color.black;
+            loadingPanel.alpha = 1f;
+            PrepareDestination();
+            return;
+        }
+        if (_returning && destination.activeSelf && t >= 1f)
         {
             fade.color = Color.black;
-            body.enabled = false;
-            room.SetActive(false);
-            destination.SetActive(!_returning);
-            Transform target = _returning ? village : arrival;
-            body.transform.SetPositionAndRotation(target.position, Quaternion.Euler(0f, target.eulerAngles.y, 0f));
-            eyes.transform.rotation = target.rotation;
-            body.enabled = true;
+            destination.SetActive(false);
+            MoveTo(village);
             elapsed = FadeDuration;
             return;
+        }
+        if (!_returning)
+        {
+            loadingPanel.alpha = Mathf.Clamp01(1f - Mathf.Abs(t - 1f));
         }
         fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(t - 1f)));
         if (t >= 2f)
@@ -277,6 +298,7 @@ public sealed class FirstMorning : MonoBehaviour
                 onFinished.Invoke();
                 return;
             }
+            loadingPanel.gameObject.SetActive(false);
             stage = Stage.Field;
             elapsed = 0f;
             if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
@@ -285,6 +307,74 @@ public sealed class FirstMorning : MonoBehaviour
             }
             Show("의뢰 수락   /   " + AcceptedLetter.Place, AcceptedLetter.Objectives[0].Description);
         }
+    }
+
+    // 실제 준비 단계별 완료율이다. 카메라가 현장을 그리기 전에는 암전을 풀지 않는다.
+    private void PrepareDestination()
+    {
+        switch (loadStep)
+        {
+            case LoadStep.Departing:
+            {
+                ShowLoading(LoadStep.Activating, "현장 준비 중");
+                break;
+            }
+            case LoadStep.Activating:
+            {
+                room.SetActive(false);
+                destination.SetActive(true);
+                ShowLoading(LoadStep.Positioning, "도착 위치 설정 중");
+                break;
+            }
+            case LoadStep.Positioning:
+            {
+                MoveTo(arrival);
+                firstFrameRendered = false;
+                RenderPipelineManager.endCameraRendering += OnCameraRendered;
+                ShowLoading(LoadStep.Rendering, "첫 화면 렌더링 중");
+                break;
+            }
+            case LoadStep.Rendering:
+            {
+                if (firstFrameRendered)
+                {
+                    ShowLoading(LoadStep.Ready, "현장 준비 완료");
+                }
+                break;
+            }
+        }
+    }
+
+    private void MoveTo(Transform _target)
+    {
+        body.enabled = false;
+        body.transform.SetPositionAndRotation(_target.position, Quaternion.Euler(0f, _target.eulerAngles.y, 0f));
+        eyes.transform.rotation = _target.rotation;
+        body.enabled = true;
+    }
+
+    private void OnCameraRendered(ScriptableRenderContext _context, Camera _camera)
+    {
+        if (_camera != eyes)
+        {
+            return;
+        }
+        firstFrameRendered = true;
+        RenderPipelineManager.endCameraRendering -= OnCameraRendered;
+    }
+
+    private void OnDisable()
+    {
+        RenderPipelineManager.endCameraRendering -= OnCameraRendered;
+    }
+
+    private void ShowLoading(LoadStep _step, string _message)
+    {
+        loadStep = _step;
+        float fraction = (float)_step / (int)LoadStep.Ready;
+        loadingProgress.anchorMax = new Vector2(fraction, 1f);
+        loadingStatus.text = _message;
+        loadingPercent.text = $"{Mathf.RoundToInt(fraction * 100f)}%";
     }
 
     private void TrackContract()
