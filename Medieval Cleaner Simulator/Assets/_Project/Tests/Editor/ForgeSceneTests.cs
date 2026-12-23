@@ -12,6 +12,86 @@ public sealed class ForgeSceneTests
 {
     private const string Folder = "Assets/_Project/Scenes/TestScenes/";
 
+    [TestCase("Assets/_Project/Scenes/Main.unity")]
+    [TestCase("Assets/_Project/Scenes/TestScenes/WorkCycle_Test.unity")]
+    [TestCase("Assets/_Project/Scenes/TestScenes/Village_Test.unity")]
+    [TestCase("Assets/_Project/Scenes/TestScenes/ToolShopInterior_Test.unity")]
+    public void VillageInteractionHasConnectedPollutionGroups(string _path)
+    {
+        EditorSceneManager.OpenScene(_path);
+        var view = new SerializedObject(Object.FindAnyObjectByType<VillageInteractionView>(FindObjectsInactive.Include));
+        foreach (string key in new[] { "pollution", "remaining" })
+        {
+            Assert.IsNotNull(view.FindProperty(key).objectReferenceValue, _path + " / " + key);
+        }
+    }
+
+    [Test]
+    public void MainShopUsesTheSameEyesForTalkAndPurchases()
+    {
+        EditorSceneManager.OpenScene("Assets/_Project/Scenes/Main.unity");
+        var shop = GameObject.Find("Tool shop");
+        var npc = shop.GetComponentInChildren<NpcTalk>(true);
+        Assert.IsNotNull(npc.GetComponent<Collider>());
+        var village = new SerializedObject(Object.FindAnyObjectByType<VillageInteractionView>(FindObjectsInactive.Include));
+        var talk = new SerializedObject(village.FindProperty("npcTalk").objectReferenceValue);
+        Assert.AreSame(village.FindProperty("eyes").objectReferenceValue, talk.FindProperty("eyes").objectReferenceValue);
+        foreach (var key in new[] { "hands", "wheel", "movement", "prompt", "subtitle" })
+        {
+            Assert.IsNotNull(talk.FindProperty(key).objectReferenceValue, key);
+        }
+    }
+
+    [TestCase("Ballroom")]
+    [TestCase("BorderBridge")]
+    [TestCase("Cloister")]
+    [TestCase("ClothMarket")]
+    [TestCase("Crypt")]
+    [TestCase("DyeYard")]
+    [TestCase("Glassworks")]
+    [TestCase("HerbWorkshop")]
+    [TestCase("MapRoom")]
+    [TestCase("MoonWell")]
+    [TestCase("PotteryYard")]
+    [TestCase("RoyalMews")]
+    [TestCase("StarPlate")]
+    [TestCase("ThroneRoom")]
+    [TestCase("WoodenWhale")]
+    public void FourStarHudTracksEveryTarget(string _name)
+    {
+        EditorSceneManager.OpenScene(Folder + _name + "_Test.unity");
+        var view = new SerializedObject(Object.FindObjectsByType<SurfaceProgressView>().Single());
+        foreach (var key in new[] { "percentage", "remaining", "fill" })
+        {
+            Assert.IsNotNull(view.FindProperty(key).objectReferenceValue, key);
+        }
+        var preview = new SerializedObject(Object.FindObjectsByType<FieldPreview>().Single());
+        foreach (var key in new[] { "letters", "loading", "movement", "hands", "place", "area" })
+        {
+            Assert.IsNotNull(preview.FindProperty(key).objectReferenceValue, key);
+        }
+        var loading = new SerializedObject(preview.FindProperty("loading").objectReferenceValue);
+        var locations = loading.FindProperty("locations");
+        var letterId = preview.FindProperty("letterId").stringValue;
+        var entry = Enumerable.Range(0, locations.arraySize).Select(_i => locations.GetArrayElementAtIndex(_i))
+            .Single(_entry => _entry.FindPropertyRelative("letterId").stringValue == letterId);
+        Assert.AreEqual(_name + "A", entry.FindPropertyRelative("first").objectReferenceValue.name);
+        Assert.AreEqual(_name + "B", entry.FindPropertyRelative("second").objectReferenceValue.name);
+        var field = Object.FindObjectsByType<FieldHudView>().Single();
+        Assert.AreEqual(_name + "Plan", field.transform.Find("MapFrame/Floor plan").GetComponent<RawImage>().texture.name);
+        Assert.IsNotNull(Object.FindAnyObjectByType<UserManager>());
+        Assert.IsNotNull(Object.FindAnyObjectByType<UIManager>());
+        CheckTargets(view, "surfaces", Object.FindObjectsByType<DirtSurface>());
+        CheckTargets(view, "litter", QuestCleanupDriver.Litter());
+        CheckTargets(view, "pullTargets", Object.FindObjectsByType<PullAway>());
+    }
+
+    private static void CheckTargets(SerializedObject _view, string _key, Object[] _expected)
+    {
+        var items = _view.FindProperty(_key);
+        CollectionAssert.AreEquivalent(_expected, Enumerable.Range(0, items.arraySize).Select(_i => items.GetArrayElementAtIndex(_i).objectReferenceValue), _key);
+    }
+
     [TestCase("Bakery", "빵집")]
     [TestCase("BakeryInterior", "빵집")]
     [TestCase("BellTower", "종탑")]
@@ -20,12 +100,18 @@ public sealed class ForgeSceneTests
     [TestCase("CottageInterior", "오두막")]
     [TestCase("Economy", "작업 장부")]
     [TestCase("Farmhouse", "농가")]
+    [TestCase("GateScriptorium", "성문 필경소")]
+    [TestCase("GateScriptoriumInterior", "성문 필경소")]
     [TestCase("PlayerHome", "플레이어 숙소")]
     [TestCase("Player", "플레이어")]
     [TestCase("Shop", "상점 열기")]
+    [TestCase("WaterMill", "물레방앗간")]
+    [TestCase("WaterMillInterior", "물레방앗간")]
     [TestCase("Carpentry", "마을 목공소")]
     [TestCase("CarpentryInterior", "마을 목공소")]
     [TestCase("SouthStable", "남문 마구간")]
+    [TestCase("ToolShop", "마을 도구 상점")]
+    [TestCase("ToolShopInterior", "마을 도구 상점")]
     [TestCase("Village", "버들나루")]
     public void SceneHasForgeLayout(string _name, string _label)
     {
@@ -95,10 +181,11 @@ public sealed class ForgeSceneTests
         Assert.AreEqual("0%", percent.text);
         var accepted = store.Accept("ST-01", new[] { "BR-01" });
         Assert.IsTrue(accepted.Ok);
+        Assert.AreEqual("100%", percent.text);
         Assert.IsTrue(store.ReportProgress(accepted.RunId, "soil", 10));
         Assert.AreEqual("50%", percent.text);
         Assert.IsTrue(store.ReportProgress(accepted.RunId, "straw", 1));
-        Assert.AreEqual("100%", percent.text);
+        Assert.AreEqual("0%", percent.text);
         yield return new ExitPlayMode();
     }
 
@@ -140,14 +227,17 @@ public sealed class ForgeSceneTests
         var clean = typeof(FloorDirt).GetMethod("Clean", BindingFlags.Instance | BindingFlags.NonPublic);
         object mop = System.Enum.Parse(clean.GetParameters()[0].ParameterType, "Mop");
         clean.Invoke(surfaces[0], new object[] { mop, 0.5f });
-        Assert.AreEqual("8%", label.text);
+        Assert.AreEqual("92%", label.text);
+        var fill = (RectTransform)new SerializedObject(hud).FindProperty("fill").objectReferenceValue;
+        Assert.AreEqual(0.08f, fill.anchorMax.x, 0.001f);
         clean.Invoke(surfaces[0], new object[] { mop, 0.5f });
-        Assert.AreEqual("16%", label.text);
+        Assert.AreEqual("84%", label.text);
         foreach (FloorDirt surface in surfaces.Skip(1))
         {
             clean.Invoke(surface, new object[] { mop, 1f });
         }
-        Assert.AreEqual("100%", label.text);
+        Assert.AreEqual("0%", label.text);
+        Assert.AreEqual(1f, fill.anchorMax.x);
         Assert.AreEqual("오염 제거 완료", hud.transform.parent.Find("Remaining/Count").GetComponent<Text>().text);
         yield return new ExitPlayMode();
     }
@@ -192,7 +282,7 @@ public sealed class ForgeSceneTests
         var windows = Object.FindObjectsByType<WindowDirt>();
         Assert.AreEqual(75, floors.Length);
         Assert.AreEqual(3, windows.Length);
-        Assert.AreEqual("0%", percentage.text);
+        Assert.AreEqual("100%", percentage.text);
         StringAssert.Contains("78 / 78", remaining.text);
         var clean = typeof(FloorDirt).GetMethod("Clean", BindingFlags.Instance | BindingFlags.NonPublic);
         var required = typeof(FloorDirt).GetProperty("RequiredTool", BindingFlags.Instance | BindingFlags.NonPublic);
@@ -207,7 +297,7 @@ public sealed class ForgeSceneTests
         clean.Invoke(cobweb, new object[] { wrongTool, 1f });
         Assert.AreEqual(0f, progressValue.GetValue(cobweb));
         clean.Invoke(cobweb, new object[] { required.GetValue(cobweb), 1f });
-        Assert.AreEqual("1%", percentage.text);
+        Assert.AreEqual("99%", percentage.text);
         StringAssert.Contains("77 / 78", remaining.text);
         // EnterPlayMode의 도메인 재로드를 넘는 로컬 변수를 람다로 캡처하지 않는다.
         foreach (var floor in floors)
@@ -219,13 +309,13 @@ public sealed class ForgeSceneTests
             clean.Invoke(floor, new object[] { required.GetValue(floor), 1f });
             Assert.IsFalse(floor.gameObject.activeSelf, floor.name);
         }
-        Assert.AreEqual("96%", percentage.text);
+        Assert.AreEqual("4%", percentage.text);
         var wipe = typeof(DirtSurface).GetMethod("Wipe", BindingFlags.Instance | BindingFlags.NonPublic);
         foreach (var window in windows)
         {
             wipe.Invoke(window, new object[] { Vector2.zero, Vector2.zero, 100f });
         }
-        Assert.AreEqual("100%", percentage.text);
+        Assert.AreEqual("0%", percentage.text);
         Assert.AreEqual("오염 제거 완료", remaining.text);
         yield return new ExitPlayMode();
     }

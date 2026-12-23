@@ -46,3 +46,11 @@ Test Runner의 EditMode에서 `LobbyIntegrationTests`, `EconomyManagersTests`, `
 - 실제 마우스·키보드 조작, 소매 외형의 모든 화면 비율, 독립 실행 빌드는 이번 통합 검사에 포함하지 않는다.
 
 재발 확인: EditMode에서 `ForgeSceneTests`, `EconomyManagersTests`, `ShopScreenTests`, `LobbyIntegrationTests`를 실행한다. 새 청소 대상을 씬에 배치하면 두 HUD의 surfaces 목록에도 연결한다. Player_Test에서 새 오염을 지정 도구로 청소하고 HUD 잔여 수가 감소하는지 확인한다.
+
+## Main·WorkCycle_Test에서 같은 원인 재발 · PR #45와 #46
+
+- 재현: `a1b8ec9`의 필경소 현장·지도와 `2ebaecb`의 상인·HUD를 최신 main `e47ce9b`에 함께 병합하면 두 씬의 파일 끝 오브젝트와 SceneRoots가 충돌한다.
+- 해결: YAML 오브젝트 ID별로 공통 조상과 양쪽 변경을 대조했다. 필경소 현장·Plan 16, Main 상인·대화 UI, HUD CanvasGroup과 두 쪽 루트를 모두 유지했다. 기존 GUID와 객체 ID를 바꾸지 않았다. 작업 사이클 문서도 두 변경을 보존했다.
+- 정적 확인: Main 2,519개, WorkCycle_Test 777개 오브젝트 블록의 중복 ID·누락된 로컬 참조 없음. 필경소 연결 뒤 추가된 Main 218줄·WorkCycle_Test 29줄은 #46 원본의 추가량과 같다.
+- 재발 확인: GateScriptoriumTests, WorkCycleTests, ForgeSceneTests와 기존 상점·로비 검사를 실행한다. 필경소 10곳 청소·보상·재수락과 마을의 상인 대화 및 오염 표시 숨김을 함께 확인한다.
+- 검증: Unity 6000.4.0f1 배치 164건 통과, 화면 포커스가 필요한 2건과 별도 Main 통합 검사 1건은 창 모드에서 통과. 합계 167건, 실패 0건. 두 실행 모두 종료 코드 0.

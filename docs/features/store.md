@@ -13,6 +13,8 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 
 [상점 판매 목록](../../features/systems.md#상점과-보관)에서 상품별 ID·이름·가격을 확인한다. 기획서 정리 시 시작 지급품 2종을 제외한 판매 상품 16종을 Unity 카탈로그와 대조했다.
 
+청소도구 8종을 실물로 진열한 상점 공간은 [마을 도구 상점](tool-shop.md)에서 다룬다.
+
 [ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)는 판매 상품의 원본이다. EconomyManagers.prefab의 StoreManager에 연결된 TextAsset을 새 게임 시작 시 읽는다. 기본 지급품 2개는 카탈로그에 유지한다.
 
 ## 다른 기능에서 호출하기
@@ -24,7 +26,7 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 | 상점 | `CheckPurchase(itemId)`로 버튼 상태와 거부 사유 표시, `Purchase(itemId)`로 구매 |
 | 게시판 | `IsUnlocked`, `UnlockConditions`, `CheckLoadout`, `Accept(contractId, 장비, 세정제)` |
 | 청소·운반 | 수락 때 받은 `RunId`로 `ReportProgress(runId, targetId, 현재 누적량)`, `UseCleaner(runId)` |
-| 은화 의뢰서 | `UserManager.AddQuestLetter(letter)`로 받고 `CompleteQuestLetter(id)`로 은화 지급 |
+| 은화 의뢰서 | `QuestManager.Accept(id)`로 수락. `StoreManager.CompleteQuestLetter(id)`도 현재 의뢰와 Ready 단계를 확인한 뒤 은화·경험치를 지급하고 `RepDelta`에 실제 평판 증가량 기록 |
 | 정산·포기 | `Settle(runId, out result)`, `CloseResult()`, `Abandon(runId)` |
 | HUD | `UserManager.Instance.Gold` 등 읽기, `Upcoming()`으로 다음 세금·월세 |
 

@@ -4,6 +4,13 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 바닥 오염 | 브랜치를 합친 뒤 프리팹의 오염 종류가 다른 것으로 바뀜 | [오염 종류 번호 맞추기](residue-number-shift.md) |
+| 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
+| 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
+| 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
+| 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
+| Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |
+| 의뢰 보상 | 은화만 지급되고 경험치 0 유지 | [경험치 지급 연결](quest-reward-xp.md) |
 | 첫 아침 | 실내 게시판과 창문이 겹침 | [창문과 게시판 배치](first-morning-board.md) |
 | 수도원 종탑 | 최상층에서 내려올 때 계단참에서 머리가 걸림 | [계단 위 공간 확보](belfry-stair-clearance.md) |
 | 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |
@@ -26,3 +33,4 @@
 | 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |
 | Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
 | 은화 의뢰 | 현장 진입 시 미니맵과 핀 사라짐 | [현장별 도면 전환](quest-field-map.md) |
+| 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |

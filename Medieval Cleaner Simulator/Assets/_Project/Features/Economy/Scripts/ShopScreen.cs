@@ -76,6 +76,7 @@ public sealed class ShopScreen : MonoBehaviour
         }
         buyButton.OnClickAsObservable().Subscribe(_ => Buy()).AddTo(this);
         closeButton.OnClickAsObservable().Subscribe(_ => Close()).AddTo(this);
+        UIManager.BindReward(user, () => reputationText.text = "평판  " + user.GetReputation()).AddTo(this);
         store.Changed.Subscribe(_ => Refresh()).AddTo(this);
         ShowTab(tabs[0]);
     }
@@ -138,7 +139,6 @@ public sealed class ShopScreen : MonoBehaviour
     {
         goldText.text = "금화  " + user.Gold;
         silverText.text = "은화  " + user.Silver;
-        reputationText.text = "평판  " + user.Reputation;
         dayText.text = "작업일  " + store.Day + "일";
         foreach (ShopItemCard card in tabs.SelectMany(_tab => _tab.Cards))
         {

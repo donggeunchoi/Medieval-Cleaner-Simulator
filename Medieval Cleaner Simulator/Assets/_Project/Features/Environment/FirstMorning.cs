@@ -26,6 +26,7 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private TextAsset letters;
     [SerializeField] private string letterId = "13";
     [SerializeField] private Image fade;
+    [SerializeField] private QuestLoadingView loading;
     [SerializeField] private GameObject guide;
     [SerializeField] private Text step;
     [SerializeField] private Text hint;
@@ -124,7 +125,7 @@ public sealed class FirstMorning : MonoBehaviour
         }
         if (stage == Stage.Travel || stage == Stage.Return)
         {
-            Travel(stage == Stage.Return);
+            Travel(stage == Stage.Return, _delta);
             return;
         }
         if (stage == Stage.Reading)
@@ -133,6 +134,7 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 AcceptedLetter = offer;
                 paper.SetActive(false);
+                loading.Begin(AcceptedLetter, eyes.transform, ActivateField, EnterField);
                 stage = Stage.Travel;
                 elapsed = 0f;
             }
@@ -150,6 +152,7 @@ public sealed class FirstMorning : MonoBehaviour
                 HideGuide();
                 SetControls(false);
                 elapsed = 0f;
+                washTrack.SetActive(false);
                 stage = Stage.Return;
             }
             return;
@@ -173,13 +176,7 @@ public sealed class FirstMorning : MonoBehaviour
             if (mud.gameObject.activeSelf)
             {
                 PointAt(mud.transform);
-                washProgress.anchorMax = new Vector2(mud.Progress, 0f);
-                int percent = Mathf.FloorToInt(mud.Progress * 100f);
-                if (lastProgress != percent)
-                {
-                    lastProgress = percent;
-                    washPercent.text = $"{percent}%";
-                }
+                ShowPollution(mud.Progress, 1);
                 Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
@@ -251,19 +248,32 @@ public sealed class FirstMorning : MonoBehaviour
         SetControls(true);
     }
 
-    private void Travel(bool _returning)
+    private void Travel(bool _returning, float _delta)
     {
         float t = elapsed / FadeDuration;
-        if (destination.activeSelf == _returning && t >= 1f)
+        if (!_returning)
+        {
+            if (!loading.Advance(_delta))
+            {
+                return;
+            }
+            SetControls(true);
+            stage = Stage.Field;
+            washTrack.SetActive(true);
+            ShowPollution(0f, hoofprints.Length);
+            elapsed = 0f;
+            if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
+            {
+                wheel.Equip(ToolWheel.ETool.Mop);
+            }
+            Show("의뢰 수락   /   " + AcceptedLetter.Place, AcceptedLetter.Objectives[0].Description);
+            return;
+        }
+        if (destination.activeSelf && t >= 1f)
         {
             fade.color = Color.black;
-            body.enabled = false;
-            room.SetActive(false);
-            destination.SetActive(!_returning);
-            Transform target = _returning ? village : arrival;
-            body.transform.SetPositionAndRotation(target.position, Quaternion.Euler(0f, target.eulerAngles.y, 0f));
-            eyes.transform.rotation = target.rotation;
-            body.enabled = true;
+            destination.SetActive(false);
+            MoveTo(village);
             elapsed = FadeDuration;
             return;
         }
@@ -271,28 +281,49 @@ public sealed class FirstMorning : MonoBehaviour
         if (t >= 2f)
         {
             SetControls(true);
-            if (_returning)
-            {
-                enabled = false;
-                onFinished.Invoke();
-                return;
-            }
-            stage = Stage.Field;
-            elapsed = 0f;
-            if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
-            {
-                wheel.Equip(ToolWheel.ETool.Mop);
-            }
-            Show("의뢰 수락   /   " + AcceptedLetter.Place, AcceptedLetter.Objectives[0].Description);
+            enabled = false;
+            onFinished.Invoke();
+        }
+    }
+
+    private void ActivateField()
+    {
+        room.SetActive(false);
+        destination.SetActive(true);
+    }
+
+    private void EnterField()
+    {
+        MoveTo(arrival);
+    }
+
+    private void MoveTo(Transform _target)
+    {
+        body.enabled = false;
+        body.transform.SetPositionAndRotation(_target.position, Quaternion.Euler(0f, _target.eulerAngles.y, 0f));
+        eyes.transform.rotation = _target.rotation;
+        body.enabled = true;
+    }
+
+    private void ShowPollution(float _progress, int _remaining)
+    {
+        int percent = SurfaceProgressView.RemainingPercent(_progress, _remaining);
+        if (lastProgress != percent)
+        {
+            lastProgress = percent;
+            washProgress.anchorMax = new Vector2((100 - percent) / 100f, 0f);
+            washPercent.text = $"{percent}%";
         }
     }
 
     private void TrackContract()
     {
         int remaining = 0;
+        float progress = 0f;
         FloorDirt next = null;
         foreach (FloorDirt dirt in hoofprints)
         {
+            progress += dirt.Progress;
             if (dirt.gameObject.activeSelf)
             {
                 remaining++;
@@ -302,6 +333,7 @@ public sealed class FirstMorning : MonoBehaviour
                 }
             }
         }
+        ShowPollution(progress / hoofprints.Length, remaining);
         if (remaining == 0)
         {
             marker.gameObject.SetActive(false);
@@ -318,7 +350,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (lastRemaining != remaining)
         {
             lastRemaining = remaining;
-            Show(AcceptedLetter.Place + "   /   " + (hoofprints.Length - remaining) + " / " + hoofprints.Length,
+            Show(AcceptedLetter.Place + "   /   남은 오염 " + remaining + " / " + hoofprints.Length,
                 "대걸레로 문간부터 안장걸이까지 발굽 자국을 닦으세요.");
         }
     }

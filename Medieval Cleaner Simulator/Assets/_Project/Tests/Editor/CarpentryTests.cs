@@ -28,6 +28,12 @@ public sealed class CarpentryTests
         EditorSceneManager.OpenScene(TestScene);
         Assert.AreEqual(SawdustCount, QuestCleanupDriver.Dirt("Sawdust - ").Length);
         Assert.AreEqual(SawdustCount, Object.FindObjectsByType<DirtSurface>().Length);
+        // 브랜치를 합칠 때 종류 번호가 밀려 다른 오염으로 바뀌지 않았는지 확인한다
+        foreach (FloorDirt dirt in QuestCleanupDriver.Dirt("Sawdust - "))
+        {
+            SerializedProperty residue = new SerializedObject(dirt).FindProperty("residue");
+            Assert.AreEqual("Sawdust", residue.enumNames[residue.enumValueIndex], dirt.name);
+        }
         CheckMeshes();
         EditorSceneManager.OpenScene(OutsideScene);
         Assert.IsNotNull(GameObject.Find("Carpentry"));

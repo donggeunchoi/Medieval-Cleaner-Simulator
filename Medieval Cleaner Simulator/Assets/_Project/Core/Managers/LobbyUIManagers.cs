@@ -1,3 +1,4 @@
+using UniRx;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
@@ -55,6 +56,7 @@ namespace Core.Managers
         private const float Percent = 100f;
         private int language;
         private bool loading;
+        private static readonly string[] LoadingLabels = { "불러오는 중", "Loading", "加载中", "読み込み中", "กำลังโหลด" };
 
         // Start, settings, quit, master, music, effects, language, close, language name, credits, back.
         private static readonly string[][] Translations =
@@ -224,7 +226,22 @@ namespace Core.Managers
             loading = true;
             menu.interactable = false;
             tap.Play();
-            SceneManager.LoadSceneAsync("Main");
+            labels[0].text = LoadingLabels[language] + " 0%";
+            // 로비에서 먼저 한 프레임을 그린 뒤 실제 로드 요청을 보낸다.
+            Observable.NextFrame().Subscribe(_ =>
+            {
+                var operation = SceneManager.LoadSceneAsync("Main");
+                int last = 0;
+                Observable.EveryUpdate().TakeWhile(_frame => !operation.isDone).Subscribe(_frame =>
+                {
+                    int percent = Mathf.FloorToInt(operation.progress * 100f);
+                    if (last != percent)
+                    {
+                        last = percent;
+                        labels[0].text = $"{LoadingLabels[language]} {percent}%";
+                    }
+                }).AddTo(this);
+            }).AddTo(this);
         }
 
         private void QuitGame()

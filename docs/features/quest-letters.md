@@ -10,7 +10,7 @@
 - `id`는 앞자리 0을 보존하는 두 자리 원본 번호다. `level`은 별 개수, `rewardSilver`는 은화 수량이다.
 - `title`, `place`, `client`, `story`, `warning`, `ending`은 제목, 장소, 의뢰인, 이야기, 주의사항, 후일담이다. 이야기의 문자 `\n`은 표시할 때 줄바꿈으로 변환한다.
 - `objective1`부터 `objective5`까지 각 목표에는 같은 번호의 `tool` 열이 대응한다. 미사용 칸은 비운다. 03번처럼 도구 두 가지가 필요하면 `+`로 구분한다. 도구 배정은 기획 기준이며 게임 판정 검증은 별도다.
-- 마지막 열 `rewardXp`는 의뢰 완료 시 지급할 평판 경험치다. 1~5성은 각각 10, 20, 30, 40, 50 XP이며 100 XP가 평판 1에 해당한다. `QuestLetterReader`가 `QuestLetter.RewardXp`로 읽는다. 실제 경험치 지급과 평판 정산은 이번 변경 범위에 포함하지 않는다.
+- 마지막 열 `rewardXp`는 의뢰 완료 시 지급할 평판 경험치다. 1~5성은 각각 10, 20, 30, 40, 50 XP이며 100 XP가 평판 1에 해당한다. `QuestLetterReader`가 `QuestLetter.RewardXp`로 읽는다. 정식 의뢰 보상 수령 시 [UserManager](user.md)가 은화와 경험치를 함께 지급한다. 첫 아침 연습은 제외한다.
 
 ## 검증
 

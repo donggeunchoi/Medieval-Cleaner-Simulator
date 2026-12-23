@@ -21,7 +21,7 @@ public sealed class QuestManager : MonoBehaviour
 
     public IReadOnlyList<QuestLetter> Letters { get; private set; }
     public EQuestPhase Phase { get; private set; }
-    // 진행 중인 의뢰서. 게시판으로 돌아오면 null
+    // 진행 중인 의뢰서. 정산을 확정하면 null
     public QuestLetter Current { get; private set; }
     public IObservable<Unit> Changed => changed;
 
@@ -117,22 +117,34 @@ public sealed class QuestManager : MonoBehaviour
         return Advance(EQuestPhase.Working, EQuestPhase.Ready);
     }
 
-    // 단계가 Ready일 때만 지급하므로 반복 입력에도 은화는 한 번만 들어온다
     public ActionResult Settle()
     {
-        ActionResult result = new ActionResult();
-        if (Phase != EQuestPhase.Ready)
+        return store.CompleteQuestLetter(Current?.Id);
+    }
+
+    // 장부와 보상이 확정되기 전에는 중간 상태를 구독자에게 노출하지 않는다.
+    internal bool TryFinish(QuestLetter _letter)
+    {
+        if (Phase != EQuestPhase.Ready || Current == null || Current != _letter)
         {
-            result.Errors.Add("아직 완료할 수 없는 의뢰입니다");
-            return result;
+            return false;
         }
-        result = store.CompleteQuestLetter(Current.Id);
-        if (result.Ok)
-        {
-            completed.Add(Current.Id);
-            SetPhase(EQuestPhase.Result);
-        }
-        return result;
+        completed.Add(Current.Id);
+        Current = null;
+        Phase = EQuestPhase.Result;
+        return true;
+    }
+
+    internal void ResetProgress()
+    {
+        completed.Clear();
+        Current = null;
+        SetPhase(EQuestPhase.Board);
+    }
+
+    internal void NotifyProgress()
+    {
+        changed.OnNext(Unit.Default);
     }
 
     // 결과를 닫고 게시판으로 돌아왔다
@@ -142,7 +154,6 @@ public sealed class QuestManager : MonoBehaviour
         {
             return false;
         }
-        Current = null;
         SetPhase(EQuestPhase.Board);
         return true;
     }
@@ -160,6 +171,6 @@ public sealed class QuestManager : MonoBehaviour
     private void SetPhase(EQuestPhase _phase)
     {
         Phase = _phase;
-        changed.OnNext(Unit.Default);
+        NotifyProgress();
     }
 }
