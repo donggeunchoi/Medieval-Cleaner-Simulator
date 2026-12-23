@@ -8,6 +8,7 @@ using UnityEngine;
 // 재화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다.
 public sealed class UserManager : MonoBehaviour
 {
+    private const double ExperiencePerReputation = 100d;
     public static UserManager Instance { get; private set; }
 
     private readonly Dictionary<string, int> items = new Dictionary<string, int>();
@@ -15,6 +16,7 @@ public sealed class UserManager : MonoBehaviour
     private readonly Dictionary<string, int?> furniture = new Dictionary<string, int?>();
     private readonly List<QuestLetter> questLetters = new List<QuestLetter>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
+    private double experience;
 
     public int Gold { get; private set; }
     public int Silver { get; private set; }
@@ -55,6 +57,55 @@ public sealed class UserManager : MonoBehaviour
         {
             Instance = null;
         }
+    }
+
+    public int GetReputation()
+    {
+        return Reputation;
+    }
+
+    public double GetEXP()
+    {
+        return experience;
+    }
+
+    public void AddReputation(int _amount)
+    {
+        if (_amount < 0 || _amount > int.MaxValue - Reputation)
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        if (_amount == 0)
+        {
+            return;
+        }
+        Reputation += _amount;
+        NotifyChanged();
+    }
+
+    public void AddEXP(double _amount)
+    {
+        double total = experience + _amount;
+        if (double.IsNaN(_amount) || double.IsInfinity(_amount) || _amount < 0d || double.IsInfinity(total))
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        double gainedReputation = Math.Floor(total / ExperiencePerReputation);
+        if (gainedReputation > int.MaxValue - Reputation)
+        {
+            throw new ArgumentOutOfRangeException(nameof(_amount));
+        }
+        if (_amount == 0d)
+        {
+            return;
+        }
+        experience = total % ExperiencePerReputation;
+        if (gainedReputation > 0d)
+        {
+            AddReputation((int)gainedReputation);
+            return;
+        }
+        NotifyChanged();
     }
 
     public int CountOf(string _itemId)
@@ -148,6 +199,7 @@ public sealed class UserManager : MonoBehaviour
         Gold = 0;
         Silver = 0;
         Reputation = 0;
+        experience = 0d;
         HomeTier = 0;
         DepotLevel = 0;
         HasCart = false;

@@ -1,0 +1,170 @@
+using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.UI;
+
+// 의뢰 현장에 남은 오염과 쓰레기를 지도 위에 실제 위치와 모양으로 그린다.
+[RequireComponent(typeof(CanvasRenderer))]
+public sealed class MapDebrisView : MaskableGraphic
+{
+    [SerializeField] private Color dirtColor = new Color32(36, 48, 60, 235);
+    // 다른 씬의 쓰레기 핀과 같은 색
+    [SerializeField] private Color litterColor = new Color32(203, 67, 37, 255);
+    [SerializeField] private Color litterEdge = new Color32(58, 20, 16, 255);
+    [SerializeField, Min(0f)] private float edgeWidth = 1.5f;
+    // 작은 물건과 벽에 붙은 오염도 지도에서 알아볼 수 있는 최소 크기
+    [SerializeField, Min(1f)] private float minimumSize = 7f;
+
+    private const int Cells = 8;
+    private const float DirtyThreshold = 0.15f;
+    private const float CleanedFade = 0.75f;
+    private readonly Dictionary<HandItem, BoxCollider> litterShapes = new Dictionary<HandItem, BoxCollider>();
+    private QuestField field;
+    private Vector2 center;
+    private float scale;
+
+    internal void Show(QuestField _field, Vector2 _center, float _scale)
+    {
+        Unfollow();
+        field = _field;
+        center = _center;
+        scale = _scale;
+        if (field)
+        {
+            foreach (HandItem item in field.Litter)
+            {
+                litterShapes.Add(item, item.GetComponent<BoxCollider>());
+            }
+            field.ProgressChanged += SetVerticesDirty;
+        }
+        SetVerticesDirty();
+    }
+
+    protected override void OnDestroy()
+    {
+        Unfollow();
+        base.OnDestroy();
+    }
+
+    private void Unfollow()
+    {
+        if (field)
+        {
+            field.ProgressChanged -= SetVerticesDirty;
+        }
+        field = null;
+        litterShapes.Clear();
+    }
+
+    protected override void OnPopulateMesh(VertexHelper _helper)
+    {
+        _helper.Clear();
+        if (!field)
+        {
+            return;
+        }
+
+        foreach (DirtSurface surface in field.Surfaces)
+        {
+            if (surface.Progress < 1f)
+            {
+                AddDirt(_helper, surface);
+            }
+        }
+        foreach (HandItem item in field.Litter)
+        {
+            if (!item.IsCollected)
+            {
+                AddLitter(_helper, litterShapes[item]);
+            }
+        }
+    }
+
+    private void AddDirt(VertexHelper _helper, DirtSurface _surface)
+    {
+        Transform plane = _surface.transform;
+        Vector2 middle = ToMap(plane.position);
+        Vector2 right = ToMap(plane.TransformPoint(Vector3.right)) - middle;
+        Vector2 up = ToMap(plane.TransformPoint(Vector3.up)) - middle;
+        Widen(ref right, ref up);
+        Color tint = dirtColor * color;
+        tint.a *= 1f - CleanedFade * _surface.Progress;
+        for (int y = 0; y < Cells; y++)
+        {
+            for (int x = 0; x < Cells; x++)
+            {
+                if (_surface.DirtyShare(x, y, Cells) < DirtyThreshold)
+                {
+                    continue;
+                }
+                Vector2 corner = middle + right * ((float)x / Cells - 0.5f) + up * ((float)y / Cells - 0.5f);
+                AddQuad(_helper, corner, right / Cells, up / Cells, tint);
+            }
+        }
+    }
+
+    private void AddLitter(VertexHelper _helper, BoxCollider _box)
+    {
+        Transform item = _box.transform;
+        Vector2 middle = ToMap(item.TransformPoint(_box.center));
+        Vector2 right = ToMap(item.TransformPoint(_box.center + Vector3.right * _box.size.x)) - middle;
+        Vector2 up = ToMap(item.TransformPoint(_box.center + Vector3.up * _box.size.y)) - middle;
+        Vector2 forward = ToMap(item.TransformPoint(_box.center + Vector3.forward * _box.size.z)) - middle;
+        // 옆으로 누운 물건도 위에서 보이는 두 변으로 그린다.
+        if (right.sqrMagnitude < up.sqrMagnitude && right.sqrMagnitude < forward.sqrMagnitude)
+        {
+            right = forward;
+        }
+        else if (up.sqrMagnitude < forward.sqrMagnitude)
+        {
+            up = forward;
+        }
+        Widen(ref right, ref up);
+        Vector2 outerRight = right + right.normalized * (edgeWidth * 2f);
+        Vector2 outerUp = up + up.normalized * (edgeWidth * 2f);
+        AddQuad(_helper, middle - (outerRight + outerUp) * 0.5f, outerRight, outerUp, litterEdge * color);
+        AddQuad(_helper, middle - (right + up) * 0.5f, right, up, litterColor * color);
+    }
+
+    // 현장 사본은 마을 바깥에 배치되므로 원본 도면의 로컬 좌표로 환산한다.
+    private Vector2 ToMap(Vector3 _world)
+    {
+        Vector3 local = field.transform.InverseTransformPoint(_world);
+        return (new Vector2(local.x, local.z) - center) * scale;
+    }
+
+    // 벽면처럼 위에서 선으로 보이는 변은 직각 방향으로 두께를 준다.
+    private void Widen(ref Vector2 _right, ref Vector2 _up)
+    {
+        if (_right.sqrMagnitude >= _up.sqrMagnitude)
+        {
+            _right = AtLeast(_right, Vector2.right);
+            _up = AtLeast(_up, Vector2.Perpendicular(_right).normalized);
+        }
+        else
+        {
+            _up = AtLeast(_up, Vector2.up);
+            _right = AtLeast(_right, -Vector2.Perpendicular(_up).normalized);
+        }
+    }
+
+    private Vector2 AtLeast(Vector2 _side, Vector2 _fallback)
+    {
+        float length = _side.magnitude;
+        if (length >= minimumSize)
+        {
+            return _side;
+        }
+        return (length > 1f ? _side / length : _fallback) * minimumSize;
+    }
+
+    private static void AddQuad(VertexHelper _helper, Vector2 _corner, Vector2 _right, Vector2 _up, Color _color)
+    {
+        int first = _helper.currentVertCount;
+        _helper.AddVert(_corner, _color, Vector2.zero);
+        _helper.AddVert(_corner + _up, _color, Vector2.zero);
+        _helper.AddVert(_corner + _right + _up, _color, Vector2.zero);
+        _helper.AddVert(_corner + _right, _color, Vector2.zero);
+        _helper.AddTriangle(first, first + 1, first + 2);
+        _helper.AddTriangle(first, first + 2, first + 3);
+    }
+}

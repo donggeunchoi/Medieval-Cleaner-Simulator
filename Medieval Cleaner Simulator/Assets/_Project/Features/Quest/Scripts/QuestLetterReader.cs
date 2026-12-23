@@ -5,7 +5,8 @@ using System.Collections.Generic;
 public static class QuestLetterReader
 {
     private const int FirstObjectiveColumn = 9;
-    private const int ColumnCount = 19;
+    private const int RewardXpColumn = 19;
+    private const int ColumnCount = RewardXpColumn + 1;
 
     public static List<QuestLetter> Read(string _csv)
     {
@@ -26,7 +27,7 @@ public static class QuestLetterReader
             throw new FormatException("의뢰서 " + _rowNumber + "행의 열이 " + _row.Length + "개입니다 (필요 " + ColumnCount + "개)");
         }
         List<QuestObjective> objectives = new List<QuestObjective>();
-        for (int column = FirstObjectiveColumn; column < ColumnCount; column += 2)
+        for (int column = FirstObjectiveColumn; column < RewardXpColumn; column += 2)
         {
             if (_row[column].Length > 0)
             {
@@ -42,6 +43,7 @@ public static class QuestLetterReader
             Client = _row[4],
             Story = _row[5].Replace("\\n", "\n"),
             RewardSilver = int.Parse(_row[6]),
+            RewardXp = int.Parse(_row[RewardXpColumn]),
             Warning = _row[7],
             Ending = _row[8],
             Objectives = objectives,
