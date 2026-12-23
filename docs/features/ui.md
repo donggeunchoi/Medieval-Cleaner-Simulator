@@ -123,6 +123,6 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행 5열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
-QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침은 기존 13번 읽기 안내를 유지한다. 완료 안내가 끝난 뒤부터 개별 종이를 선택한다.
+QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
 Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 해금, 현장별 지도, 보상과 복귀를 확인했다. 위치와 진행량을 테스트 코드로 제어하고 Unity 버튼에 클릭 이벤트를 전달했다. 실제 마우스·키보드 입력은 별도 확인 대상이다. [지도 복구 기록](../troubleshooting/quest-field-map.md)
