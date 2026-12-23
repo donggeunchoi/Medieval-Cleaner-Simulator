@@ -18,8 +18,8 @@
 
 8곳 모두 작은 솔로만 털린다. 의뢰서가 요람 안만 부탁하므로 작업장 바닥에는 치울 것처럼 보이는 톱밥을 두지 않았다. 대팻밥은 통 안에 담겨 있고 청소 대상이 아니다. 미리 배치하며 반복 생성하지 않으므로 풀을 두지 않는다.
 
-- FloorDirt.cs의 EResidue에 Sawdust 57을 더했다. 56은 의뢰 19번 브랜치인 feature/water-mill의 Flour가 쓰므로 비워 두었다.
-- RaisedDirt 셰이더의 `_LampLight`를 톱밥 재질만 1로 켜 등불 빛을 받게 했다. 이 셰이더 변경은 feature/water-mill과 같은 내용이다.
+- FloorDirt.cs의 EResidue 맨 뒤에 Sawdust(61)를 더했다. 처음 쓰던 57은 main의 GreenFootprints와 겹쳐 옮겼다. [오염 종류 번호 맞추기](../troubleshooting/residue-number-shift.md)를 참고한다.
+- RaisedDirt 셰이더의 `_LampLight`를 톱밥 재질만 1로 켜 등불 빛을 받게 했다. [물레방앗간](water-mill.md)과 같은 설정이다.
 - 요람 충돌체는 바닥과 네 옆판으로 나눴다. 상자 하나로 막으면 안쪽 톱밥을 조준할 수 없다.
 - 요람과 선반(旋盤)의 발판은 움직이지 않는다.
 
@@ -67,4 +67,6 @@ Test Runner의 EditMode에서 CarpentryTests와 WorkCycleTests를 실행하면 �
 - 합친 버전의 전체 EditMode 129건 통과, 실패·건너뜀 0건. 21번 톱밥이 새 지도에 나타나고 청소 뒤 사라지는 검사를 더한 다음 WorkCycleTests를 다시 실행해 모두 통과했다.
 - CarpentryTests는 8곳을 걸어서 조준할 수 있는지, 솔로만 지워지는지, 모두 요람 안에 있는지 검사한다.
 - 입구, 요람, 모서리, 작업대, 평면, HUD 화면을 캡처해 확인했다. 실제 마우스·키보드 조작은 아직 확인하지 않았다.
+- 이어서 필경소, 상점 상인, 오염 잔량 HUD가 들어온 main(`5317885`)과 [물레방앗간](water-mill.md)(`9211db7`)을 합쳤다. Main과 WorkCycle_Test에는 여섯 번째 현장으로 연결했다. 로딩 화면에 21번 문장과 `CarpentryA/B.jpg`를 등록하고 화면 캡처로 확인했다.
+- 합친 버전의 EditMode 전체 240건 통과. 238건은 배치 모드, 게임 화면 포커스가 필요한 2건은 창 모드로 실행했다.
 - 외관은 Carpentry_Test에만 있고 마을에는 배치하지 않았다.
