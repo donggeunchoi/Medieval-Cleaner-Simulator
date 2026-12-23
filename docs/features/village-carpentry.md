@@ -58,3 +58,13 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/Carpentry에, 원본 GLB는 Ar
 5. `Carpentry_Test`에서 목공소 외관을 본다.
 
 Test Runner의 EditMode에서 CarpentryTests와 WorkCycleTests를 실행하면 같은 항목을 자동으로 검사한다.
+
+## 작업 기록
+
+2026-12-23, Unity 6000.4.0f1 배치 모드.
+
+- 최신 main(395b0fd)을 합쳤다. Main과 WorkCycle_Test에서 현장 도면 목록과 새 지도 먼지 표시가 겹쳐 양쪽을 모두 살렸다.
+- 합친 버전의 전체 EditMode 129건 통과, 실패·건너뜀 0건. 21번 톱밥이 새 지도에 나타나고 청소 뒤 사라지는 검사를 더한 다음 WorkCycleTests를 다시 실행해 모두 통과했다.
+- CarpentryTests는 8곳을 걸어서 조준할 수 있는지, 솔로만 지워지는지, 모두 요람 안에 있는지 검사한다.
+- 입구, 요람, 모서리, 작업대, 평면, HUD 화면을 캡처해 확인했다. 실제 마우스·키보드 조작은 아직 확인하지 않았다.
+- 외관은 Carpentry_Test에만 있고 마을에는 배치하지 않았다.

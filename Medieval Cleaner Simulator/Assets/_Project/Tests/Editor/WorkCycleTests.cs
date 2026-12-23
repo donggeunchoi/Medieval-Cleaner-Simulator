@@ -372,12 +372,14 @@ public sealed class WorkCycleTests
         Assert.IsTrue(map.transform.Find("Plan 21").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, shop.Entry.position), 0.5f);
         StringAssert.Contains("8 / 8", remaining.text);
+        Assert.IsNotEmpty(MapDebris(), "톱밥이 지도에 보인다");
         foreach (var sawdust in shop.GetComponentsInChildren<FloorDirt>())
         {
             Clean(sawdust, "Broom", 1f);
             Assert.AreEqual(EQuestPhase.Working, quest.Phase);
             Clean(sawdust, "Brush", 1f);
         }
+        Assert.IsEmpty(MapDebris());
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
         Call(cycle, "Finish");
         Assert.AreEqual(silver + 18, user.Silver);
