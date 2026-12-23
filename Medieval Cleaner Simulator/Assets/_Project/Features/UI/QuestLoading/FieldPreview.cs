@@ -16,23 +16,50 @@ public sealed class FieldPreview : MonoBehaviour
     [SerializeField] private GameObject details;
     private IDisposable transition;
 
-    private void Start()
+    private QuestLetter ReadLetter()
     {
-        var row = CsvRows.Read(letters.text).Find(_row => _row[0] == letterId);
-        var letter = new QuestLetter
+        if (letters && !string.IsNullOrWhiteSpace(letterId))
         {
-            Id = row[0],
-            Place = row[3],
-            Client = row[4],
-            Story = row[5].Replace("\\n", "\n")
-        };
-        movement.enabled = false;
-        hands.enabled = false;
+            try
+            {
+                var rows = CsvRows.Read(letters.text.TrimStart('\uFEFF'));
+                var row = rows.Find(_row => _row.Length > 0 && _row[0] == letterId);
+                if (row != null && row.Length >= 6 && !string.IsNullOrWhiteSpace(row[3]) &&
+                    !string.IsNullOrWhiteSpace(row[4]) && !string.IsNullOrWhiteSpace(row[5]))
+                {
+                    return new QuestLetter
+                    {
+                        Id = letterId,
+                        Place = row[3],
+                        Client = row[4],
+                        Story = row[5].Replace("\\n", "\n")
+                    };
+                }
+            }
+            catch (FormatException)
+            {
+                // 잘못된 CSV가 현장 진입 자체를 막지 않도록 아래 안내로 대체한다.
+            }
+        }
+        Debug.LogWarning($"의뢰 {letterId}의 CSV 정보를 확인할 수 없습니다.", this);
+        return new QuestLetter { Id = letterId, Place = "의뢰 현장", Story = "의뢰서 정보를 불러오지 못했습니다.", Client = "정보 없음" };
+    }
+
+    private void Awake()
+    {
+        var letter = ReadLetter();
+        details.SetActive(false);
         loading.Begin(letter, hands.transform, () => details.SetActive(true), () =>
         {
             place.text = letter.Place;
             area.text = $"의뢰 현장  ·  {letter.Id}";
         }, true);
+    }
+
+    private void Start()
+    {
+        movement.enabled = false;
+        hands.enabled = false;
         transition = Observable.EveryUpdate().Subscribe(_ =>
         {
             if (loading.Advance(Time.unscaledDeltaTime))
@@ -46,15 +73,24 @@ public sealed class FieldPreview : MonoBehaviour
     {
         transition?.Dispose();
         transition = null;
-        hands.enabled = true;
-        movement.enabled = true;
+        if (hands)
+        {
+            hands.enabled = true;
+        }
+        if (movement)
+        {
+            movement.enabled = true;
+        }
     }
 
     private void OnDisable()
     {
         if (transition != null)
         {
-            loading.gameObject.SetActive(false);
+            if (loading)
+            {
+                loading.gameObject.SetActive(false);
+            }
             Restore();
         }
     }

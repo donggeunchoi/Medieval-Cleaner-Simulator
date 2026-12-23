@@ -30,6 +30,7 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     // 첫 아침과 정식 의뢰의 화면이 달라도 같은 현장은 직전 구도와 교대한다.
     private static readonly Dictionary<string, bool> lastView = new Dictionary<string, bool>();
+    private const float RenderTimeout = 15f;
     private const float FadeDuration = 0.4f;
     private Transform eyes;
     private Action activate;
@@ -100,6 +101,7 @@ public sealed class QuestLoadingView : MonoBehaviour
             case Step.Positioning:
             {
                 position();
+                elapsed = 0f;
                 rendered = false;
                 SetStep(Step.Rendering, "첫 화면 렌더링 중");
                 RenderPipelineManager.endCameraRendering += OnCameraRendered;
@@ -107,16 +109,18 @@ public sealed class QuestLoadingView : MonoBehaviour
             }
             case Step.Rendering:
             {
-#if UNITY_EDITOR
-                if (preview && !Application.isBatchMode && UnityEditor.ShaderUtil.anythingCompiling)
-                {
-                    break;
-                }
-#endif
+                elapsed += Time.unscaledDeltaTime;
                 if (rendered || Application.isBatchMode)
                 {
                     elapsed = 0f;
                     SetStep(Step.Ready, "현장 준비 완료");
+                }
+                else if (elapsed >= RenderTimeout)
+                {
+                    // 렌더 콜백 누락 시 완료를 가장하지 않고 조작을 복구한다.
+                    Debug.LogWarning("첫 화면 렌더 확인 시간 초과. 로딩 화면을 닫습니다.", this);
+                    gameObject.SetActive(false);
+                    return true;
                 }
                 break;
             }

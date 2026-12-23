@@ -206,6 +206,8 @@ public sealed class ForgeSceneTests
         object mop = System.Enum.Parse(clean.GetParameters()[0].ParameterType, "Mop");
         clean.Invoke(surfaces[0], new object[] { mop, 0.5f });
         Assert.AreEqual("92%", label.text);
+        var fill = (RectTransform)new SerializedObject(hud).FindProperty("fill").objectReferenceValue;
+        Assert.AreEqual(0.08f, fill.anchorMax.x, 0.001f);
         clean.Invoke(surfaces[0], new object[] { mop, 0.5f });
         Assert.AreEqual("84%", label.text);
         foreach (FloorDirt surface in surfaces.Skip(1))
@@ -213,6 +215,7 @@ public sealed class ForgeSceneTests
             clean.Invoke(surface, new object[] { mop, 1f });
         }
         Assert.AreEqual("0%", label.text);
+        Assert.AreEqual(1f, fill.anchorMax.x);
         Assert.AreEqual("오염 제거 완료", hud.transform.parent.Find("Remaining/Count").GetComponent<Text>().text);
         yield return new ExitPlayMode();
     }

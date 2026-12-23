@@ -441,7 +441,7 @@ public sealed class WorkCycleTests
         var percent = gauge.transform.Find("Percentage").GetComponent<Text>();
         var fill = (RectTransform)new SerializedObject(gauge).FindProperty("fill").objectReferenceValue;
         Assert.AreEqual("100%", percent.text);
-        Assert.AreEqual(1f, fill.anchorMax.x);
+        Assert.AreEqual(0f, fill.anchorMax.x);
         var field = Object.FindAnyObjectByType<QuestField>();
         foreach (var item in field.GetComponentsInChildren<HandItem>())
         {
@@ -460,7 +460,7 @@ public sealed class WorkCycleTests
         }
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
         Assert.AreEqual("0%", percent.text);
-        Assert.AreEqual(0f, fill.anchorMax.x);
+        Assert.AreEqual(1f, fill.anchorMax.x);
         Call(cycle, "Finish");
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);

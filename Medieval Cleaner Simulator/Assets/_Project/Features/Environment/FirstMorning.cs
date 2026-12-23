@@ -311,7 +311,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (lastProgress != percent)
         {
             lastProgress = percent;
-            washProgress.anchorMax = new Vector2(percent / 100f, 0f);
+            washProgress.anchorMax = new Vector2((100 - percent) / 100f, 0f);
             washPercent.text = $"{percent}%";
         }
     }

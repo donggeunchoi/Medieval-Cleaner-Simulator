@@ -171,7 +171,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
         {
             lastPercent = _percent;
             percentage.text = $"{_percent}%";
-            fill.anchorMax = new Vector2(_percent / 100f, 1f);
+            fill.anchorMax = new Vector2((100 - _percent) / 100f, 1f);
         }
         if (lastCount != _count || remaining.text != _message)
         {

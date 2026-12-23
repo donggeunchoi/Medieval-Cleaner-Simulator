@@ -137,4 +137,4 @@ Unity 6000.4.0f1에서 EditMode 전체 60건 통과, 실패·건너뜀 0건. Wor
 
 WorkCycleTests와 Unity 플레이로 마구간·종탑·빵집의 의뢰서, 재방문 배경 교대와 보상 수령 후 복귀 확인.
 
-`Tests/Editor/WorkCycleTests.cs`의 반복 의뢰 검사에서 [상단 오염 잔량](ui.md#미션-상단-오염-잔량)의 입장 시 100%와 완료 시 0%를 텍스트와 막대 너비로 검증했다.
+`Tests/Editor/WorkCycleTests.cs`의 반복 의뢰 검사에서 [상단 오염 잔량](ui.md#미션-상단-오염-잔량)의 숫자는 100%에서 0%로 줄고 초록 막대 너비는 0에서 1로 늘어나는지 검증한다.

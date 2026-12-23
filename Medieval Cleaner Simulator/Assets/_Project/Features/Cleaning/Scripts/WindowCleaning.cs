@@ -133,8 +133,8 @@ internal sealed class WindowCleaning
         Color previous = GUI.color;
         GUI.color = new Color(0.06f, 0.1f, 0.12f, 0.85f);
         GUI.DrawTexture(bar, Texture2D.whiteTexture);
-        GUI.color = new Color(0.45f, 0.85f, 1f);
-        bar.width *= Mathf.Clamp01(1f - pane.Progress);
+        GUI.color = new Color(0.44f, 0.78f, 0.39f);
+        bar.width *= Mathf.Clamp01(pane.Progress);
         GUI.DrawTexture(bar, Texture2D.whiteTexture);
         GUI.color = previous;
     }
