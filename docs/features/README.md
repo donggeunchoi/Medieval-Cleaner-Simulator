@@ -23,6 +23,8 @@
     - [의뢰 11번 성당 지하 납골당 청소](crypt.md)
     - [의뢰 43번 왕궁 알현실 청소](throne-room.md)
     - [의뢰 44번 영주관 연회장 청소](ballroom.md)
+    - [의뢰 45번 항구 축제장의 나무 고래 청소](wooden-whale.md)
+    - [의뢰 46번 옛 수도원 회랑 청소](cloister.md)
   - [별 5개 의뢰의 치울 것 모델](quest-cleanup-props.md)
     - [의뢰 12번 광장 청소](royal-square.md)
     - [의뢰 53번 왕궁 동쪽 성루 청소](flag-rampart.md)

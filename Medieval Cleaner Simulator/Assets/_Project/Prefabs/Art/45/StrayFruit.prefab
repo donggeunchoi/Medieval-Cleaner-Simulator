@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 7795208111123059269}
   - component: {fileID: 8718295982561143033}
   - component: {fileID: 3662918003933022561}
+  - component: {fileID: 1837785647756508033}
   m_Layer: 0
   m_Name: StrayFruit
   m_TagString: Untagged
@@ -69,10 +70,9 @@ MeshRenderer:
   m_Materials:
   - {fileID: 2100000, guid: 01624cbfe6da47b4db7b171899776c59, type: 2}
   - {fileID: 2100000, guid: 982abd61726d12c4eada72bcf1c063db, type: 2}
-  - {fileID: 2100000, guid: bf758c9ce3771d64a8ad96257cdca3ea, type: 2}
   - {fileID: 2100000, guid: beac6add4073b7c4ea97fc79058d9b78, type: 2}
   - {fileID: 2100000, guid: 630a73d3bed29ae4aae1e492450480b5, type: 2}
-  - {fileID: 2100000, guid: af9618e9f50f5eb4a930e880f6bea4e1, type: 2}
+  - {fileID: 2100000, guid: bf758c9ce3771d64a8ad96257cdca3ea, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -115,5 +115,21 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 0.44741982, y: 0.10200574, z: 0.37681752}
-  m_Center: {x: 0.017611377, y: 0.05100287, z: 0.011401631}
+  m_Size: {x: 0.2, y: 0.11, z: 0.2}
+  m_Center: {x: 0, y: 0.055, z: -0.03}
+--- !u!114 &1837785647756508033
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9135259366845992902}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+  kind: 0
+  wrappedBody: {fileID: 0}
+  cargo: {fileID: 0}
+  carriedMesh: {fileID: 0}

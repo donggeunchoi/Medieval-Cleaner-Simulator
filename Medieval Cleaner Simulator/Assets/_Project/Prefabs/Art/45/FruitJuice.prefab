@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8772177732292956544}
   - component: {fileID: 9102458845927631285}
   - component: {fileID: 9170825326426188466}
+  - component: {fileID: 1706086238582173452}
   m_Layer: 0
   m_Name: FruitJuice
   m_TagString: Untagged
@@ -67,7 +68,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: af9618e9f50f5eb4a930e880f6bea4e1, type: 2}
+  - {fileID: 2100000, guid: 085ed95d4af863f449fdf6c9ab2112b2, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -110,5 +111,19 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1.4015527, y: 0.02, z: 0.8248547}
-  m_Center: {x: 0.074350566, y: 0.012, z: 0.0055394173}
+  m_Size: {x: 1.3672533, y: 0.04, z: 1.1107779}
+  m_Center: {x: -0.065604, y: 0.0050000004, z: -0.027017266}
+--- !u!114 &1706086238582173452
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 7865236556693657025}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+  residue: 58
+  variation: 0
