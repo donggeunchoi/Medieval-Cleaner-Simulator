@@ -4,6 +4,7 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 수도원 종탑 | 최상층에서 내려올 때 계단참에서 머리가 걸림 | [계단 위 공간 확보](belfry-stair-clearance.md) |
 | 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |
 | 씬 구성 검증 | PlayMode에서 빌드 씬 개수가 3으로 집계됨 | [Test Runner의 임시 씬 처리](playmode-build-scene-count.md) |
 | 가구 배치 | 빈 평지에서 설치 거부 | [해결 기록](furniture-flat-floor.md) |
