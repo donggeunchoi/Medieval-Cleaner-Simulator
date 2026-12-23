@@ -4,6 +4,7 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
 | 첫 아침 | 실내 게시판과 창문이 겹침 | [창문과 게시판 배치](first-morning-board.md) |
 | 수도원 종탑 | 최상층에서 내려올 때 계단참에서 머리가 걸림 | [계단 위 공간 확보](belfry-stair-clearance.md) |
 | 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |

@@ -101,7 +101,12 @@ public sealed class WaterMillTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
+        // 시험은 카메라만 옮기므로 입구에 남은 몸통이 문 앞 발자국을 가린다
+        Object.FindAnyObjectByType<CharacterController>().enabled = false;
+        // 문간은 남쪽 벽에 붙어 있어 거리를 음수로 주어 방 안쪽에서 바라본다
+        yield return QuestCleanupDriver.CleanAll("Flour - at the doorway", "Broom", -AimDistance);
         yield return QuestCleanupDriver.CleanAll("Flour - ", "Broom", AimDistance);
+        Assert.IsEmpty(QuestCleanupDriver.Dirt("Flour - "));
         yield return new ExitPlayMode();
     }
 

@@ -55,3 +55,12 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/WaterMill에, 원본 GLB는 Ar
 5. `WaterMill_Test`에서 물레방앗간 외관을 본다.
 
 Test Runner의 EditMode에서 WaterMillTests와 WorkCycleTests를 실행하면 같은 항목을 자동으로 검사한다.
+
+## 작업 기록과 검증 결과
+
+- 2026-12-23 현장, 의뢰 연결, 테스트 씬 2개, 테스트를 추가했다. 외관은 `WaterMill_Test`에만 있고 마을에는 배치하지 않았다.
+- Unity 6000.4.0f1에서 main ac52aa2를 합친 뒤 EditMode 전체 127건을 실행해 126건이 통과했다. 실패한 Flour_NeedsTheBroom은 시험 자세가 원인이었다. 카메라만 옮겨 입구에 남은 몸통이 발자국을 가렸고, 문간을 벽 바깥쪽에서 조준했다. 시험만 고친 뒤 WaterMillTests 4건이 모두 통과했다. 전체 127건을 다시 실행하지는 않았다.
+- 걸어서 닿는 자리에서 11곳을 모두 조준할 수 있음을 자동 테스트로, 실내·외관·HUD를 화면 캡처로 확인했다.
+- 실제 마우스와 키보드 조작은 확인하지 않았다.
+
+해결 기록: [밀가루가 파랗게 보임](../troubleshooting/flour-looks-like-water.md)
