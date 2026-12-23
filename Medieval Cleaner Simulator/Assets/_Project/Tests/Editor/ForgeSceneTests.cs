@@ -20,6 +20,8 @@ public sealed class ForgeSceneTests
     [TestCase("CottageInterior", "오두막")]
     [TestCase("Economy", "작업 장부")]
     [TestCase("Farmhouse", "농가")]
+    [TestCase("GateScriptorium", "성문 필경소")]
+    [TestCase("GateScriptoriumInterior", "성문 필경소")]
     [TestCase("PlayerHome", "플레이어 숙소")]
     [TestCase("Player", "플레이어")]
     [TestCase("Shop", "상점 열기")]
