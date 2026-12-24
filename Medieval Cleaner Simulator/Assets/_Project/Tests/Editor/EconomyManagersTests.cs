@@ -351,6 +351,11 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        QuestLetter apiary = letters.Single(_letter => _letter.Id == "40");
+        Assert.AreEqual(3, apiary.Objectives.Count);
+        Assert.AreEqual(3, apiary.Level);
+        Assert.AreEqual(30, apiary.RewardXp);
+        letters.Remove(apiary);
         QuestLetter forge = letters.Single(_letter => _letter.Id == "04");
         Assert.AreEqual(5, forge.Objectives.Count);
         Assert.AreEqual(forge.Level * 10, forge.RewardXp);
@@ -362,6 +367,7 @@ public sealed class EconomyManagersTests
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
         }
+        Assert.AreEqual(170, letters.Sum(_letter => _letter.RewardXp));
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);
@@ -445,10 +451,11 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(13, notifications);
-        Assert.AreEqual(190, total);
-        Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(90, user.GetEXP());
+        int expectedXp = letters.Sum(_letter => _letter.Level * 10);
+        Assert.AreEqual(letters.Count, notifications);
+        Assert.AreEqual(expectedXp, total);
+        Assert.AreEqual(expectedXp / 100, user.GetReputation());
+        Assert.AreEqual(expectedXp % 100, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());

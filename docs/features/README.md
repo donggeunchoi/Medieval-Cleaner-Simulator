@@ -28,6 +28,7 @@
   - [의뢰 18번 항구 생선 가판대 현장](herring-quay.md)
   - [의뢰 22번 성벽 망루 현장](wall-watchtower.md)
   - [의뢰 32번 나루터 뱃사공 오두막 현장](ferryman-cottage.md)
+  - [의뢰 40번 수도원 양봉장 현장](monastery-apiary.md)
   - [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md)
     - [의뢰 10번 숲가 약초 작업실 청소](herb-workshop.md)
     - [의뢰 11번 성당 지하 납골당 청소](crypt.md)
