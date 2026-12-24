@@ -4,7 +4,7 @@ using UnityEngine;
 // 걷히는 모양은 메시의 첫 번째 블렌드 셰이프가 정하고, 다 걷은 뒤에도 정리된 모습으로 남는다.
 // 두 번째 블렌드 셰이프가 있으면 중간에 들어 올려 아래 물건을 뚫지 않게 한다.
 [RequireComponent(typeof(BoxCollider))]
-public sealed class PullAway : MonoBehaviour
+public sealed class PullAway : MonoBehaviour, IMess
 {
     [SerializeField] private string prompt;
     [SerializeField, Min(0.1f)] private float seconds = 1.8f;
@@ -30,6 +30,10 @@ public sealed class PullAway : MonoBehaviour
     public float Progress { get; private set; }
     public bool IsCleared => Progress >= 1f;
     internal Renderer[] Parts { get; private set; }
+    Renderer[] IMess.Parts => Parts;
+    bool IMess.NeedsCleaning => !IsCleared;
+    bool IMess.IsPainted => false;
+    float IMess.Gap => 0.1f;
 
     private void Awake()
     {

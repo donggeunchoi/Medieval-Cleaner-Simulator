@@ -2,7 +2,7 @@ using System.Collections.Generic;
 using UnityEngine;
 
 [RequireComponent(typeof(BoxCollider))]
-public sealed class HandItem : MonoBehaviour
+public sealed class HandItem : MonoBehaviour, IMess
 {
     public enum EKind
     {
@@ -24,6 +24,10 @@ public sealed class HandItem : MonoBehaviour
     public EKind Kind => kind;
     internal bool UsesPlacement => kind == EKind.Crate || kind == EKind.Furniture;
     internal Renderer[] Parts { get; private set; }
+    Renderer[] IMess.Parts => Parts;
+    bool IMess.NeedsCleaning => kind == EKind.Litter && !IsCollected;
+    bool IMess.IsPainted => false;
+    float IMess.Gap => 0.05f;
     // 보자기에 담긴 쓰레기. 다시 꺼내지 않는다.
     internal bool IsCollected { get; private set; }
     internal event System.Action Collected;
