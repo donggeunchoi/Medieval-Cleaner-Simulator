@@ -21,6 +21,7 @@
   - [의뢰 13·16·18번 오염](quest-stains.md)
   - [의뢰 16번 성문 필경소 현장](gate-scriptorium.md)
   - [의뢰 19번 물레방앗간 현장](water-mill.md)
+  - [의뢰 65번 강변 나무통 공방 현장](river-cooperage.md)
   - [의뢰 21번 마을 목공소 현장](village-carpentry.md)
   - [의뢰 18번 항구 생선 가판대 현장](herring-quay.md)
   - [의뢰 22번 성벽 망루 현장](wall-watchtower.md)

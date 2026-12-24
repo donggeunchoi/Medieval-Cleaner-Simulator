@@ -13,6 +13,8 @@
 | 65 통장이의 첫 주문 | WoodShavings_A, B | FloorDirt · WoodShavings | 빗자루 | 1,796 / 1,452 |
 | 65 통장이의 첫 주문 | FloorWater_A, B | FloorDirt · FloorWater | 대걸레 | 924 / 1,188 |
 
+65번 현장의 배치는 [강변 나무통 공방](river-cooperage.md)에 있다.
+
 - SootyGlass는 기존 [창문 닦기](cleaning.md)를 그대로 쓴다. 닦은 자리만 맑아지며, 빈손으로 클릭해도 천을 꺼낸다. A는 등불 하나, B는 등불 둘의 그을음이다. 크기는 프리팹의 Scale로 창틀에 맞춘다. [성벽 망루](wall-watchtower.md)의 계단 등잔은 A의 Stain을 ThickSoot으로 바꿔 유리 전체를 더 짙게 가린다.
 - 창문 닦기는 유리의 안팎을 구분하지 않는다. 의뢰의 "안쪽" 조건은 현장을 만들 때 플레이어 위치로 맞춘다.
 - WoodShavings_A는 반지름 약 0.32m인 나무통 둘레에 두는 초승달 모양, B는 한 무더기다.
