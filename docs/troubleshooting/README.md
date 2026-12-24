@@ -25,6 +25,8 @@
 | 대걸레 | 걸레 머리가 잘림 | [해결 기록](mop-visibility.md) |
 | 도구 휠 | 하단 UI 겹침 제보 | [휠 위치 조정](tool-wheel-offset.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
+| 플레이어 | 낮은 천장 밑에서 점프하면 뜬 채로 이동 | [해결 기록](jump-ceiling-float.md) |
+| 플레이어 | 가구에서 점프하면 천장을 뚫고 맵 밖으로 이탈 | [해결 기록](jump-through-ceiling.md) |
 | 씬 통합 | Lobby의 경제·UI 및 Player_Test의 HUD·오염 추가 후 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
 | 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |

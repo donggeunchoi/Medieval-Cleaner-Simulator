@@ -64,7 +64,8 @@ VARCO 3D 모델과 재질, 텍스처는 Art/House/BlacksmithForge에, 원본 GLB
 1. `Scenes/TestScenes/BlacksmithForgeInterior_Test`에서 Play한다. 정문 안에서 시작하고 ‘남은 오염 113 / 113’과 1F 도면이 표시된다.
 2. 동쪽 칸막이 앞 계단으로 다락에 오른다. 도면이 2F로 바뀐다. 난간을 밀어도 단조장으로 떨어지지 않는다.
 3. 오염은 우클릭을 유지해 맞는 도구를 고르고 좌클릭을 유지해 닦는다. 얼룩진 창 열여섯 곳은 작은 천으로 닦고, 쇳조각은 맨손으로 줍는다.
-4. `BlacksmithForge_Test`에서 외관을 본다.
+4. `WorkCycle_Test`에서 13번을 끝낸 뒤 게시판 맨 왼쪽 위의 04번을 수락한다. 대장간으로 이동하고, 모두 치운 뒤 E를 누르면 은화 28닢을 받는다.
+5. `BlacksmithForge_Test`에서 외관을 본다.
 
 Test Runner의 EditMode에서 BlacksmithForgeTests를 실행하면 같은 항목을 자동으로 검사한다.
 
@@ -72,8 +73,8 @@ Test Runner의 EditMode에서 BlacksmithForgeTests를 실행하면 같은 항목
 
 2026-12-24, Unity 6000.4.0f1.
 
-- 의뢰서 CSV의 19번과 21번 사이에 04번을 더했다. 이동 화면용 사진 BlacksmithA/B.jpg는 Features/UI/QuestLoading에 준비해 두었고, QuestLoading 프리팹 등록은 게시판에 연결할 때 함께 한다.
-- 메인 씬과 게시판에는 아직 연결하지 않았다. 게임에서 04번을 맡아 이 현장으로 들어오는 단계는 다음 작업이다.
+- 의뢰서 CSV의 19번과 21번 사이에 04번을 더했다. 이동 화면용 사진 BlacksmithA/B.jpg는 Features/UI/QuestLoading에 준비해 두었고, QuestLoading 프리팹에 등록했다.
+- 같은 날 Main과 WorkCycle_Test, 마을과 집 게시판, 이동 화면, 층별 도면에 연결했다. 게시판 자리는 맨 왼쪽 위, 현장 위치는 x -3900이다. WorkCycleTests에서 수락, 이동, 1F·2F 도면 전환, 113개 청소, 은화 28닢, 복귀, 다시 맡기를 확인했다.
 - VARCO 이미지 16장(320P)과 모델 16개(3,200P)에 모두 3,520포인트를 썼다.
 - 자동 검사: BlacksmithForgeTests 8건 통과. 문 앞에서 걸어 오염 105곳과 쇳조각 8개에 모두 손이 닿고, 계단 왕복과 지도 전환, 도구 구분, 쇳조각 8개 담기, 난간, 창 방향을 확인했다.
 - 처음에는 북쪽 담금질 물통이 계단 옆 통로를 막아 오염 3곳에 닿지 못했다. 물통을 남동쪽으로 옮긴 뒤 다시 검사해 통과했다.

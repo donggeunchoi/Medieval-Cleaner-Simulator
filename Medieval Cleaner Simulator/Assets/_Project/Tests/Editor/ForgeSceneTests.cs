@@ -190,6 +190,8 @@ public sealed class ForgeSceneTests
     [TestCase("Watchtower", "22")]
     [TestCase("EmbroideryWorkshop", "64")]
     [TestCase("FerrymanCottage", "32")]
+    [TestCase("RiverCooperage", "65")]
+    [TestCase("BlacksmithForge", "04")]
     public void PreviewUsesAssignedLetterAndCamera(string _name, string _id)
     {
         foreach (bool interior in new[] { false, true })
