@@ -9,8 +9,10 @@ public sealed class WindowDirt : DirtSurface
         ThickSoot
     }
 
+    private const int Variations = 2;
     [SerializeField] private EStain stain;
     [SerializeField, Range(0, 1)] private int variation;
+    protected override int PatternId => -1 - ((int)stain * Variations + variation);
     protected override Color32 CleanColor => new Color32(100, 190, 218, 52);
     // 창살과 유리 앞의 천을 메우는 폭
     protected override float OutlineGap => 0.15f;

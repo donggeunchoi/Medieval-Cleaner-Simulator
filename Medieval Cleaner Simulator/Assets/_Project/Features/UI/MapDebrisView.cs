@@ -15,6 +15,8 @@ public sealed class MapDebrisView : MaskableGraphic
     [SerializeField, Min(1f)] private float minimumSize = 7f;
 
     private const int Cells = 8;
+    // 넓은 현장은 오염 한 곳이 몇 픽셀뿐이라 모양을 나누지 않고 한 칸으로 그린다
+    private const float WideFieldScale = 6f;
     private const float DirtyThreshold = 0.15f;
     private const float CleanedFade = 0.75f;
     private readonly Dictionary<HandItem, BoxCollider> litterShapes = new Dictionary<HandItem, BoxCollider>();
@@ -134,6 +136,11 @@ public sealed class MapDebrisView : MaskableGraphic
         Widen(ref right, ref up);
         Color tint = dirtColor * color;
         tint.a *= 1f - CleanedFade * _surface.Progress;
+        if (scale < WideFieldScale)
+        {
+            AddQuad(_helper, middle - (right + up) * 0.5f, right, up, tint);
+            return;
+        }
         for (int y = 0; y < Cells; y++)
         {
             for (int x = 0; x < Cells; x++)

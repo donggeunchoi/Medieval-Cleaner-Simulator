@@ -356,8 +356,8 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(forge.Level * 10, forge.RewardXp);
         // 04번은 위에서 따로 확인했으므로 아래 합계에서 제외한다.
         letters.Remove(forge);
-        Assert.AreEqual(12, letters.Count);
-        Assert.AreEqual(32, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(13, letters.Count);
+        Assert.AreEqual(37, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
@@ -445,10 +445,10 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(13, notifications);
-        Assert.AreEqual(190, total);
-        Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(90, user.GetEXP());
+        Assert.AreEqual(14, notifications);
+        Assert.AreEqual(230, total);
+        Assert.AreEqual(2, user.GetReputation());
+        Assert.AreEqual(30, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());

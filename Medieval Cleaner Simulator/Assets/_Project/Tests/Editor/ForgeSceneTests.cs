@@ -119,6 +119,7 @@ public sealed class ForgeSceneTests
     [TestCase("SouthStable", "남문 마구간")]
     [TestCase("ToolShop", "마을 도구 상점")]
     [TestCase("ToolShopInterior", "마을 도구 상점")]
+    [TestCase("CathedralCrypt", "지하 납골당")]
     [TestCase("Village", "버들나루")]
     public void SceneHasForgeLayout(string _name, string _label)
     {
