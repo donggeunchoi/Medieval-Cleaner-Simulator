@@ -1,6 +1,6 @@
 의뢰 12번(행렬이 멈춘 광장)의 청소 목표 다섯 가지를 수행하는 동작과 광장 테스트 씬을 담당한다.
 
-[기능 목차](README.md) · [치울 것 모델](quest-cleanup-props.md) · [의뢰서 데이터](quest-letters.md) · [상호작용](interaction.md) · [쓰레기 보자기](litter-bag.md) · [청소](cleaning.md) · [도구](tools.md)
+[기능 목차](README.md) · [치울 것 모델](quest-cleanup-props.md) · [왕궁 대광장 현장](royal-plaza.md) · [의뢰서 데이터](quest-letters.md) · [상호작용](interaction.md) · [쓰레기 보자기](litter-bag.md) · [청소](cleaning.md) · [도구](tools.md)
 
 ## 동작
 
