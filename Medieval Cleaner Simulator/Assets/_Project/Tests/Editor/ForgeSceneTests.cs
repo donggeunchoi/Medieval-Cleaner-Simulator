@@ -115,6 +115,7 @@ public sealed class ForgeSceneTests
     [TestCase("EmbroideryWorkshopInterior", "골목 끝 자수방")]
     [TestCase("HerringQuay", "항구 생선 가판대")]
     [TestCase("KnightYard", "기사 훈련장")]
+    [TestCase("RoyalPlaza", "왕궁 대광장")]
     [TestCase("Watchtower", "성벽 망루")]
     [TestCase("WatchtowerInterior", "성벽 망루")]
     [TestCase("FerrymanCottage", "나루터 뱃사공 오두막")]

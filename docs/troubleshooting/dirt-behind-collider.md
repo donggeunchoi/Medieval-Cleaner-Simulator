@@ -15,4 +15,4 @@ KnightYardTests의 `EverythingCanBeReachedOnFootFromTheGate`에서 창유리 8�
 
 수정 후 같은 테스트에서 오염 299곳과 목검 10개 모두 조준이 닿았다. 벽이나 가구에 오염을 붙일 때는 이 테스트처럼 실제 눈높이에서 첫 충돌체를 확인한다.
 
-[기사 훈련장](../features/knight-training-yard.md) · [오류 해결 기록 목차](README.md)
+[기사 훈련장](../features/knight-training-yard.md) · [너무 높은 오염](dirt-out-of-reach.md) · [오류 해결 기록 목차](README.md)

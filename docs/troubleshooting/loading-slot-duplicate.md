@@ -8,7 +8,7 @@
 
 `Crypt_Test`는 프리팹에 11번 칸이 없던 때 두 번째 칸(`locations.Array.data[1]`)의 번호와 사진을 11번으로 덮어썼다. 프리팹에 정식 11번 칸이 생기면서 둘이 겹쳤다.
 
-`Crypt_Test`의 덮어쓰기 세 개를 정식 11번 칸(`data[10]`)으로 옮겼다. 이 씬에 보이는 사진은 전과 같다. main을 병합할 때는 11번 칸의 순서를 `data[10]`으로 유지하고 새로 들어온 07, 04, 65번을 뒤에 두었다.
+`Crypt_Test`의 덮어쓰기 세 개를 정식 11번 칸(`data[10]`)으로 옮겼다. 이 씬에 보이는 사진은 전과 같다. main을 병합할 때는 11번 칸의 순서를 `data[10]`으로 유지하고 새로 들어온 07, 04, 65, 12번을 뒤에 두었다.
 
 다음 테스트 씬도 `data[1]`을 덮어쓴다. 해당 의뢰를 프리팹에 추가할 때 같은 조치가 필요하다: Ballroom, BorderBridge, Cloister, ClothMarket, DyeYard, Glassworks, HerbWorkshop, MapRoom, MoonWell, PotteryYard, RoyalMews, StarPlate, ThroneRoom, WoodenWhale.
 
