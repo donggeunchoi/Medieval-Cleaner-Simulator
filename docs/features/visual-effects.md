@@ -33,3 +33,5 @@ WindowGlass.shader의 바닥 번짐 색상 처리와 전용 표시 면을 제거
 [쓰레기 보자기](litter-bag.md)의 열린 천은 재사용하고, 완성된 보따리는 수레에 계속 남긴다. 적재 후 새 보자기로 수집을 확인했다.
 
 Player_Test의 기본 재질과 기존 Standard 재질을 URP Lit으로 전환했다. Core/Player/Interaction/InteractionGlow.cs에서 플레이어 카메라에만 강조 패스를 등록한다. 768×480 캡처에서 중앙 쓰레기 한 개에만 파란 테두리가 보였다.
+
+MessOutline.cs는 [조준한 오염이나 쓰레기](ui.md) 하나가 있을 때만 렌더 패스를 등록한다. 화면 크기 마스크 한 장과 4분의 1 크기 두 장을 빌려 프레임 안에 반환한다. 성능 수치는 측정하지 않았다.
