@@ -14,7 +14,7 @@
 | `Prefabs/Art/House/ToolShop/StreetStall.prefab` | 줄무늬 차양의 거리 가판대, 충돌체 |
 | `Prefabs/Art/House/ToolShop/ToolShopInterior.prefab` | 가로 9m, 세로 7m, 높이 3.5m 실내와 진열 상품 8종, 조명, 충돌체 |
 
-- 실내 프리팹의 `Entry`는 입장 위치, `Keeper spot`은 상점 주인 NPC가 설 자리다. 계산대 뒤에 비워 두었고 남쪽(손님 쪽)을 바라본다. NPC는 다른 담당자가 만든다.
+- 실내 프리팹의 `Entry`는 입장 위치, `Keeper spot`은 상점 주인 NPC가 설 자리다. 계산대 뒤에서 남쪽(손님 쪽)을 바라본다.
 - 상품은 `Goods/Display <상품번호>`이다. 앵커의 앞방향(+Z)은 손님에게서 멀어지는 쪽이고, 탁자 위 상품은 아래를 향해 사방에서 조준할 수 있다.
 - `VillageInteractionView`에 상품 앵커와 상품번호를 Inspector로 연결하면 조준 시 이름·가격·보유량이 표시되고 E로 `StoreManager.Purchase`를 호출한다. 상점 실내에는 게시판이 없어 `board`를 비워 둘 수 있다.
 
@@ -68,3 +68,19 @@
 PR #46 HUD 표시 제어와 함께 사용할 수 있도록 ToolShopInterior_Test의 기존 HUD에 CanvasGroup을 연결했다. [참조 보완 기록](../troubleshooting/tool-shop-hud-references.md)을 참고한다.
 
 검증: Unity 6000.4.0f1에서 배치 164건과 창 모드 3건, 총 167건 통과. 로비→튜토리얼→Main 상인·상품 조준→필경소의 실제 카메라 로딩, 100→90→0% 오염 표시와 은화 18·경험치 10 지급을 자동 검사했다. E키 입력은 가상 입력으로 검사했으며 사람이 직접 플레이한 확인은 아니다.
+
+## 집에서 방문
+
+Main의 집 현관문 옆 상점 간판에서 상점 내부로 순간이동한다.
+
+1. Main에서 Play하고 첫 아침 바닥 청소를 마친다.
+2. 현관문 왼쪽의 `도구 상점` 간판을 조준하고 E를 누른다. 화면이 어두워졌다가 상점 문 안쪽에서 밝아지고 장소 이름이 `도구 상점`으로 바뀐다.
+3. 상품을 조준하면 이름과 가격이 나오고 E로 구매한다.
+4. 상점 문을 조준하고 E를 누르면 집의 간판 앞으로 돌아온다.
+
+- `Features/Environment/HomeEntrance.cs`가 집·마을·상점(`Core/Enums/EPlace.cs`) 이동을 맡는다. 의뢰를 맡지 않은 동안에만 이동한다.
+- Main의 `Tool shop interior`에 실내 프리팹을 두고 상점 안에 있을 때만 켠다. 간판은 `Home board and door/Shop sign`이다.
+- 상품 8종은 VillageInteractionView의 products에서 마을 상점 16종 뒤에 연결했다. 마을 상점은 바꾸지 않았다.
+- `Keeper spot`에 [상인](shop-npc.md)을 배치했다. 계산대 앞에서 조준하고 E를 누르면 대화한다. 상인을 조준하는 동안에는 상품이 구매되지 않는다.
+
+검증: 2026-12-24 Unity 6000.4.0f1 배치 모드. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome이 간판과 상점 문 왕복 2회, 상품 8종과 계산대 너머 상인 조준, 복귀 후 의뢰 수락을 확인한다. ShopVisitTests는 창 모드에서 가상 키보드의 E 입력으로 간판 이동, 상인 대화, 상점 문 복귀를 확인한다. 배치 모드에서는 건너뛴다.
