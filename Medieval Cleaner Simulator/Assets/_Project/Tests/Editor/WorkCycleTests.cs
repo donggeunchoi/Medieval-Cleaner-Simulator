@@ -602,6 +602,7 @@ public sealed class WorkCycleTests
         yield return null;
         yield return null;
         var mud = (FloorDirt)typeof(FirstMorning).GetField("mud", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(morning);
+        Assert.IsEmpty(GameObject.Find("Home quest papers").GetComponentsInChildren<RectTransform>().Where(_rect => _rect.name.StartsWith("Letter ")), "바닥을 닦기 전에는 집 게시판이 비어 있다");
         Mop(mud, 1f);
         yield return null;
         yield return null;
@@ -674,6 +675,24 @@ public sealed class WorkCycleTests
         yield return UseDoor(entrance, player, "outsideDoor", "insideArrival");
         Assert.AreEqual("내 집", place.text);
         Assert.IsFalse(map.activeSelf);
+
+        // 상점 간판으로 상점 내부에 갔다가 문으로 돌아온다
+        var shop = (GameObject)data.FindProperty("shop").objectReferenceValue;
+        Assert.IsFalse(shop.activeSelf, "집에서는 상점 내부를 꺼 둔다");
+        for (int visit = 0; visit < 2; visit++)
+        {
+            yield return UseDoor(entrance, player, "shopSign", "shopArrival");
+            Assert.AreEqual("도구 상점", place.text);
+            Assert.IsTrue(shop.activeInHierarchy);
+            Assert.IsFalse(map.activeSelf);
+            CheckShopGoods(player);
+            yield return UseDoor(entrance, player, "shopDoor", "shopReturn");
+            Assert.AreEqual("내 집", place.text);
+            Assert.IsFalse(shop.activeSelf);
+            Assert.IsFalse(map.activeSelf);
+        }
+        MoveTo(player, home.position, home.rotation);
+        Assert.IsTrue(AcceptByAiming("13"), "상점에 다녀와도 집 게시판에서 의뢰를 맡는다");
         yield return new ExitPlayMode();
     }
 
@@ -739,6 +758,46 @@ public sealed class WorkCycleTests
         yield return null;
     }
 
+    // 실내 진열 상품을 조준하면 같은 상품이 구매 대상으로 잡힌다
+    private static void CheckShopGoods(FirstPersonPlayer _player)
+    {
+        var view = Object.FindAnyObjectByType<VillageInteractionView>();
+        var data = new SerializedObject(view);
+        var products = data.FindProperty("products");
+        var ids = data.FindProperty("itemIds");
+        var eyes = _player.GetComponentInChildren<Camera>().transform;
+        Vector3 position = eyes.localPosition;
+        Quaternion rotation = eyes.localRotation;
+        int found = 0;
+        for (int i = 0; i < products.arraySize; i++)
+        {
+            var product = (Transform)products.GetArrayElementAtIndex(i).objectReferenceValue;
+            if (product.parent.name != "Goods")
+            {
+                continue;
+            }
+            Assert.IsTrue(product.gameObject.activeInHierarchy);
+            Vector3 toward = Mathf.Abs(product.forward.y) > 0.9f ? Vector3.forward : product.forward;
+            eyes.position = new Vector3(product.position.x, _player.transform.position.y + 1.6f, product.position.z) - toward * 1.2f;
+            eyes.LookAt(product.position);
+            Assert.AreEqual("Display " + ids.GetArrayElementAtIndex(i).stringValue, product.name);
+            Assert.AreEqual(i, Call(view, "FocusedTarget"), product.name);
+            found++;
+        }
+        Assert.AreEqual(8, found);
+
+        // 계산대 앞에서 상인을 조준하면 대화 대상이 되고 진열품은 구매 대상에서 빠진다
+        var spot = GameObject.Find("Keeper spot").transform;
+        eyes.position = new Vector3(spot.position.x, _player.transform.position.y + 1.6f, spot.position.z - 1.8f);
+        eyes.LookAt(spot.position + Vector3.up * 1.4f);
+        var npc = (NpcTalk)Call(Object.FindAnyObjectByType<NpcTalkView>(), "AimedNpc");
+        Assert.IsNotNull(npc, "계산대 너머로 상인에게 말을 걸 수 있다");
+        Assert.Less(Vector3.Distance(npc.transform.position, spot.position), 0.05f);
+        Assert.AreEqual(-2, Call(view, "FocusedTarget"));
+        eyes.localPosition = position;
+        eyes.localRotation = rotation;
+    }
+
     private static IEnumerator UseDoor(HomeEntrance _entrance, FirstPersonPlayer _player, string _door, string _arrival)
     {
         var data = new SerializedObject(_entrance);
@@ -751,7 +810,7 @@ public sealed class WorkCycleTests
         Assert.IsTrue((bool)Call(_entrance, "IsAimingAt", door), _door);
         eyes.Rotate(0f, 60f, 0f);
         Assert.IsFalse((bool)Call(_entrance, "IsAimingAt", door), "문 밖을 보면 반응하지 않는다");
-        Call(_entrance, "BeginCrossing");
+        Call(_entrance, "BeginCrossing", door);
         yield return null;
         float limit = Time.realtimeSinceStartup + TravelLimit;
         while (!_player.enabled && Time.realtimeSinceStartup < limit)
