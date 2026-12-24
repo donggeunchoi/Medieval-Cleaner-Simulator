@@ -353,6 +353,7 @@ public sealed class PlayerHands : MonoBehaviour
         if (broom)
         {
             broomItem = _item;
+            wheelMenu.HoldBroom(_item.Parts);
         }
         held = _item;
         dropBlockedUntil = 0f;
