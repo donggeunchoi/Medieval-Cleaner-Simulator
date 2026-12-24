@@ -1718,6 +1718,72 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   geometry: {fileID: 4300000, guid: 8c5e541c1167139419374c84fe8495b1, type: 2}
+--- !u!1 &5593175538119824196
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 4935713449396847184}
+  - component: {fileID: 7661213450006688887}
+  - component: {fileID: 88946348312898062}
+  m_Layer: 0
+  m_Name: Seal 40
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!224 &4935713449396847184
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5593175538119824196}
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 7867639187259636854}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 222}
+  m_SizeDelta: {x: 74, y: 74}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &7661213450006688887
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5593175538119824196}
+  m_CullTransparentMesh: 1
+--- !u!114 &88946348312898062
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5593175538119824196}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae2081d48812d4141b4af7c67f1bdf83, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ForgeVector
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 0
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  geometry: {fileID: 4300000, guid: b399268c74685de4e9ed25625b17faa9, type: 2}
 --- !u!1 &5837435724347504795
 GameObject:
   m_ObjectHideFlags: 0
@@ -2201,6 +2267,10 @@ MonoBehaviour:
     seal: {fileID: 6326287682034041814}
     first: {fileID: 2800000, guid: 3c71cbbca1885d44aaf36307f8296d47, type: 3}
     second: {fileID: 2800000, guid: 73409c5f5211dc84a9ef61e8755b9659, type: 3}
+  - letterId: 40
+    seal: {fileID: 5593175538119824196}
+    first: {fileID: 2800000, guid: 5414a5bb916d0df4f97daad5ace675b3, type: 3}
+    second: {fileID: 2800000, guid: 56753ed54c0dfb349b9d3f6ac9083b3b, type: 3}
   heading: {fileID: 4782829094150598178}
   place: {fileID: 7500413502259668554}
   story: {fileID: 3298075471482273524}
@@ -3177,6 +3247,7 @@ RectTransform:
   - {fileID: 2314799279149570295}
   - {fileID: 230035051842481179}
   - {fileID: 1122521643473706009}
+  - {fileID: 4935713449396847184}
   - {fileID: 6082548785874672144}
   - {fileID: 1884816856326691485}
   - {fileID: 4470417182637374140}
