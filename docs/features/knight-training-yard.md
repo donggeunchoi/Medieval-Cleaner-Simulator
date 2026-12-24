@@ -45,7 +45,7 @@
 | Prefabs/Art/House/KnightYard/BrokenSwordHilt, BrokenSwordBlade | 줍는 부러진 목검 |
 | Prefabs/Quest/KnightYardField | 훈련장에 오염, 목검, 본성 풍경, 햇빛, 입장 위치를 더한 의뢰 현장 |
 
-VARCO 3D 모델과 재질, 텍스처는 Art/House/KnightYard에, 원본 GLB와 KnightYard.blend는 Art/House/Source~에 있다.
+VARCO 3D 모델과 재질, 텍스처는 Art/House/KnightYard에, 원본 GLB와 KnightYard.blend는 Art/House/Source~에 있다. 숫돌 원본은 대장간 모델과 이름이 겹치지 않게 KnightYard-GrindWheel.glb로 저장했다.
 
 | 모델 | 용도 | 크기(폭×높이×깊이) | 삼각형 | 텍스처 | VARCO 작업 ID |
 |---|---|---|---:|---:|---|
