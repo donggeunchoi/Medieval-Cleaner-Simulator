@@ -208,6 +208,6 @@ GateScriptorium(16), WaterMill(19), Carpentry(21)의 외관·실내 테스트 �
 
 Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 전후 확인. [수정 파일 역할과 ForgeSceneTests.cs 재검사 절차](../troubleshooting/field-preview-visibility.md)
 
-### 실내 도구 상점 5안
+### 실내 도구 상점 1안
 
 [상품 배치와 검사](tool-shop.md) · VillageInteractionView.cs에서 판매 상품은 가격·효과·구매 안내를, 기본 지급 대걸레는 용도와 선택 방법을 표시한다. [입장 시 상품 안내가 진열대를 가리는 문제](../troubleshooting/shop-entry-focus.md)를 수정했다.

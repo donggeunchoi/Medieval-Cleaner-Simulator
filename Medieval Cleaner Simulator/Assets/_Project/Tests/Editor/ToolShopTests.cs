@@ -41,6 +41,10 @@ public sealed class ToolShopTests
         }
         CollectionAssert.AreEquivalent(new[] { "BR-02", "SB-01" }, itemIds);
         Assert.AreEqual(itemIds.Length, products.arraySize);
+        var center = (Transform)data.FindProperty("mopDisplay").objectReferenceValue;
+        Assert.AreEqual(-2.13f, center.localPosition.x, 0.01f);
+        Assert.AreEqual(2.91f, center.localPosition.z, 0.01f);
+        Assert.IsNull(GameObject.Find("Display table"));
 
         var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
         var body = player.GetComponent<CharacterController>();
@@ -55,9 +59,9 @@ public sealed class ToolShopTests
             Assert.AreEqual("Display " + itemIds[i], product.name);
             Assert.IsNotEmpty(product.GetComponentsInChildren<MeshRenderer>());
             Assert.IsNull(product.GetComponentInChildren<ShopPriceSign>());
-            // 위에서 내려다보는 탁자 상품은 문이 있는 남쪽에서 다가간다
-            Vector3 toward = Mathf.Abs(product.forward.y) > 0.9f ? Vector3.forward : product.forward;
-            Vector3 stand = product.position - toward * 1.2f;
+            Assert.AreEqual(itemIds[i] == "BR-02" ? -3.48f : -0.78f, product.localPosition.x, 0.01f);
+            Assert.AreEqual(2.90f, product.localPosition.z, 0.03f);
+            Vector3 stand = product.position - product.forward * 1.2f;
             stand.y = 0.05f;
             Physics.SyncTransforms();
             Assert.IsTrue(IsFree(stand, body), "설 자리가 막힘: " + itemIds[i]);

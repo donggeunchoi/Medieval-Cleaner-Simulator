@@ -162,7 +162,7 @@ public sealed class VillageInteractionView : MonoBehaviour
             return None;
         }
         int best = None;
-        // 입구에서 작은 솔 안내가 뜨지 않도록 탁자와 대걸레만 좁게 판정한다.
+        // 나란히 진열된 작은 솔과 대걸레는 정면에 가깝게 조준할 때 선택한다.
         bool insideShop = mopDisplay && mopDisplay.gameObject.activeInHierarchy;
         float alignment = DefaultAlignment;
         if (insideShop)
