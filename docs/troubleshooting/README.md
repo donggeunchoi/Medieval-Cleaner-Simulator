@@ -28,10 +28,11 @@
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
-| 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |
+| 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임, 천장 가장자리의 흰 줄 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |
 | 첫 아침 | 확장 후 빈 바닥에 검은 사각형이 남음 | [해결 기록](first-morning-floor.md) |
 | 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |
 | Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
 | 은화 의뢰 | 현장 진입 시 미니맵과 핀 사라짐 | [현장별 도면 전환](quest-field-map.md) |
 | 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
+| 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |

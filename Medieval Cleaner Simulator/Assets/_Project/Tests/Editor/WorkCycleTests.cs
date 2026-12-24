@@ -144,6 +144,11 @@ public sealed class WorkCycleTests
             Assert.IsTrue(numbers.Add(id));
             Assert.AreEqual("Letter " + id, paper.name);
             rows.Add(paper.anchoredPosition.y);
+            // 맨 왼쪽 열은 좁은 화면에서 HUD에 가려지므로 현장이 연결된 의뢰서를 두지 않는다
+            if (new[] { "13", "03", "66", "16", "19", "21", "18", "22" }.Contains(id))
+            {
+                Assert.Greater(paper.anchoredPosition.x, -400f, id);
+            }
             Assert.AreEqual(i, Call(view, "PaperAt", origin, (paper.position - origin).normalized));
         }
         CollectionAssert.AreEqual(new[] { 5, 5 }, rows.GroupBy(_y => _y).Select(_row => _row.Count()));
@@ -176,7 +181,7 @@ public sealed class WorkCycleTests
         CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 8, 0);
+        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 14, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 3, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(7).objectReferenceValue, "22", 57, 0);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
@@ -445,13 +450,18 @@ public sealed class WorkCycleTests
         var shop = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 21").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, shop.Entry.position), 0.5f);
-        StringAssert.Contains("8 / 8", remaining.text);
+        StringAssert.Contains("14 / 14", remaining.text);
         Assert.IsNotEmpty(MapDebris(), "톱밥이 지도에 보인다");
         foreach (var sawdust in shop.GetComponentsInChildren<FloorDirt>())
         {
             Clean(sawdust, "Broom", 1f);
             Assert.AreEqual(EQuestPhase.Working, quest.Phase);
             Clean(sawdust, "Brush", 1f);
+        }
+        Assert.AreEqual(EQuestPhase.Working, quest.Phase, "창문이 남아 있다");
+        foreach (var pane in shop.GetComponentsInChildren<WindowDirt>())
+        {
+            Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
         }
         Assert.IsEmpty(MapDebris());
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
@@ -545,7 +555,7 @@ public sealed class WorkCycleTests
         Assert.AreNotEqual(scriptoriumImage, loadingImage.texture);
         yield return Repeat("19", "11 / 11");
         Assert.AreNotEqual(millImage, loadingImage.texture);
-        yield return Repeat("21", "8 / 8");
+        yield return Repeat("21", "14 / 14");
         Assert.AreNotEqual(carpentryImage, loadingImage.texture);
         yield return Repeat("18", "3 / 3");
         Assert.AreNotEqual(quayImage, loadingImage.texture);
@@ -566,6 +576,175 @@ public sealed class WorkCycleTests
         Assert.AreEqual("경험치  0", experience.text);
         Assert.AreEqual("13", Posted());
         yield return new ExitPlayMode();
+    }
+
+    // 집에서 일어나 집 게시판으로 의뢰를 맡고, 끝낼 때마다 집으로 돌아온다
+    [UnityTest]
+    public IEnumerator HomeBoardRunsEachLetterAndReturnsHome()
+    {
+        EditorSceneManager.OpenScene(Main);
+        yield return new EnterPlayMode();
+        yield return null;
+        var morning = Object.FindAnyObjectByType<FirstMorning>();
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        float limit = Time.realtimeSinceStartup + TravelLimit;
+        while (!player.enabled && Time.realtimeSinceStartup < limit)
+        {
+            yield return null;
+        }
+        Assert.IsTrue(player.enabled, "일어난 뒤 움직일 수 있다");
+        MoveTo(player, player.transform.position + Vector3.right, player.transform.rotation);
+        yield return null;
+        yield return null;
+        var mud = (FloorDirt)typeof(FirstMorning).GetField("mud", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(morning);
+        Mop(mud, 1f);
+        yield return null;
+        yield return null;
+        yield return null;
+
+        var quest = QuestManager.Instance;
+        var user = UserManager.Instance;
+        var entrance = Object.FindAnyObjectByType<HomeEntrance>();
+        Assert.IsNotNull(entrance, "청소를 마치면 집에서 HUD와 게시판이 켜진다");
+        var data = new SerializedObject(entrance);
+        var place = (Text)data.FindProperty("placeName").objectReferenceValue;
+        var map = (GameObject)data.FindProperty("villageMap").objectReferenceValue;
+        var home = (Transform)new SerializedObject(Object.FindAnyObjectByType<WorkCycle>()).FindProperty("boardReturn").objectReferenceValue;
+        int silver = user.Silver;
+        Assert.AreEqual("내 집", place.text);
+        Assert.IsFalse(map.activeSelf);
+
+        MoveTo(player, home.position, home.rotation);
+        Assert.AreEqual("13", VisiblePapers(), "처음에는 마구간만 보인다");
+        Assert.IsFalse(quest.Accept("16").Ok, "마구간 전에는 필경소가 잠겨 있다");
+        Assert.IsTrue(AcceptByAiming("13"));
+        yield return FinishField(6);
+        Assert.IsFalse(morning.enabled, "정식 의뢰를 맡으면 첫 아침 안내가 끝난다");
+        Assert.AreEqual(silver + 15, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+        Assert.AreEqual("내 집", place.text);
+
+        Assert.AreEqual("03,16,18,19,21,22,66", VisiblePapers(), "마구간을 끝내면 현장이 연결된 의뢰서만 보인다");
+        Assert.IsTrue(AcceptByAiming("16"), "마구간을 한 번만 끝내도 필경소를 수락한다");
+        yield return FinishField(10);
+        Assert.AreEqual(silver + 15 + 18, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+
+        Assert.IsTrue(AcceptByAiming("19"), "집 게시판에서 물레방앗간을 수락한다");
+        yield return FinishField(11);
+        Assert.AreEqual(silver + 15 + 18 + 16, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+
+        Assert.IsTrue(AcceptByAiming("21"), "집 게시판에서 목공소를 수락한다");
+        yield return FinishField(12);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+        Material sky = RenderSettings.skybox;
+        Assert.IsTrue(AcceptByAiming("18"), "집 게시판에서 생선 가판대를 수락한다");
+        yield return FinishField(3);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+        Assert.AreEqual(sky, RenderSettings.skybox, "부두의 노을이 집까지 따라오지 않는다");
+        Assert.IsTrue(AcceptByAiming("22"), "집 게시판에서 성벽 망루를 수락한다");
+        yield return FinishField(54);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17 + 20, user.Silver);
+        Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
+        Assert.AreEqual(sky, RenderSettings.skybox, "망루의 달밤이 집까지 따라오지 않는다");
+        Assert.AreEqual("03,13,16,18,19,21,22,66", VisiblePapers(), "현장이 없는 의뢰서는 끝까지 보이지 않는다");
+
+        // 현관문으로 마을에 나갔다가 돌아온다
+        yield return UseDoor(entrance, player, "insideDoor", "outsideArrival");
+        Assert.AreEqual("버들나루", place.text);
+        Assert.IsTrue(map.activeSelf);
+        yield return UseDoor(entrance, player, "outsideDoor", "insideArrival");
+        Assert.AreEqual("내 집", place.text);
+        Assert.IsFalse(map.activeSelf);
+        yield return new ExitPlayMode();
+    }
+
+    // 집과 마을 게시판은 항상 같은 의뢰서를 보여야 한다
+    private static string VisiblePapers()
+    {
+        var boards = Object.FindObjectsByType<RectTransform>().Where(_rect => _rect.name.StartsWith("Letter "))
+            .GroupBy(_rect => _rect.parent).Select(_board => string.Join(",", _board.Select(_rect => _rect.name.Substring(7)).OrderBy(_id => _id))).ToArray();
+        Assert.AreEqual(2, boards.Length);
+        Assert.AreEqual(boards[0], boards[1]);
+        return boards[0];
+    }
+
+    private static void MoveTo(FirstPersonPlayer _player, Vector3 _position, Quaternion _rotation)
+    {
+        var body = _player.GetComponent<CharacterController>();
+        body.enabled = false;
+        _player.transform.SetPositionAndRotation(_position, _rotation);
+        body.enabled = true;
+        Physics.SyncTransforms();
+    }
+
+    // 종이를 실제로 조준해 상세보기를 열고 수락 버튼을 누른다
+    private static bool AcceptByAiming(string _letterId)
+    {
+        var view = Object.FindAnyObjectByType<VillageInteractionView>();
+        var eyes = Object.FindAnyObjectByType<FirstPersonPlayer>().GetComponentInChildren<Camera>().transform;
+        var paper = Object.FindObjectsByType<RectTransform>().Where(_rect => _rect.name == "Letter " + _letterId).OrderBy(_rect => Vector3.Distance(_rect.position, eyes.position)).First();
+        eyes.LookAt(paper.position);
+        Assert.AreEqual(-1, Call(view, "FocusedTarget"), "종이를 조준하면 게시판으로 인식한다");
+        Assert.AreEqual(_letterId, ShownLetter());
+        Call(view, "OpenLetter");
+        Object.FindAnyObjectByType<QuestDetails>().GetComponentsInChildren<Button>().Single(_button => _button.name.Contains("ccept")).onClick.Invoke();
+        bool accepted = QuestManager.Instance.Phase == EQuestPhase.Traveling;
+        if (!accepted)
+        {
+            Call(view, "CloseLetter");
+        }
+        return accepted;
+    }
+
+    private static IEnumerator FinishField(int _count)
+    {
+        yield return WaitFor(EQuestPhase.Working);
+        var dirt = Object.FindAnyObjectByType<QuestField>().GetComponentsInChildren<FloorDirt>();
+        Assert.AreEqual(_count, dirt.Length);
+        foreach (var spot in dirt)
+        {
+            Mop(spot, 1f);
+            Clean(spot, "Cloth", 1f);
+            Clean(spot, "Broom", 1f);
+            Clean(spot, "Brush", 1f);
+        }
+        foreach (var pane in Object.FindAnyObjectByType<QuestField>().GetComponentsInChildren<WindowDirt>())
+        {
+            Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
+        }
+        Assert.AreEqual(EQuestPhase.Ready, QuestManager.Instance.Phase);
+        var cycle = Object.FindAnyObjectByType<WorkCycle>();
+        Call(cycle, "Finish");
+        Call(cycle, "CloseResult");
+        yield return WaitFor(EQuestPhase.Board);
+        yield return null;
+    }
+
+    private static IEnumerator UseDoor(HomeEntrance _entrance, FirstPersonPlayer _player, string _door, string _arrival)
+    {
+        var data = new SerializedObject(_entrance);
+        var door = (Transform)data.FindProperty(_door).objectReferenceValue;
+        var arrival = (Transform)data.FindProperty(_arrival).objectReferenceValue;
+        Vector3 spot = door.position - door.forward * 1.5f;
+        MoveTo(_player, new Vector3(spot.x, _player.transform.position.y, spot.z), door.rotation);
+        var eyes = _player.GetComponentInChildren<Camera>().transform;
+        eyes.LookAt(door.position);
+        Assert.IsTrue((bool)Call(_entrance, "IsAimingAt", door), _door);
+        eyes.Rotate(0f, 60f, 0f);
+        Assert.IsFalse((bool)Call(_entrance, "IsAimingAt", door), "문 밖을 보면 반응하지 않는다");
+        Call(_entrance, "BeginCrossing");
+        yield return null;
+        float limit = Time.realtimeSinceStartup + TravelLimit;
+        while (!_player.enabled && Time.realtimeSinceStartup < limit)
+        {
+            yield return null;
+        }
+        Assert.IsTrue(_player.enabled);
+        Assert.Less(Vector3.Distance(_player.transform.position, arrival.position), 0.5f, _arrival);
     }
 
     private static Texture CheckLoading(QuestLetter _letter)
