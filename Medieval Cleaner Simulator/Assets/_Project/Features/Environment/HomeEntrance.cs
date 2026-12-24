@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 집 안과 마을의 현관문을 잇고, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
+// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
 public sealed class HomeEntrance : MonoBehaviour
 {
     [SerializeField] private CharacterController body;
@@ -17,6 +17,13 @@ public sealed class HomeEntrance : MonoBehaviour
     [SerializeField] private Transform insideArrival;
     [SerializeField] private Transform outsideArrival;
     [SerializeField] private Vector2 doorSize = new Vector2(1.3f, 2.4f);
+    // 상점 내부는 안에 있을 때만 켠다. 조명과 진열품이 집과 마을에서 그려지지 않는다.
+    [SerializeField] private GameObject shop;
+    [SerializeField] private Transform shopSign;
+    [SerializeField] private Vector2 shopSignSize = new Vector2(0.54f, 0.67f);
+    [SerializeField] private Transform shopArrival;
+    [SerializeField] private Transform shopDoor;
+    [SerializeField] private Transform shopReturn;
     [SerializeField] private float reach = 2.35f;
     [SerializeField] private Image fade;
     [SerializeField] private GameObject prompt;
@@ -27,11 +34,15 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private const string HomeName = "내 집";
     private const string HomeArea = "버들나루";
+    private const string ShopName = "도구 상점";
     private const float FadeDuration = 0.4f;
     private string villageName;
     private string villageArea;
     private float elapsed;
-    private bool indoors = true;
+    private EPlace place = EPlace.Home;
+    private Transform aimed;
+    private Transform arrival;
+    private EPlace destination;
     private bool crossing;
     private bool moved;
 
@@ -50,7 +61,7 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private void OnPlayerMoved(bool _toField)
     {
-        indoors = !_toField;
+        place = _toField ? EPlace.Village : EPlace.Home;
         if (_toField)
         {
             // 현장 이름은 WorkCycle이 이미 적었다.
@@ -62,9 +73,10 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private void ShowPlace()
     {
-        villageMap.SetActive(!indoors);
-        placeName.text = indoors ? HomeName : villageName;
-        areaName.text = indoors ? HomeArea : villageArea;
+        shop.SetActive(place == EPlace.Shop);
+        villageMap.SetActive(place == EPlace.Village);
+        placeName.text = place == EPlace.Home ? HomeName : place == EPlace.Shop ? ShopName : villageName;
+        areaName.text = place == EPlace.Village ? villageArea : HomeArea;
     }
 
     private void Update()
@@ -74,25 +86,49 @@ public sealed class HomeEntrance : MonoBehaviour
             Cross(Time.deltaTime);
             return;
         }
-        bool available = CanCross();
-        if (prompt.activeSelf != available)
+        Transform next = CanCross() ? AimedExit() : null;
+        if (aimed != next)
         {
-            prompt.SetActive(available);
-            promptText.text = indoors ? "[E]  마을로 나가기" : "[E]  집으로 들어가기";
+            aimed = next;
+            prompt.SetActive(aimed != null);
+            if (aimed != null)
+            {
+                promptText.text = PromptFor(aimed);
+            }
         }
-        if (available && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (aimed != null && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
         {
-            BeginCrossing();
+            BeginCrossing(aimed);
         }
     }
 
     private bool CanCross()
     {
-        if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked || QuestManager.Instance.Phase != EQuestPhase.Board || !movement.enabled || !hands.enabled || wheel.IsOpen)
+        return Application.isFocused && Cursor.lockState == CursorLockMode.Locked && QuestManager.Instance.Phase == EQuestPhase.Board && movement.enabled && hands.enabled && !wheel.IsOpen;
+    }
+
+    // 지금 있는 장소에서 조준한 출구를 찾는다.
+    private Transform AimedExit()
+    {
+        if (place == EPlace.Home)
         {
-            return false;
+            return IsAimingAt(insideDoor) ? insideDoor : IsAimingAt(shopSign) ? shopSign : null;
         }
-        return IsAimingAt(indoors ? insideDoor : outsideDoor);
+        Transform exit = place == EPlace.Shop ? shopDoor : outsideDoor;
+        return IsAimingAt(exit) ? exit : null;
+    }
+
+    private string PromptFor(Transform _exit)
+    {
+        if (_exit == shopSign)
+        {
+            return "[E]  상점으로 가기";
+        }
+        if (_exit == shopDoor)
+        {
+            return "[E]  집으로 돌아가기";
+        }
+        return _exit == insideDoor ? "[E]  마을로 나가기" : "[E]  집으로 들어가기";
     }
 
     private bool IsAimingAt(Transform _door)
@@ -103,11 +139,28 @@ public sealed class HomeEntrance : MonoBehaviour
             return false;
         }
         Vector3 point = _door.InverseTransformPoint(ray.GetPoint(distance));
-        return Mathf.Abs(point.x) <= doorSize.x * 0.5f && Mathf.Abs(point.y) <= doorSize.y * 0.5f;
+        Vector2 size = _door == shopSign ? shopSignSize : doorSize;
+        return Mathf.Abs(point.x) <= size.x * 0.5f && Mathf.Abs(point.y) <= size.y * 0.5f;
     }
 
-    private void BeginCrossing()
+    private void BeginCrossing(Transform _exit)
     {
+        if (_exit == shopSign)
+        {
+            destination = EPlace.Shop;
+            arrival = shopArrival;
+        }
+        else if (_exit == insideDoor)
+        {
+            destination = EPlace.Village;
+            arrival = outsideArrival;
+        }
+        else
+        {
+            destination = EPlace.Home;
+            arrival = _exit == shopDoor ? shopReturn : insideArrival;
+        }
+        aimed = null;
         prompt.SetActive(false);
         movement.enabled = false;
         hands.enabled = false;
@@ -126,13 +179,13 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             elapsed = FadeDuration;
             moved = true;
-            indoors = !indoors;
-            Transform arrival = indoors ? insideArrival : outsideArrival;
+            place = destination;
+            // 도착한 프레임에 바닥 충돌체가 있도록 상점을 먼저 켠다.
+            ShowPlace();
             body.enabled = false;
             body.transform.SetPositionAndRotation(arrival.position, arrival.rotation);
             eyes.localRotation = Quaternion.identity;
             body.enabled = true;
-            ShowPlace();
         }
         fade.color = new Color(0f, 0f, 0f, Mathf.SmoothStep(0f, 1f, 1f - Mathf.Abs(elapsed / FadeDuration - 1f)));
         if (elapsed < FadeDuration * 2f)

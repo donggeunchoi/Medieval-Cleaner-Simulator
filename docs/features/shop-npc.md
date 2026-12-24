@@ -68,3 +68,9 @@ Shopkeeper_Test에서 Play → 상인이 정면을 보고 서서 숨 쉬듯 움�
 `Main.unity`에서 Tool shop 아래 Shopkeeper, 씬에 NpcTalkUI를 배치했다. `NpcTalkView.cs`와 `VillageInteractionView.cs`는 같은 플레이어 시선을 사용한다. 2.2m 이내 상인 충돌체 조준 시 진열 상품 선택을 차단한다. 상인과 상품을 각각 조준해 대화와 가격 안내가 겹치지 않는지 확인한다.
 
 자동 플레이에서 상인 조준 시 구매 대상 없음, 대화 첫 줄과 첫 번째 상품 가격 표시를 확인했다. Main에서 Game 뷰에 포커스를 둔 뒤 Input System으로 E 입력을 전송해 말 걸기 안내, 첫인사, 구매 대상 차단을 재확인했다.
+
+## 상점 내부
+
+2026-12-24 Main의 `Tool shop interior/Shopkeeper`에 같은 프리팹을 배치했다. 계산대 뒤에서 손님 쪽을 바라보며, 대화 UI는 씬의 NpcTalkUI 하나를 마을 상인과 함께 쓴다. [집에서 방문](tool-shop.md#집에서-방문)
+
+검증: Unity 6000.4.0f1 배치 모드에서 계산대 앞 1.8m 거리의 조준 판정과 구매 차단을 확인했다. ShopVisitTests의 창 모드 실행에서 E 입력으로 대사가 표시되는 것도 확인했다.

@@ -12,6 +12,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     [SerializeField] private Transform board;
     [SerializeField] private Transform[] products;
     [SerializeField] private string[] itemIds;
+    // 대걸레는 기본 지급 도구라 판매 목록과 분리한다.
+    [SerializeField] private Transform mopDisplay;
     [SerializeField] private GameObject panel;
     [SerializeField] private Text heading;
     [SerializeField] private Text title;
@@ -39,6 +41,9 @@ public sealed class VillageInteractionView : MonoBehaviour
     [SerializeField] private BoardSpot[] otherBoards;
     private BoardSpot spot;
     private int highlighted = -1;
+    private const float IndoorAlignment = 0.96f;
+    private const float DefaultAlignment = 0.88f;
+    private const int Mop = -3;
     private const int None = -2;
     private const int Board = -1;
     private int current = None;
@@ -120,7 +125,7 @@ public sealed class VillageInteractionView : MonoBehaviour
             }
             return;
         }
-        if (keys.eKey.wasPressedThisFrame)
+        if (current >= 0 && keys.eKey.wasPressedThisFrame)
         {
             var result = store.Purchase(itemIds[current]);
             action.text = result.Ok ? "구매 완료" : result.Message;
@@ -157,15 +162,25 @@ public sealed class VillageInteractionView : MonoBehaviour
             return None;
         }
         int best = None;
-        float alignment = 0.88f;
+        // 나란히 진열된 작은 솔과 대걸레는 정면에 가깝게 조준할 때 선택한다.
+        bool insideShop = mopDisplay && mopDisplay.gameObject.activeInHierarchy;
+        float alignment = DefaultAlignment;
+        if (insideShop)
+        {
+            float score = AimScore(mopDisplay, origin, forward);
+            if (score > IndoorAlignment)
+            {
+                best = Mop;
+                alignment = score;
+            }
+        }
         for (int i = 0; i < products.Length; i++)
         {
-            offset = products[i].position - origin;
-            if (offset.sqrMagnitude > reach * reach || Vector3.Dot(products[i].forward, offset) <= 0f)
+            float score = AimScore(products[i], origin, forward);
+            if (insideShop && itemIds[i] == "SB-01" && score <= IndoorAlignment)
             {
                 continue;
             }
-            float score = Vector3.Dot(forward, offset.normalized);
             if (score > alignment)
             {
                 best = i;
@@ -173,6 +188,16 @@ public sealed class VillageInteractionView : MonoBehaviour
             }
         }
         return best;
+    }
+
+    private float AimScore(Transform _target, Vector3 _origin, Vector3 _forward)
+    {
+        Vector3 offset = _target.position - _origin;
+        if (offset.sqrMagnitude > reach * reach || Vector3.Dot(_target.forward, offset) <= 0f)
+        {
+            return 0f;
+        }
+        return Vector3.Dot(_forward, offset.normalized);
     }
 
     private void Refresh()
@@ -184,6 +209,14 @@ public sealed class VillageInteractionView : MonoBehaviour
         if (current == Board)
         {
             ShowBoard();
+            return;
+        }
+        if (current == Mop)
+        {
+            heading.text = "도구 상점   ·   기본 지급";
+            title.text = "대걸레";
+            detail.text = "바닥의 진흙 발자국을 닦습니다.";
+            action.text = "우클릭 유지   |   도구 선택";
             return;
         }
         var item = EconomyCatalog.Items[itemIds[current]];

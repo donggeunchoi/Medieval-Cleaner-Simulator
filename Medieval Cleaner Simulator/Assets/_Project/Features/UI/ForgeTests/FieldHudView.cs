@@ -145,10 +145,6 @@ public sealed class FieldHudView : MonoBehaviour
                 continue;
             }
             int percent = Mathf.FloorToInt(100f * totals[i] / counts[i]);
-            if (preview)
-            {
-                percent = 100 - percent;
-            }
             if (last[i] != percent)
             {
                 last[i] = percent;

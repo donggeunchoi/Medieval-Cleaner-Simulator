@@ -178,7 +178,7 @@ public sealed class FirstMorning : MonoBehaviour
             if (mud.gameObject.activeSelf)
             {
                 PointAt(mud.transform);
-                ShowPollution(mud.Progress, 1);
+                ShowCleanliness(mud.Progress, 1);
                 Show("첫 아침   /   02   진흙 발자국", GetCleaningHint());
                 return;
             }
@@ -290,7 +290,7 @@ public sealed class FirstMorning : MonoBehaviour
             SetControls(true);
             stage = Stage.Field;
             washTrack.SetActive(true);
-            ShowPollution(0f, hoofprints.Length);
+            ShowCleanliness(0f, hoofprints.Length);
             elapsed = 0f;
             if (!wheel.HasWipingTool && wheel.Selection == ToolWheel.ETool.Mop)
             {
@@ -335,14 +335,14 @@ public sealed class FirstMorning : MonoBehaviour
         body.enabled = true;
     }
 
-    private void ShowPollution(float _progress, int _remaining)
+    private void ShowCleanliness(float _progress, int _remaining)
     {
-        int percent = SurfaceProgressView.RemainingPercent(_progress, _remaining);
+        int percent = SurfaceProgressView.CleanlinessPercent(_progress, _remaining);
         if (lastProgress != percent)
         {
             lastProgress = percent;
-            washProgress.anchorMax = new Vector2((100 - percent) / 100f, 0f);
-            washPercent.text = $"{percent}%";
+            washProgress.anchorMax = new Vector2(percent / 100f, 0f);
+            washPercent.text = $"청결도 {percent}%";
         }
     }
 
@@ -363,7 +363,7 @@ public sealed class FirstMorning : MonoBehaviour
                 }
             }
         }
-        ShowPollution(progress / hoofprints.Length, remaining);
+        ShowCleanliness(progress / hoofprints.Length, remaining);
         if (remaining == 0)
         {
             marker.gameObject.SetActive(false);

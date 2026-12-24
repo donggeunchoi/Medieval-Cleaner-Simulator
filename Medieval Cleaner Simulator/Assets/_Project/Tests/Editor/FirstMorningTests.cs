@@ -29,7 +29,7 @@ public sealed class FirstMorningTests
             var layout = new SerializedObject(loading);
             var fill = (RectTransform)layout.FindProperty("fill").objectReferenceValue;
             var locations = layout.FindProperty("locations");
-            Assert.AreEqual(11, locations.arraySize);
+            Assert.AreEqual(14, locations.arraySize);
             var images = new System.Collections.Generic.HashSet<Texture2D>();
             for (int i = 0; i < locations.arraySize; i++)
             {
@@ -127,12 +127,21 @@ public sealed class FirstMorningTests
             Assert.IsNotNull(interaction.FindProperty("board").objectReferenceValue);
             var products = interaction.FindProperty("products");
             var ids = interaction.FindProperty("itemIds");
-            Assert.AreEqual(16, products.arraySize);
+            // 마을 상점 16종 뒤에는 실내 판매 2종만 연결한다.
+            var mop = (Transform)interaction.FindProperty("mopDisplay").objectReferenceValue;
+            Assert.AreEqual("Display Mop", mop.name);
+            const int VillageGoods = 16;
+            Assert.AreEqual(VillageGoods + 2, products.arraySize);
             Assert.AreEqual(products.arraySize, ids.arraySize);
             for (int i = 0; i < products.arraySize; i++)
             {
                 var product = (Transform)products.GetArrayElementAtIndex(i).objectReferenceValue;
                 Assert.AreEqual("Display " + ids.GetArrayElementAtIndex(i).stringValue, product.name);
+                if (i >= VillageGoods)
+                {
+                    Assert.AreEqual("Goods", product.parent.name);
+                    continue;
+                }
                 Assert.AreEqual("Tool shop", product.parent.name);
                 Assert.LessOrEqual(Mathf.Abs(product.localPosition.x), 3f, product.name);
                 Assert.LessOrEqual(Mathf.Abs(product.localPosition.z), 3f, product.name);

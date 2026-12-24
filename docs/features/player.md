@@ -18,6 +18,8 @@
 - Assets/_Project/Features/Player 아래 Scripts/FirstPersonPlayer.cs를 추가하고, Player.prefab은 Assets/_Project/Prefabs/Player에 둔다. 눈높이 1.6m, 수직 시야각 65°, 상하 ±80°, 보행 3m/s다. Inspector에서 Sensitivity를 조절한다.
 - 별도 Unity 프로젝트의 기본 입력 설정으로 컴파일했다. Play 모드에서 이동과 회전 메서드에 값을 직접 넣어 접지 후 60fps에서 대각선 0.4초에 약 1.2m, 장애물 앞 Z 3.15m 정지, 좌우 90° 회전과 상하 제한을 확인했다. 에디터 SearchDatabase 예외가 별도로 기록됐다. 실제 장치 입력과 새 Input System 경로, 메뉴 연동은 미검증이다.
 - [고프레임에서 이동이 끊기는 문제](../troubleshooting/player-high-fps.md)
+- [낮은 천장 밑에서 점프하면 뜬 채로 이동하는 문제](../troubleshooting/jump-ceiling-float.md)
+- [가구에서 점프하면 천장을 뚫고 맵 밖으로 나가는 문제](../troubleshooting/jump-through-ceiling.md)
 
 ## 점프, 달리기, 앉기
 

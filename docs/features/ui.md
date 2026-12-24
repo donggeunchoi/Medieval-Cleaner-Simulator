@@ -36,7 +36,7 @@ PlayerHands.cs와 Player_Test.unity에서 상자를 조준하면 집기 안내, 
 
 ### 도구 휠
 
-ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림을 화면 하단 중앙에 표시한다. 구리색 강조 영역과 가운데 이름으로 선택을 확인한다. Play 모드에서 작은 천 추가 후 5개 구역을 확인하고 천·작은 솔·대걸레 전환을 검사했다. [도구 조작과 검증](tools.md)
+ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림을 원의 중심이 화면 가운데의 마우스 핀과 겹치게 표시한다. 구리색 강조 영역과 가운데 이름으로 선택을 확인한다. Play 모드에서 작은 천 추가 후 5개 구역을 확인하고 천·작은 솔·대걸레 전환을 검사했다. [도구 조작과 검증](tools.md)
 
 창문 확대 중 PlayerHands.cs는 중앙 점 대신 WindowCleaning.cs의 하단 진행 막대를 표시한다. Play 모드에서 남은 오염량과 완료 시 자동 복귀를 확인했다.
 
@@ -47,8 +47,8 @@ PlayerHands.cs에서 [보자기](litter-bag.md) 수량은 화면 왼쪽 아래�
 ### 확정 디자인 · 05 대장간의 불씨
 
 - [확정 화면](ux-ui/Preview/Forge.jpg) · [화면 흐름](ux-ui/Flow/05-Forge.svg) · 웹 기본값과 Unity 프로젝트에 05-Forge 적용. 01~04는 참조 검사 후 문서 비교본에 메타파일과 함께 보존했다.
-- Player.prefab의 기존 Wheel0~4.png 연결과 입력 순서를 유지했다. 투명 여백을 포함한 텍스처로 1920×1080 기준 중심 (960, 702), 휠 영역 340×340을 맞췄다. 배경 블러 없음.
-- Player_Test에서 우클릭 유지 후 위에서 시계 방향으로 빈손, 빗자루, 대걸레, 작은 솔, 작은 천 강조를 확인한다. Unity 6000.6.10f1 임시 프로젝트에서 191개 로드 확인. 6000.4.0f1 Play 모드는 미확인이다.
+- Player.prefab의 기존 Wheel0~4.png 연결과 입력 순서를 유지했다. 투명 여백을 포함한 텍스처로 1920×1080 기준 중심 (960, 702), 휠 영역 340×340을 맞췄다. 2026-12-24 중심을 화면 가운데 (960, 540)으로 옮겼다. 배경 블러 없음.
+- Player_Test에서 우클릭 유지 후 위에서 시계 방향으로 빈손, 빗자루, 대걸레, 작은 솔, 작은 천 강조를 확인한다. Unity 6000.6.10f1 임시 프로젝트에서 191개 로드 확인. 6000.4.0f1 Player_Test의 4K Play 모드에서 [도구 휠 위치와 5종 강조](../troubleshooting/tool-wheel-offset.md)를 확인했다.
 
 ### 도구 상점
 
@@ -61,7 +61,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 - Chrome에서 다섯 시안의 마구간 수거와 목공방 정산, 장비 구매와 절약 경로 확인. 가정집 선택 보상과 이동·저장 실패 재시도 별도 확인. Unity 6000.4.0f1 임포트 미검증.
 - [3D 배경 적용 예시](ux-ui/Gallery.html) · 로비와 거점, 1인칭 HUD, 정산 전후를 투명 SVG와 참고 배경으로 분리했다. 현장 행동 버튼을 제거하고 조준 대상과 운반 상태에 맞춰 키 안내를 표시한다. Chrome에서 마구간 수거 우선·쓸기 우선 경로를 확인했다.
 - [NPC 상호작용 시안](ux-ui/Preview/NPC.png) · [캐릭터 명세](../../features/graphics/characters.md)의 의뢰인 3명과 완료 답신 적용. 요청에 따라 현장 대화 추가. Chrome 5종에서 조준, E 대화, 요령 확인, Esc 복귀, 기존 정산 경로 확인.
-- [도구 휠과 장식 테두리](ux-ui/Preview/Gear.png) · 우클릭 유지 후 방향 선택, 해제 시 장착. 5종 공통 가로 50%, 세로 65%, 340×340 기준. 중앙·Esc 취소, 미휴대·운반·대화 중 차단.
+- [도구 휠과 장식 테두리](ux-ui/Preview/Gear.png) · 우클릭 유지 후 방향 선택, 해제 시 장착. 5종 공통 가로 50%, 세로 약 60%, 340×340 기준. 중앙·Esc 취소, 미휴대·운반·대화 중 차단.
 - [전문 작업과 창문 닦기](ux-ui/Preview/Special.png) · [전문 흐름도](ux-ui/Flow/Special-01-Guild.svg) · HR·YD·GD·PB·LS 2종과 마차 장비 교환을 별도 시안으로 구성했다. 가정집 창문은 별도 선택 목표로 추가했다. Chrome에서 오도구 차단, 창틀 독립 판정, 마차 맞교환, 잔디 2회 절단, 배치 거절과 수형 선택 확인.
 - [양피지 의뢰서](ux-ui/Letters.html) · 원장 11건을 게임용 한국어 서한으로 각색했다. Chrome에서 전체 원본 로딩, 기본·전문 상세 연결, Esc 복귀와 선택 유지 확인.
 - [게시판과 미션 HUD](ux-ui/Preview/Missions.png) · 양피지 원본 4열 2행, 조준·조건 확인·승인 이동, 좌측 미니맵·잔액·작업별 비율과 상단 필수 평균 게이지 적용. Chrome에서 5종 게시판 선택 및 수거 전후 표식, 마구간 0→50→100%, 평판 잠금과 이동 실패 재시도 확인.
@@ -106,7 +106,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 
 ### #24 이후 현장 게이지와 마을 상호작용
 
-- 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 평균 완료율을 뺀 잔여 비율과 미완료 목표 수를 표시한다. 마을·게시판·상점에서는 오염 막대와 잔여 수를 숨긴다.
+- 11개 현장 씬에 상단 게이지와 잔여 수를 배치했다. SurfaceProgressView는 진행 중인 계약이 있으면 StoreManager.Changed를 받아 필수 목표별 평균 완료율과 미완료 목표 수를 표시한다. 마을·게시판·상점에서는 청결도 막대와 잔여 수를 숨긴다.
 - Village_Test의 길드 광장 게시판 앞에서 시작한다. (아래 게시판 조작은 [작업 사이클](work-cycle.md) 이후 은화 의뢰서로 바뀌었다.) Game 창 클릭 후 종이를 조준하고 E나 좌클릭으로 열람한다. VillageInteractionView의 접근 범위는 3m이며 시선이 벗어나거나 멀어지면 창이 닫힌다.
 - 도구 상점 내부 세 벽에 상품 16개를 배치했다. 시선 방향의 상품 이름·효과·가격·구매 조건을 보여 준다. E로 StoreManager.Purchase를 호출한다. 상품별 표시는 ShopScreen의 아이콘과 상점 카탈로그를 사용한다.
 - Unity 플레이 검사에서 ST-01 수락 후 ReportProgress로 흙 10, 짚 1을 순서대로 전달해 50%, 100%를 확인했다. 검사 코드로 정산 후 상품 앞에 이동해 넓은 빗자루 구매 시 100→40금화와 보유 상태를 확인했다. 현장 이동과 목표 보고·정산은 자동화된 플레이 기능에 포함되지 않는다.
@@ -132,7 +132,7 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 11장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 12장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
@@ -144,7 +144,7 @@ Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 �
 
 - `Features/UI/MapDebrisView.cs`가 표식 전체를 메시 하나로 그린다. Main과 WorkCycle_Test의 MapFrame 아래 Debris에 배치했고, 색과 최소 크기는 Inspector에서 조절한다.
 - 대상 목록은 `QuestField`에 연결된 오염과 쓰레기를 그대로 쓴다. 새 현장은 FieldHudView의 Plans에 도면을 추가하면 함께 표시된다. `QuestField.ProgressChanged`가 올 때만 다시 그린다.
-- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다.
+- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다. 도면 배율이 1m에 6px보다 작은 넓은 현장은 오염 한 곳을 한 칸으로 그린다. [기사 훈련장](knight-training-yard.md)이 여기에 해당한다.
 - 층이 있는 현장은 FieldHudView의 Plans 항목에서 Floors에 층별 도면과 바닥 높이를 아래층부터 넣는다. 플레이어가 있는 층의 도면과 오염만 보이고, 다음 층 바닥까지 1m가 남으면 도면이 바뀐다. [성벽 망루](wall-watchtower.md)가 이 방식을 쓴다. 현장 하나만 여는 테스트 씬은 Preview Floors에 같은 값을 넣는다.
 - Floors를 비워 둔 종탑은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
 - 이 기능은 QuestField를 쓰는 현장에 적용된다. 단독 테스트 씬(Player_Test, SouthStable_Test, BakeryInterior_Test 등)의 지도는 기존 표시를 유지한다.
@@ -177,24 +177,24 @@ Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, Econo
 
 Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.
 
-## 미션 상단 오염 잔량
+## 미션 상단 청결도
 
-`Features/UI/ForgeTests/SurfaceProgressView.cs`에서 현장·필수 목표·배치 오염의 잔여 비율을 같은 방식으로 표시한다. 청소 판정과 보상 계산은 그대로 유지한다.
+`Features/UI/ForgeTests/SurfaceProgressView.cs`에서 현장·필수 목표·배치 오염의 완료율을 청결도로 표시한다. 미완료 대상이 있으면 최대 99%, 모두 완료하면 100%다. 녹색 막대는 표시값과 같은 비율로 채운다. 남은 오염 개수는 계속 줄어든다. 청소 판정과 보상 계산은 그대로 유지한다.
 
-Unity 6000.4.0f1에서 Ballroom_Test의 대상 18개를 차례로 제거하며 19단계를 확인했다. 18개·9개·0개 남았을 때 숫자 100%·50%·0%, 초록 막대 너비 0·0.5·1을 확인했다.
+Main과 단독 테스트 씬, RemainingHud.prefab의 Category를 청결도로 변경했다. FieldHudView.cs의 도구별 수치도 완료율을 표시한다. Unity 6000.4.0f1 WaterMillInterior_Test에서 11개 대상을 순서대로 청소하며 12단계를 확인했다. 11·6·0개 남았을 때 청결도 0·45·100%, 녹색 막대 너비 0·0.45·1이었다. ForgeSceneTests의 4성 현장 15건과 마구간·플레이어·마을 진행 검사 3건이 통과했다. Main의 전체 의뢰 순환 검사는 이번에 실행하지 않았다.
 
 ## 4성 단독 현장 HUD
 
-[4성 의뢰 15건](four-star-quest-props.md)의 테스트 씬에 `Prefabs/UI/RemainingHud.prefab`과 기존 EconomyManagers를 배치했다. 지도·잔액·장소·평판·경험치·도구별 잔량·도구 안내를 기존 5안 구성으로 표시한다. 플레이어와 모든 청소 대상을 Inspector에서 직접 연결한다.
+[4성 의뢰 15건](four-star-quest-props.md)의 테스트 씬에 `Prefabs/UI/RemainingHud.prefab`과 기존 EconomyManagers를 배치했다. 지도·잔액·장소·평판·경험치·도구별 완료율·도구 안내를 기존 5안 구성으로 표시한다. 플레이어와 모든 청소 대상을 Inspector에서 직접 연결한다.
 
 - `FieldHudView.cs`와 `MapDebrisView.cs`는 현장별 평면도 위에 플레이어 방향과 남은 대상을 표시한다. 평면도는 씬의 충돌체를 기준으로 에디터에서 만든 정적 이미지다. 지형이나 대상 배치 변경 시 기준점·축척·평면도를 함께 확인한다.
 - `FieldPreview.cs`는 별도 4성 CSV에서 씬의 번호와 일치하는 장소·의뢰인·본문 첫 문단을 읽는다. `QuestLoadingView.cs`가 2안 양피지와 `QuestLoading/StarFour`의 현장별 정적 JPG 두 장을 같은 에디터 세션에서 교대로 표시한다. 로딩 배경용 카메라는 없다.
 - 단독 씬 Play 진입 시 에디터 준비 표시가 먼저 나타나고 Awake에서 2안 로딩 화면으로 전환한다. 에디터에서는 셰이더 컴파일과 플레이어 카메라 렌더 신호를 기다린다. Play를 누르기 전의 에셋 임포트는 포함하지 않는다. 단독 씬 진입으로 정식 의뢰를 수락하거나 보상을 지급하지 않는다.
-- `VillageInteractionView.cs`는 Main·WorkCycle_Test·Village_Test의 오염 막대와 잔여 수를 작업 중이거나 정산 직전인 경우에만 표시한다. 튜토리얼은 [첫 아침](first-morning.md) 전용 안내를 사용한다.
+- `VillageInteractionView.cs`는 Main·WorkCycle_Test·Village_Test의 청결도 막대와 잔여 수를 작업 중이거나 정산 직전인 경우에만 표시한다. 튜토리얼은 [첫 아침](first-morning.md) 전용 안내를 사용한다.
 
-검증은 `ForgeSceneTests.cs`의 15개 씬 참조 검사와 `WorkCycleTests.cs`의 마을·작업·정산 전환 검사로 재현한다. 각 현장의 Play에서 의뢰서, 지도, 잔액, 청소 후 핀 제거와 0%를 확인한다.
+검증은 `ForgeSceneTests.cs`의 15개 씬 참조 검사와 `WorkCycleTests.cs`의 마을·작업·정산 전환 검사로 재현한다. 각 현장의 Play에서 의뢰서, 지도, 잔액, 청소 완료 후 핀 제거와 청결도 100%를 확인한다.
 
-Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 조정 후 씬 참조 검사 16건 재통과. 별도 플레이에서 15개 현장의 212개 대상을 청소 메서드로 처리해 각 단계의 잔량과 막대 폭, 완료 시 0%를 확인했다. 씬별 로딩 화면을 두 번 호출해 정적 배경 30장의 교대를 확인했다. Main의 게시판·상품·상인 화면에서 오염 막대와 잔량이 모두 숨겨지고 마구간 진입 시 다시 나타나는지 캡처로 확인했다.
+청결도 전환 전 기록. Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 조정 후 씬 참조 검사 16건 재통과. 별도 플레이에서 15개 현장의 212개 대상을 청소 메서드로 처리해 각 단계의 잔량과 막대 폭, 완료 시 0%를 확인했다. 씬별 로딩 화면을 두 번 호출해 정적 배경 30장의 교대를 확인했다. Main의 게시판·상품·상인 화면에서 오염 막대와 잔량이 모두 숨겨지고 마구간 진입 시 다시 나타나는지 캡처로 확인했다.
 
 ### 로딩 중 예외 처리
 
@@ -203,7 +203,7 @@ Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 �
 - `QuestLoadingView.cs`는 첫 렌더 대기가 15초를 넘으면 경고를 남기고 조작을 복원한다. 시간 초과 시 100%로 표시하지 않는다. 에디터 메인 스레드가 멈춘 동안에는 프레임 처리가 재개되어야 복구할 수 있다.
 - WoodenWhale_Test에서 카메라 일치 조건을 의도적으로 차단해 15.42초 후 로딩 종료와 이동·손 조작 복원을 확인했다. 875×547, 1366×768, 1920×1080, 2560×1440, 3840×2160에서 로딩 및 HUD를 캡처했다.
 
-4성 15개 현장의 212개 대상을 순서대로 제거하면서 잔량 숫자와 초록 막대 폭의 합이 100%인지 확인했다. 4성 씬별 조작 검사 65건 중 초기 종료 오류 2건을 수정한 후 재검사했다. 로비·의뢰·HUD·CSV 검사까지 합쳐 중복 제외 120건 통과.
+청결도 전환 전 기록. 4성 15개 현장의 212개 대상을 순서대로 제거하면서 잔량 숫자와 초록 막대 폭의 합이 100%인지 확인했다. 4성 씬별 조작 검사 65건 중 초기 종료 오류 2건을 수정한 후 재검사했다. 로비·의뢰·HUD·CSV 검사까지 합쳐 중복 제외 120건 통과.
 
 ### PR #45·#46 통합
 
@@ -213,6 +213,10 @@ Unity 6000.4.0f1에서 관련 테스트 61건 통과. 양피지 표시 비율 �
 
 ### 필경소·방앗간·목공소 단독 현장
 
-GateScriptorium(16), WaterMill(19), Carpentry(21)의 외관·실내 테스트 씬은 FieldPreview.cs에서 같은 의뢰 번호로 CSV와 2안 로딩 배경을 선택한다. 평판·경험치는 기존 UIManager가 표시한다. 실내만 청소 잔량과 지도 오염 표식을 표시한다. ToolShop_Test 외관에서도 오염과 잔량을 숨겼다. Main과 의뢰 보상 데이터는 유지했다.
+GateScriptorium(16), WaterMill(19), Carpentry(21)의 외관·실내 테스트 씬은 FieldPreview.cs에서 같은 의뢰 번호로 CSV와 2안 로딩 배경을 선택한다. 평판·경험치는 기존 UIManager가 표시한다. 실내만 청결도와 지도 오염 표식을 표시한다. ToolShop_Test 외관에서도 오염과 잔량을 숨겼다. Main과 의뢰 보상 데이터는 유지했다.
 
 Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 전후 확인. [수정 파일 역할과 ForgeSceneTests.cs 재검사 절차](../troubleshooting/field-preview-visibility.md)
+
+### 실내 도구 상점 1안
+
+[상품 배치와 검사](tool-shop.md) · VillageInteractionView.cs에서 판매 상품은 가격·효과·구매 안내를, 기본 지급 대걸레는 용도와 선택 방법을 표시한다. [입장 시 상품 안내가 진열대를 가리는 문제](../troubleshooting/shop-entry-focus.md)를 수정했다.
