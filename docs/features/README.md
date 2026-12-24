@@ -20,6 +20,7 @@
   - [수도원 종탑 의뢰 소품](bell-tower.md)
   - [의뢰 04번 성벽 아래 대장간 현장](blacksmith-forge.md)
   - [의뢰 07번 기사 훈련장 현장](knight-training-yard.md)
+  - [의뢰 09번 4층 항구 여관 현장](harbor-inn.md)
   - [의뢰 13·16·18번 오염](quest-stains.md)
   - [의뢰 16번 성문 필경소 현장](gate-scriptorium.md)
   - [의뢰 19번 물레방앗간 현장](water-mill.md)
