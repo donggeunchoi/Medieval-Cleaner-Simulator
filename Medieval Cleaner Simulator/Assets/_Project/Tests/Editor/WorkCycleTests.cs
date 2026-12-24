@@ -497,7 +497,7 @@ public sealed class WorkCycleTests
         Assert.IsEmpty(MapDebris());
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
         Call(cycle, "Finish");
-        Assert.AreEqual(silver + 17, user.Silver);
+        Assert.AreEqual(silver + 25, user.Silver);
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
@@ -562,7 +562,7 @@ public sealed class WorkCycleTests
         Assert.AreNotEqual(quayImage, loadingImage.texture);
         yield return Repeat("22", "57 / 57");
         Assert.AreNotEqual(watchtowerImage, loadingImage.texture);
-        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18 + 17 + 20, user.Silver);
+        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18 + 25 + 20, user.Silver);
         Assert.AreEqual(2, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());
         Assert.AreEqual("평판  2", reputation.text);
@@ -643,12 +643,12 @@ public sealed class WorkCycleTests
         Material sky = RenderSettings.skybox;
         Assert.IsTrue(AcceptByAiming("18"), "집 게시판에서 생선 가판대를 수락한다");
         yield return FinishField(29);
-        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17, user.Silver);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "부두의 노을이 집까지 따라오지 않는다");
         Assert.IsTrue(AcceptByAiming("22"), "집 게시판에서 성벽 망루를 수락한다");
         yield return FinishField(54);
-        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17 + 20, user.Silver);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "망루의 달밤이 집까지 따라오지 않는다");
         Assert.AreEqual("03,13,16,18,19,21,22,66", VisiblePapers(), "현장이 없는 의뢰서는 끝까지 보이지 않는다");
