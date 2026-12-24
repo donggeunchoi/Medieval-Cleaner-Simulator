@@ -123,7 +123,7 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행 5열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 11장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 

@@ -22,6 +22,7 @@
   - [의뢰 16번 성문 필경소 현장](gate-scriptorium.md)
   - [의뢰 19번 물레방앗간 현장](water-mill.md)
   - [의뢰 21번 마을 목공소 현장](village-carpentry.md)
+  - [의뢰 64번 골목 끝 자수방 현장](embroidery-workshop.md)
   - [의뢰 18번 항구 생선 가판대 현장](herring-quay.md)
   - [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md)
     - [의뢰 10번 숲가 약초 작업실 청소](herb-workshop.md)
