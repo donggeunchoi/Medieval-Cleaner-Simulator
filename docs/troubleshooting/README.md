@@ -5,6 +5,7 @@
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
 | 바닥 오염 | 브랜치를 합친 뒤 프리팹의 오염 종류가 다른 것으로 바뀜 | [오염 종류 번호 맞추기](residue-number-shift.md) |
+| 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |
 | 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
 | 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
 | 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
@@ -36,4 +37,3 @@
 | 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
-| 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |

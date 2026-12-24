@@ -354,14 +354,20 @@ public sealed class EconomyManagersTests
         QuestLetter forge = letters.Single(_letter => _letter.Id == "04");
         Assert.AreEqual(5, forge.Objectives.Count);
         Assert.AreEqual(forge.Level * 10, forge.RewardXp);
+        QuestLetter yard = letters.Single(_letter => _letter.Id == "07");
+        Assert.AreEqual(5, yard.Objectives.Count);
+        Assert.AreEqual(3, yard.Level);
+        Assert.AreEqual(30, yard.RewardXp);
+        letters.Remove(yard);
         // 04번은 위에서 따로 확인했으므로 아래 합계에서 제외한다.
         letters.Remove(forge);
-        Assert.AreEqual(13, letters.Count);
-        Assert.AreEqual(37, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(12, letters.Count);
+        Assert.AreEqual(32, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
         }
+        Assert.AreEqual(170, letters.Sum(_letter => _letter.RewardXp));
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);
@@ -445,10 +451,11 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(14, notifications);
-        Assert.AreEqual(220, total);
-        Assert.AreEqual(2, user.GetReputation());
-        Assert.AreEqual(20, user.GetEXP());
+        int expectedXp = letters.Sum(_letter => _letter.Level * 10);
+        Assert.AreEqual(letters.Count, notifications);
+        Assert.AreEqual(expectedXp, total);
+        Assert.AreEqual(expectedXp / 100, user.GetReputation());
+        Assert.AreEqual(expectedXp % 100, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());
