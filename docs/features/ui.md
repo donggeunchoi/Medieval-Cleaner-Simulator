@@ -36,7 +36,7 @@ PlayerHands.cs와 Player_Test.unity에서 상자를 조준하면 집기 안내, 
 
 ### 도구 휠
 
-ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림을 화면 하단 중앙에 표시한다. 구리색 강조 영역과 가운데 이름으로 선택을 확인한다. Play 모드에서 작은 천 추가 후 5개 구역을 확인하고 천·작은 솔·대걸레 전환을 검사했다. [도구 조작과 검증](tools.md)
+ToolWheel.cs가 Player.prefab의 UI/Wheel0~4.png 중 선택한 방향의 그림을 원의 중심이 화면 가운데의 마우스 핀과 겹치게 표시한다. 구리색 강조 영역과 가운데 이름으로 선택을 확인한다. Play 모드에서 작은 천 추가 후 5개 구역을 확인하고 천·작은 솔·대걸레 전환을 검사했다. [도구 조작과 검증](tools.md)
 
 창문 확대 중 PlayerHands.cs는 중앙 점 대신 WindowCleaning.cs의 하단 진행 막대를 표시한다. Play 모드에서 남은 오염량과 완료 시 자동 복귀를 확인했다.
 
@@ -47,7 +47,7 @@ PlayerHands.cs에서 [보자기](litter-bag.md) 수량은 화면 왼쪽 아래�
 ### 확정 디자인 · 05 대장간의 불씨
 
 - [확정 화면](ux-ui/Preview/Forge.jpg) · [화면 흐름](ux-ui/Flow/05-Forge.svg) · 웹 기본값과 Unity 프로젝트에 05-Forge 적용. 01~04는 참조 검사 후 문서 비교본에 메타파일과 함께 보존했다.
-- Player.prefab의 기존 Wheel0~4.png 연결과 입력 순서를 유지했다. 투명 여백을 포함한 텍스처로 1920×1080 기준 중심 (960, 702), 휠 영역 340×340을 맞췄다. 배경 블러 없음.
+- Player.prefab의 기존 Wheel0~4.png 연결과 입력 순서를 유지했다. 투명 여백을 포함한 텍스처로 1920×1080 기준 중심 (960, 702), 휠 영역 340×340을 맞췄다. 2026-12-24 중심을 화면 가운데 (960, 540)으로 옮겼다. 배경 블러 없음.
 - Player_Test에서 우클릭 유지 후 위에서 시계 방향으로 빈손, 빗자루, 대걸레, 작은 솔, 작은 천 강조를 확인한다. Unity 6000.6.10f1 임시 프로젝트에서 191개 로드 확인. 6000.4.0f1 Play 모드는 미확인이다.
 
 ### 도구 상점
@@ -132,7 +132,7 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 11장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 12장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 

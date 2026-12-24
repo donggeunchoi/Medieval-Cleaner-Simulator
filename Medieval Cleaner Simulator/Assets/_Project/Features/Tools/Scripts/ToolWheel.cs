@@ -45,6 +45,8 @@ public sealed class ToolWheel : MonoBehaviour
     private float extension;
 
     private const float directionThreshold = 1.5f;
+    // Wheel0~4.png(1536×1536)에서 원의 중심 (768, 1088)을 왼쪽 위 기준 비율로 나타낸다
+    private static readonly Vector2 faceCenter = new Vector2(768f / 1536f, 1088f / 1536f);
     private Vector2 pointer;
     private Vector3 restPosition;
     private Transform activeGrip;
@@ -307,6 +309,14 @@ public sealed class ToolWheel : MonoBehaviour
         }
     }
 
+    // 그림 안에서 원의 중심은 아래로 치우쳐 있다. 원의 중심을 화면 가운데의 마우스 핀에 맞춘다
+    internal static Rect WheelArea(float _width, float _height)
+    {
+        const float sizeRatio = 0.72f;
+        float size = Mathf.Min(_width, _height) * sizeRatio;
+        return new Rect(_width * 0.5f - size * faceCenter.x, _height * 0.5f - size * faceCenter.y, size, size);
+    }
+
     private void OnGUI()
     {
         if (!IsOpen || Event.current.type != EventType.Repaint)
@@ -314,8 +324,6 @@ public sealed class ToolWheel : MonoBehaviour
             return;
         }
 
-        float size = Mathf.Min(Screen.width, Screen.height) * 0.72f;
-        Rect area = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size);
-        GUI.DrawTexture(area, faces[(int)Selection]);
+        GUI.DrawTexture(WheelArea(Screen.width, Screen.height), faces[(int)Selection]);
     }
 }

@@ -20,6 +20,7 @@ Play 모드에서 도구를 교체하며 먼지와 진흙을 각각 지우고 �
 
 ### 원형 도구 선택
 
+- 2026-12-24 휠의 원 중심을 화면 가운데의 마우스 핀에 맞췄다. 그림 위쪽의 투명 여백 때문에 원이 화면 아래쪽에 치우쳐 보였다. ToolWheel.cs의 WheelArea가 위치를 정하고, ToolTierTests의 WheelIsCentredOnTheMousePin이 그림 다섯 장의 보이는 원으로 검사한다.
 - Player_Test에서 마우스 오른쪽 버튼을 누른 채 방향을 가리키거나 휠을 한 칸씩 굴린 뒤 놓는다. 위는 빈손, 오른쪽 위는 빗자루, 오른쪽 아래는 대걸레, 왼쪽 아래는 작은 솔, 왼쪽 위는 창문용 작은 천이다. 빈손으로 돌아가면 기존 물건 상호작용이 가능하다. 좌클릭을 유지하면 바닥 먼지는 빗자루로, 진흙 발자국은 대걸레로, 창문 얼룩은 작은 천으로 제거한다.
 - Features/Tools/Scripts/ToolWheel.cs와 UI/Wheel0~4.png, Player.prefab의 ClothGrip, MopGrip과 BrushGrip을 재사용한다. PlayerHands.cs의 Broom Item은 Player_Test.unity의 기존 Broom을 연결했다. 다른 씬에서도 이 참조를 지정한다. 휠에서 빗자루를 선택하면 거리에 관계없이 꺼내고 다른 도구로 전환하면 보관한다. E로는 내려놓지 않는다.
 - Unity 6000.4.0f1 Play 모드에서 입력값을 직접 전달해 그림 네 장의 연결, 스크롤과 방향 선택, 네 가지 장착 상태, 빗자루 재사용 및 내려놓기, 운반 중 우클릭 우선순위를 확인했다. 실제 장치와 새 Input System 경로는 미검증이다.
