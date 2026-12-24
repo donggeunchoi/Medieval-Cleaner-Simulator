@@ -12,6 +12,7 @@
 | Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |
 | 의뢰 보상 | 은화만 지급되고 경험치 0 유지 | [경험치 지급 연결](quest-reward-xp.md) |
 | 첫 아침 | 실내 게시판과 창문이 겹침 | [창문과 게시판 배치](first-morning-board.md) |
+| 집 게시판 | 첫 청소 전에 64번 자수방 의뢰서 노출 | [의뢰서 초기 상태](home-board-before-cleaning.md) |
 | 수도원 종탑 | 최상층에서 내려올 때 계단참에서 머리가 걸림 | [계단 위 공간 확보](belfry-stair-clearance.md) |
 | 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |
 | 씬 구성 검증 | PlayMode에서 빌드 씬 개수가 3으로 집계됨 | [Test Runner의 임시 씬 처리](playmode-build-scene-count.md) |
@@ -32,9 +33,9 @@
 | 첫 아침 | 확장 후 빈 바닥에 검은 사각형이 남음 | [해결 기록](first-morning-floor.md) |
 | 첫 아침 | 게시판에서 의뢰서의 끝 문장이 잘림 | [해결 기록](first-morning-letter.md) |
 | Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
+| 도구 상점 | 입장 즉시 작은 솔 설명이 대걸레를 가림 | [실내 조준 범위](shop-entry-focus.md) |
 | 은화 의뢰 | 현장 진입 시 미니맵과 핀 사라짐 | [현장별 도면 전환](quest-field-map.md) |
 | 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
 | 첫 아침 | 청결도 숫자 잘림 | [청결도 표시 폭](tutorial-cleanliness-label.md) |
-| 도구 상점 | 입장 즉시 작은 솔 설명이 대걸레를 가림 | [실내 조준 범위](shop-entry-focus.md) |
