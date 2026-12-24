@@ -136,7 +136,8 @@ Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 �
 - `Features/UI/MapDebrisView.cs`가 표식 전체를 메시 하나로 그린다. Main과 WorkCycle_Test의 MapFrame 아래 Debris에 배치했고, 색과 최소 크기는 Inspector에서 조절한다.
 - 대상 목록은 `QuestField`에 연결된 오염과 쓰레기를 그대로 쓴다. 새 현장은 FieldHudView의 Plans에 도면을 추가하면 함께 표시된다. `QuestField.ProgressChanged`가 올 때만 다시 그린다.
 - 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다.
-- 종탑처럼 층이 겹치는 현장은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
+- 층이 있는 현장은 FieldHudView의 Plans 항목에서 Floors에 층별 도면과 바닥 높이를 아래층부터 넣는다. 플레이어가 있는 층의 도면과 오염만 보이고, 다음 층 바닥까지 1m가 남으면 도면이 바뀐다. [성벽 망루](wall-watchtower.md)가 이 방식을 쓴다. 현장 하나만 여는 테스트 씬은 Preview Floors에 같은 값을 넣는다.
+- Floors를 비워 둔 종탑은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
 - 이 기능은 QuestField를 쓰는 현장에 적용된다. 단독 테스트 씬(Player_Test, SouthStable_Test, BakeryInterior_Test 등)의 지도는 기존 표시를 유지한다.
 
 확인 절차: WorkCycle_Test에서 Play → 13번 수락 → 지도에 발굽 자국 표시 → 대걸레로 닦으면 해당 자국이 옅어지다 사라짐. 66번에서는 나무 조각을 주울 때마다 붉은 조각이 하나씩 사라진다.
@@ -163,7 +164,7 @@ Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, Econo
 
 2안 적용. `Prefabs/UI/QuestLoading.prefab`과 `Features/UI/QuestLoading/QuestLoadingView.cs`를 첫 아침과 정식 의뢰에서 공유한다. 수락한 의뢰 번호·장소·본문 첫 문단·의뢰인과 [준비 단계별 진행률](first-morning.md#집에서-의뢰지로-이동)을 표시한다.
 
-배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg, 마을 목공소(21)는 CarpentryA/B.jpg, 항구 생선 가판대(18)는 FishQuayA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
+배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg, 마을 목공소(21)는 CarpentryA/B.jpg, 항구 생선 가판대(18)는 FishQuayA/B.jpg, 성벽 망루(22)는 WatchtowerA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
 
 Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.
 
