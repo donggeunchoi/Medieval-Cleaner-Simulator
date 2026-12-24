@@ -100,15 +100,12 @@ public sealed class MapDebrisView : MaskableGraphic
             return;
         }
 
-        if (preview)
+        foreach (PullAway pull in field ? field.Pulls : preview.PullTargets)
         {
-            foreach (PullAway pull in preview.PullTargets)
+            if (!pull.IsCleared && IsShown(pull.transform))
             {
-                if (!pull.IsCleared && IsShown(pull.transform))
-                {
-                    Vector2 size = Vector2.one * minimumSize;
-                    AddQuad(_helper, ToMap(pull.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
-                }
+                Vector2 size = Vector2.one * minimumSize;
+                AddQuad(_helper, ToMap(pull.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
             }
         }
         foreach (DirtSurface surface in field ? field.Surfaces : preview.Surfaces)

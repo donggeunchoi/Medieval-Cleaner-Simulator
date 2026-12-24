@@ -11,14 +11,17 @@ public sealed class QuestField : MonoBehaviour
     [SerializeField] private DirtSurface[] surfaces;
     // 보자기에 주워 담아야 하는 쓰레기
     [SerializeField] private HandItem[] litter;
+    // 맨손으로 걷어야 하는 천막과 꽃줄. 없으면 비워 둔다
+    [SerializeField] private PullAway[] pulls = Array.Empty<PullAway>();
 
     public string LetterId => letterId;
     public Transform Entry => entry;
     internal IReadOnlyList<DirtSurface> Surfaces => surfaces;
     internal IReadOnlyList<HandItem> Litter => litter;
-    internal int Total => surfaces.Length + litter.Length;
-    internal int Remaining => surfaces.Count(_surface => _surface.Progress < 1f) + litter.Count(_item => !_item.IsCollected);
-    internal float Progress => (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected)) / Total;
+    internal IReadOnlyList<PullAway> Pulls => pulls;
+    internal int Total => surfaces.Length + litter.Length + pulls.Length;
+    internal int Remaining => surfaces.Count(_surface => _surface.Progress < 1f) + litter.Count(_item => !_item.IsCollected) + pulls.Count(_pull => !_pull.IsCleared);
+    internal float Progress => (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected) + pulls.Sum(_pull => _pull.Progress)) / Total;
     internal event Action ProgressChanged;
 
     private void OnEnable()
@@ -31,6 +34,10 @@ public sealed class QuestField : MonoBehaviour
         {
             item.Collected += OnProgressChanged;
         }
+        foreach (PullAway pull in pulls)
+        {
+            pull.ProgressChanged += OnProgressChanged;
+        }
     }
 
     private void OnDisable()
@@ -42,6 +49,10 @@ public sealed class QuestField : MonoBehaviour
         foreach (HandItem item in litter)
         {
             item.Collected -= OnProgressChanged;
+        }
+        foreach (PullAway pull in pulls)
+        {
+            pull.ProgressChanged -= OnProgressChanged;
         }
     }
 

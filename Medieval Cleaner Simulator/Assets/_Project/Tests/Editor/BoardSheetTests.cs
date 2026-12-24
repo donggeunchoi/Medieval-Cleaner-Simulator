@@ -14,7 +14,7 @@ public sealed class BoardSheetTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
     private const string FirstSheet = "03,04,13,16,18,19,21,22,32,64,65,66";
-    private const string SecondSheet = "07,40";
+    private const string SecondSheet = "07,09,12,40";
     private const float Limit = 15f;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
