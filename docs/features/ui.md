@@ -144,7 +144,7 @@ Unity 6000.4.0f1 Main 자동 플레이에서 10종 열람, 거절, 잠금 및 �
 
 - `Features/UI/MapDebrisView.cs`가 표식 전체를 메시 하나로 그린다. Main과 WorkCycle_Test의 MapFrame 아래 Debris에 배치했고, 색과 최소 크기는 Inspector에서 조절한다.
 - 대상 목록은 `QuestField`에 연결된 오염과 쓰레기를 그대로 쓴다. 새 현장은 FieldHudView의 Plans에 도면을 추가하면 함께 표시된다. `QuestField.ProgressChanged`가 올 때만 다시 그린다.
-- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다.
+- 오염 모양은 `DirtSurface.DirtyShare`가 8×8칸으로 나눠 알려 준다. 도면 배율이 1m에 6px보다 작은 넓은 현장은 오염 한 곳을 한 칸으로 그린다. [기사 훈련장](knight-training-yard.md)이 여기에 해당한다.
 - 층이 있는 현장은 FieldHudView의 Plans 항목에서 Floors에 층별 도면과 바닥 높이를 아래층부터 넣는다. 플레이어가 있는 층의 도면과 오염만 보이고, 다음 층 바닥까지 1m가 남으면 도면이 바뀐다. [성벽 망루](wall-watchtower.md)가 이 방식을 쓴다. 현장 하나만 여는 테스트 씬은 Preview Floors에 같은 값을 넣는다.
 - Floors를 비워 둔 종탑은 높이를 구분하지 않고 한 도면에 겹쳐 보인다.
 - 이 기능은 QuestField를 쓰는 현장에 적용된다. 단독 테스트 씬(Player_Test, SouthStable_Test, BakeryInterior_Test 등)의 지도는 기존 표시를 유지한다.
