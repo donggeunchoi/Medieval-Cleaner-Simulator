@@ -146,12 +146,15 @@ public sealed class ToolWheel : MonoBehaviour
         CleanFloor(mop ? ETool.Mop : ETool.Broom);
     }
 
+    internal bool TryAim(out RaycastHit _hit)
+    {
+        return Physics.Raycast(transform.position, transform.forward, out _hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+    }
+
     internal bool TryGetFloorTarget(out FloorDirt _target)
     {
         _target = null;
-        return Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, reach,
-                   Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) &&
-               hit.collider.TryGetComponent(out _target);
+        return TryAim(out RaycastHit hit) && hit.collider.TryGetComponent(out _target);
     }
 
     private void CleanFloor(ETool _tool)
