@@ -46,8 +46,11 @@ public sealed class VillageInteractionView : MonoBehaviour
     private const int Mop = -3;
     private const int None = -2;
     private const int Board = -1;
+    // 게시판 한 장에 붙는 의뢰서 수. letterIds의 순서대로 장을 나눈다
+    private const int PapersPerSheet = 12;
     private int current = None;
     private int page;
+    private int sheet;
     private StoreManager store;
     private UserManager user;
     private QuestManager quest;
@@ -68,7 +71,6 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 게시판으로 돌아올 때마다 아직 해 보지 않은 의뢰서를 먼저 펼친다
     private void OnQuestChanged()
     {
-        ShowPostedPapers();
         bool working = quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready;
         pollution.alpha = remaining.alpha = working ? 1f : 0f;
         if (quest.Phase == EQuestPhase.Board)
@@ -76,6 +78,7 @@ public sealed class VillageInteractionView : MonoBehaviour
             var posted = quest.BoardLetters();
             var first = posted.FirstOrDefault(_letter => !quest.IsCompleted(_letter.Id)) ?? posted.FirstOrDefault();
             page = first == null ? 0 : Mathf.Max(0, System.Array.IndexOf(letterIds, first.Id));
+            sheet = page / PapersPerSheet;
         }
         else
         {
@@ -83,6 +86,7 @@ public sealed class VillageInteractionView : MonoBehaviour
             panel.SetActive(false);
             Highlight(-1);
         }
+        ShowPostedPapers();
         Refresh();
     }
 
@@ -105,7 +109,12 @@ public sealed class VillageInteractionView : MonoBehaviour
             }
             return;
         }
-        int next = quest.Phase == EQuestPhase.Board && Cursor.lockState == CursorLockMode.Locked && Application.isFocused ? FocusedTarget() : None;
+        bool ready = quest.Phase == EQuestPhase.Board && Cursor.lockState == CursorLockMode.Locked && Application.isFocused;
+        if (ready && keys != null && keys.rKey.wasPressedThisFrame && IsFacingBoard())
+        {
+            TurnSheet();
+        }
+        int next = ready ? FocusedTarget() : None;
         if (current != next)
         {
             current = next;
@@ -136,10 +145,7 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         Vector3 origin = eyes.position;
         Vector3 forward = eyes.forward;
-        SelectBoard(origin);
-        Transform surface = Surface;
-        Vector3 offset = surface ? surface.position - origin : Vector3.zero;
-        if (surface && offset.sqrMagnitude <= reach * reach && Vector3.Dot(surface.forward, offset) > 0f && Vector3.Dot(forward, offset.normalized) > 0.65f)
+        if (IsFacingBoard())
         {
             int hit = PaperAt(origin, forward);
             if (hit < 0)
@@ -190,6 +196,49 @@ public sealed class VillageInteractionView : MonoBehaviour
         return best;
     }
 
+    private bool IsFacingBoard()
+    {
+        Vector3 origin = eyes.position;
+        SelectBoard(origin);
+        Transform surface = Surface;
+        if (!surface)
+        {
+            return false;
+        }
+        Vector3 offset = surface.position - origin;
+        return offset.sqrMagnitude <= reach * reach && Vector3.Dot(surface.forward, offset) > 0f && Vector3.Dot(eyes.forward, offset.normalized) > 0.65f;
+    }
+
+    // 붙일 의뢰서가 있는 다음 장. 마지막 장 다음은 첫 장이고, 넘길 장이 없으면 지금 장이다
+    private int NextSheet()
+    {
+        var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
+        int count = (letterIds.Length + PapersPerSheet - 1) / PapersPerSheet;
+        for (int step = 1; step < count; step++)
+        {
+            int next = (sheet + step) % count;
+            if (letterIds.Skip(next * PapersPerSheet).Take(PapersPerSheet).Any(posted.Contains))
+            {
+                return next;
+            }
+        }
+        return sheet;
+    }
+
+    private void TurnSheet()
+    {
+        int next = NextSheet();
+        if (next == sheet)
+        {
+            return;
+        }
+        sheet = next;
+        current = None;
+        panel.SetActive(false);
+        Highlight(-1);
+        ShowPostedPapers();
+    }
+
     private float AimScore(Transform _target, Vector3 _origin, Vector3 _forward)
     {
         Vector3 offset = _target.position - _origin;
@@ -227,13 +276,13 @@ public sealed class VillageInteractionView : MonoBehaviour
         action.text = check.Ok ? "[E] 구매" : check.Message;
     }
 
-    // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서다.
+    // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서 가운데 펼친 장이다.
     private void ShowPostedPapers()
     {
         var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
         for (int i = 0; i < letterIds.Length; i++)
         {
-            bool visible = posted.Contains(letterIds[i]);
+            bool visible = i / PapersPerSheet == sheet && posted.Contains(letterIds[i]);
             papers[i].gameObject.SetActive(visible);
             foreach (BoardSpot other in otherBoards)
             {
@@ -308,7 +357,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         heading.text = $"의뢰 게시판    {letter.Id}번";
         title.text = letter.Title;
         detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
-        action.text = "[E]  상세보기   ·   좌클릭";
+        action.text = NextSheet() == sheet ? "[E]  상세보기   ·   좌클릭" : "[E]  상세보기   ·   [R]  다음 장";
     }
 
     private void OpenLetter()

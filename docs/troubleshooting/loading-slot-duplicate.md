@@ -19,3 +19,5 @@
 관련 기능: [성당 지하 납골당 현장](../features/cathedral-crypt.md)
 
 [오류 해결 기록 목차](README.md)
+
+두 PR이 서로 다른 로딩 항목을 동시에 추가할 때 검사 기대 개수가 작게 남는 경우는 [로딩 항목 수 검사](loading-count-after-merge.md)를 참고한다.
