@@ -29,11 +29,13 @@ public sealed class FirstMorningTests
             var layout = new SerializedObject(loading);
             var fill = (RectTransform)layout.FindProperty("fill").objectReferenceValue;
             var locations = layout.FindProperty("locations");
-            Assert.AreEqual(16, locations.arraySize);
+            Assert.AreEqual(17, locations.arraySize);
+            var locationIds = new System.Collections.Generic.HashSet<string>();
             var images = new System.Collections.Generic.HashSet<Texture2D>();
             for (int i = 0; i < locations.arraySize; i++)
             {
                 var pair = locations.GetArrayElementAtIndex(i);
+                Assert.IsTrue(locationIds.Add(pair.FindPropertyRelative("letterId").stringValue), "로딩 의뢰 번호가 중복되었다");
                 Assert.IsNotNull(pair.FindPropertyRelative("seal").objectReferenceValue);
                 foreach (string key in new[] { "first", "second" })
                 {
@@ -42,6 +44,7 @@ public sealed class FirstMorningTests
                     Assert.IsTrue(images.Add(texture));
                 }
             }
+            CollectionAssert.IsSubsetOf(new[] { "11", "40" }, locationIds, "납골당과 양봉장 로딩을 모두 유지한다");
             var fade = (UnityEngine.UI.Image)data.FindProperty("fade").objectReferenceValue;
             Assert.IsFalse(loading.gameObject.activeSelf);
             Assert.AreEqual(fade.transform.parent, loading.transform.parent);
