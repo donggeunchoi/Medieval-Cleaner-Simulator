@@ -21,6 +21,7 @@
 | 팔 모션 | 헹굼 및 보자기 동작 중 소매가 끊김 | [해결 기록](mop-rinse-sleeve.md) |
 | 과거 대걸레 시제품 | 핏자국이 검게 표시됨 | [해결 기록](mop-trail-black.md) |
 | 대걸레 | 걸레 머리가 잘림 | [해결 기록](mop-visibility.md) |
+| 도구 휠 | 하단 UI 겹침 제보 | [휠 위치 조정](tool-wheel-offset.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
 | 씬 통합 | Lobby의 경제·UI 및 Player_Test의 HUD·오염 추가 후 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
 | 로비 UI | 다른 작업 환경에서 UI 누락 보고 | [프리팹·메시 동봉과 검사](lobby-ui-assets.md) |
@@ -35,6 +36,8 @@
 | Main 상점 | 상품 16종이 진열대 밖으로 이탈 | [로컬 좌표 복원](main-shop-display-offset.md) |
 | 도구 상점 | 입장 즉시 작은 솔 설명이 대걸레를 가림 | [실내 조준 범위](shop-entry-focus.md) |
 | 은화 의뢰 | 현장 진입 시 미니맵과 핀 사라짐 | [현장별 도면 전환](quest-field-map.md) |
+| 항구 생선 가판대 | 새 지도에서 북쪽 다리가 남쪽에 표시됨 | [도면 상하 방향](harbor-map-upside-down.md) |
+| 항구 생선 가판대 | 1.2m 점프로 1m 울타리 충돌체를 넘을 수 있음 | [보이지 않는 벽](harbor-fence-jump.md) |
 | 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
