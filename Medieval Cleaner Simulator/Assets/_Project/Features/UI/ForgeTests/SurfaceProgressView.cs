@@ -108,7 +108,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
                     unfinished++;
                 }
             }
-            int value = RemainingPercent(required == 0 ? 0f : complete / required, unfinished);
+            int value = required == 0 ? 0 : CleanlinessPercent(complete / required, unfinished);
             Display(value, unfinished, $"남은 필수 목표  {unfinished} / {required}");
             return;
         }
@@ -153,15 +153,15 @@ public sealed class SurfaceProgressView : MonoBehaviour
         TargetsChanged?.Invoke();
     }
 
-    internal static int RemainingPercent(float _completed, int _remaining)
+    internal static int CleanlinessPercent(float _completed, int _remaining)
     {
-        // 남은 대상이 있으면 부동소수점 오차로 0%가 표시되지 않도록 한다.
-        return _remaining == 0 ? 0 : Mathf.Clamp(100 - Mathf.FloorToInt(_completed * 100f), 1, 100);
+        // 마지막 대상의 청소 판정이 끝나야 100%를 표시한다.
+        return _remaining == 0 ? 100 : Mathf.Clamp(Mathf.FloorToInt(_completed * 100f), 0, 99);
     }
 
     private void DisplayWork(float _fraction, int _remaining, int _total)
     {
-        int percent = RemainingPercent(_fraction, _remaining);
+        int percent = CleanlinessPercent(_fraction, _remaining);
         Display(percent, _remaining, _remaining == 0 ? "오염 제거 완료" : $"남은 오염  {_remaining} / {_total}");
     }
 
@@ -171,7 +171,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
         {
             lastPercent = _percent;
             percentage.text = $"{_percent}%";
-            fill.anchorMax = new Vector2((100 - _percent) / 100f, 1f);
+            fill.anchorMax = new Vector2(_percent / 100f, 1f);
         }
         if (lastCount != _count || remaining.text != _message)
         {
