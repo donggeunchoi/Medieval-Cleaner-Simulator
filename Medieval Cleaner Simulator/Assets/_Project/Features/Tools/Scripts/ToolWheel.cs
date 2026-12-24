@@ -16,6 +16,7 @@ public sealed class ToolWheel : MonoBehaviour
     [SerializeField] private Transform brushGrip;
     [SerializeField] private Transform clothGrip;
     [SerializeField, Min(0.1f)] private float floorCleaningSeconds = 1.85f;
+    private const float wheelLiftRatio = 0.05f;
     private const int count = 5;
     private ETool equipped;
     internal Transform ClothGrip => clothGrip;
@@ -205,7 +206,7 @@ public sealed class ToolWheel : MonoBehaviour
         }
 
         float size = Mathf.Min(Screen.width, Screen.height) * 0.72f;
-        Rect area = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f, size, size);
+        Rect area = new Rect((Screen.width - size) * 0.5f, (Screen.height - size) * 0.5f - Screen.height * wheelLiftRatio, size, size);
         GUI.DrawTexture(area, faces[(int)Selection]);
     }
 }
