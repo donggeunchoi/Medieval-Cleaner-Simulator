@@ -65,7 +65,9 @@ public sealed class FloorDirt : DirtSurface
         FruitJuice,
         MeadSpill,
         Flour,
-        Sawdust
+        Sawdust,
+        ThreadScraps,
+        DyeSpill
     }
 
     [SerializeField] private EResidue residue;
@@ -134,6 +136,8 @@ public sealed class FloorDirt : DirtSurface
         EResidue.MeadSpill => ToolWheel.ETool.Mop,
         EResidue.Flour => ToolWheel.ETool.Broom,
         EResidue.Sawdust => ToolWheel.ETool.Brush,
+        EResidue.ThreadScraps => ToolWheel.ETool.Broom,
+        EResidue.DyeSpill => ToolWheel.ETool.Mop,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -292,6 +296,9 @@ public sealed class FloorDirt : DirtSurface
             EResidue.MeadSpill => Color.Lerp(new Color32(196, 124, 28, 200), new Color32(232, 168, 62, 220), _clump),
             EResidue.Flour => Color.Lerp(new Color32(232, 224, 206, 255), new Color32(255, 252, 243, 255), _grain),
             EResidue.Sawdust => Color.Lerp(new Color32(236, 208, 160, 255), new Color32(255, 238, 202, 255), _grain),
+            // 색실과 염료는 색이 여러 가지라 모델의 정점 색이 정한다.
+            EResidue.ThreadScraps => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.DyeSpill => Color.Lerp(new Color32(214, 214, 214, 232), new Color32(255, 255, 255, 240), _clump),
             EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),
             EResidue.PotSoot => Color.Lerp(new Color32(20, 18, 18, 255), new Color32(58, 54, 52, 255), _grain),

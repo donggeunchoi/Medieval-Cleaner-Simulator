@@ -16,6 +16,12 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField, Min(0f)] private float pickupDelay = 0.35f;
     [SerializeField] private Shader glowShader;
 
+    [Header("치울 것 테두리")]
+    [SerializeField] private Shader messShader;
+    [SerializeField] private Color messColor = new Color(1f, 0.08f, 0.05f);
+    // 1080p 화면 기준 픽셀
+    [SerializeField, Min(0f)] private float messLineWidth = 3f;
+
     [SerializeField] private HandItem broomItem;
     [SerializeField] private LitterBag bag = new LitterBag();
     private ToolWheel wheelMenu;
@@ -27,6 +33,8 @@ public sealed class PlayerHands : MonoBehaviour
     private float dropBlockedUntil;
     private bool valid;
     private InteractionGlow glow;
+    private MessOutline outline;
+    private IMess mess;
     private HandItem held;
     private bool ready;
     [SerializeField] private UniversalAdditionalCameraData cameraData;
@@ -37,6 +45,7 @@ public sealed class PlayerHands : MonoBehaviour
     private Vector3 gripRest;
     private bool CarryingBundle => held != null && held.Kind == HandItem.EKind.Bundle;
     private bool CarryingBody => held != null && held.Kind == HandItem.EKind.Body;
+    private static bool Controlling => Application.isFocused && Cursor.lockState == CursorLockMode.Locked;
 
     private void Awake()
     {
@@ -50,6 +59,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void OnEnable()
     {
         glow = new InteractionGlow(glowShader);
+        outline = new MessOutline(messShader);
         RenderPipelineManager.beginCameraRendering += DrawGlow;
     }
 
@@ -60,12 +70,19 @@ public sealed class PlayerHands : MonoBehaviour
         bareGrip.gameObject.SetActive(false);
         RenderPipelineManager.beginCameraRendering -= DrawGlow;
         glow.Dispose();
+        outline.Dispose();
     }
 
     private void DrawGlow(ScriptableRenderContext _context, Camera _camera)
     {
         if (_camera.gameObject != gameObject)
         {
+            return;
+        }
+
+        if (mess != null)
+        {
+            outline.Draw(mess, _camera, cameraData, messColor, messLineWidth);
             return;
         }
 
@@ -133,6 +150,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void LateUpdate()
     {
         UpdateInteraction();
+        mess = Controlling ? FindMess() : null;
         bool empty = (held == null || CarryingBundle) && !wheelMenu.HasWipingTool && !Window.Active;
         bool open = empty && !CarryingBundle && (bag.Busy || bag.Count > 0);
         bag.Show(open);
@@ -153,7 +171,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void UpdateInteraction()
     {
         pull = null;
-        if (!Application.isFocused || Cursor.lockState != CursorLockMode.Locked)
+        if (!Controlling)
         {
             wheelMenu.Close();
             Window.Restore();
@@ -218,6 +236,37 @@ public sealed class PlayerHands : MonoBehaviour
 
         float turn = wheel == 0f ? 0f : Mathf.Sign(wheel) * (fine ? 1f : 15f);
         Interact(interact, click, use, cancel, turn);
+    }
+
+    // 화면 중앙 점이 닿은 치울 것. 손과 도구가 실제로 닿는 거리에서만 찾는다.
+    private IMess FindMess()
+    {
+        if (Window.Active)
+        {
+            return Unfinished(Window.Pane);
+        }
+        if (held != null && held.Kind != HandItem.EKind.Broom)
+        {
+            return null;
+        }
+        if (pull != null)
+        {
+            return pull;
+        }
+        if (target != null)
+        {
+            return Unfinished(target);
+        }
+        if (!wheelMenu.TryAim(out RaycastHit hit) || !hit.collider.TryGetComponent(out IMess found))
+        {
+            return null;
+        }
+        return found is DirtSurface || hit.distance <= reach ? Unfinished(found) : null;
+    }
+
+    private static IMess Unfinished(IMess _mess)
+    {
+        return _mess.NeedsCleaning ? _mess : null;
     }
 
     private RaycastHit Aim()
@@ -353,6 +402,7 @@ public sealed class PlayerHands : MonoBehaviour
         if (broom)
         {
             broomItem = _item;
+            wheelMenu.HoldBroom(_item.Parts);
         }
         held = _item;
         dropBlockedUntil = 0f;

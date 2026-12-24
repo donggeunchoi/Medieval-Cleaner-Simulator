@@ -3,7 +3,7 @@ using UnityEngine;
 
 [ExecuteAlways]
 [RequireComponent(typeof(MeshRenderer), typeof(BoxCollider))]
-public abstract class DirtSurface : MonoBehaviour
+public abstract class DirtSurface : MonoBehaviour, IMess
 {
     private const int resolution = 192;
     private const int shareStep = 4;
@@ -18,7 +18,13 @@ public abstract class DirtSurface : MonoBehaviour
     private Color32 clean;
     private int initialDirty;
     private int remaining;
+    private Renderer[] parts;
     internal bool IsClean => remaining == 0;
+    bool IMess.NeedsCleaning => !IsClean;
+    bool IMess.IsPainted => true;
+    float IMess.Gap => OutlineGap;
+    protected virtual float OutlineGap => 0.12f;
+    Renderer[] IMess.Parts => parts;
     internal event System.Action ProgressChanged;
     internal virtual float Progress => initialDirty == 0 ? 1f : 1f - (float)remaining / initialDirty;
 
@@ -26,6 +32,7 @@ public abstract class DirtSurface : MonoBehaviour
     {
         if (Application.IsPlaying(this))
         {
+            parts = new Renderer[] { GetComponent<MeshRenderer>() };
             Paint();
         }
     }
@@ -86,6 +93,7 @@ public abstract class DirtSurface : MonoBehaviour
         Upload();
         MaterialPropertyBlock properties = new MaterialPropertyBlock();
         properties.SetTexture("_MainTex", surface);
+        properties.SetFloat("_CleanAlpha", clean.a / 255f);
         GetComponent<MeshRenderer>().SetPropertyBlock(properties);
     }
 

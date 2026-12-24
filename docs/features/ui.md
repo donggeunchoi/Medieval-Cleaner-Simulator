@@ -22,8 +22,17 @@ PlayerHands.cs와 Player_Test.unity에서 상자를 조준하면 집기 안내, 
 
 ### 상호작용 강조
 
-- Player.prefab의 PlayerHands.cs가 InteractionGlow.cs와 InteractionGlow.shader로 빈손일 때 화면 중앙 점에서 2m 이내에 처음 맞은 HandItem 하나만 파랗게 강조한다. 조준을 벗어나거나 커서를 해제하면 강조가 사라진다. 상자나 책상을 옮기는 동안에는 배치 가능하면 파란색, 불가능하면 빨간색으로 표시한다.
+- Player.prefab의 PlayerHands.cs가 InteractionGlow.cs와 InteractionGlow.shader로 빈손일 때 화면 중앙 점에서 2m 이내에 처음 맞은 HandItem 하나만 파랗게 강조한다. 쓰레기는 아래의 빨간 테두리로 표시한다. 조준을 벗어나거나 커서를 해제하면 강조가 사라진다. 상자나 책상을 옮기는 동안에는 배치 가능하면 파란색, 불가능하면 빨간색으로 표시한다.
 - Player_Test에서 상자, 빗자루, 가운데 쓰레기, 빈 바닥을 순서대로 조준한다. Unity 6000.4.0f1 기본 렌더링 파이프라인과 Direct3D 11의 Play 모드에서 각 대상 선택과 빈 바닥 선택 해제를 확인했다. 캡처에서 가운데 쓰레기만 빛나고 바닥 조준 시 강조가 사라졌다. [배경이 파랗게 덮이는 문제](../troubleshooting/interaction-glow-background.md)
+
+### 치울 것 빨간 테두리
+
+- 화면 중앙 점을 오염, 창문 얼룩, 쓰레기, 손으로 걷는 물건에 대면 그 하나에만 빨간 테두리가 나온다. 조준을 벗어나거나 다 치우면 사라진다. 오염과 창문은 2.5m, 쓰레기와 걷는 물건은 2m 안에서 표시한다.
+- 쓰레기를 조준할 때 나오던 파란빛을 대신한다. 상자, 가구, 시체, 수레는 기존 파란 강조를 유지한다.
+- 거미줄, 지푸라기, 창살처럼 틈이 있는 모양은 틈을 메운 뒤 가장 바깥 윤곽만 그린다. 메우는 폭은 `IMess.Gap`이 종류별로 정한다. 창문은 닦는 중에도 유리 바깥 테두리만 나온다.
+- `Core/Interfaces/IMess.cs`를 DirtSurface, HandItem, PullAway가 구현하고, PlayerHands.cs의 `FindMess`가 대상을 고른다. `MessOutline.cs`와 `MessOutline.shader`가 그린다. 색과 굵기는 Player.prefab의 PlayerHands에서 조절한다.
+- 검증(2026-12-24, Unity 6000.4.0f1 배치 모드): `MessOutlineTests`가 조준·거리 제한·부분 청소·완료·쓰레기·상자 제외와 거미줄 안쪽에 선이 없는 것을 검사한다. 목공소, 우물집, 작업 사이클 등 관련 검사와 함께 모두 통과했다. Player_Test, CarpentryInterior_Test, MoonWell_Test 캡처로 모양을 확인했다. 개발자가 Player_Test에서 직접 플레이해 확인했다.
+- 남은 점: 목공소 창문의 창살 교차점에 작은 점이 남고, 손이 유리에 거의 닿으면 손 위에 선이 일부 겹친다.
 
 ### 도구 휠
 
@@ -123,7 +132,7 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 10장을 2행 5열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이 11장을 2행 6열로 배치했다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
@@ -164,7 +173,7 @@ Unity 6000.4.0f1에서 관련 테스트 60건 통과. WorkCycleTests 8건, Econo
 
 2안 적용. `Prefabs/UI/QuestLoading.prefab`과 `Features/UI/QuestLoading/QuestLoadingView.cs`를 첫 아침과 정식 의뢰에서 공유한다. 수락한 의뢰 번호·장소·본문 첫 문단·의뢰인과 [준비 단계별 진행률](first-morning.md#집에서-의뢰지로-이동)을 표시한다.
 
-배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg, 마을 목공소(21)는 CarpentryA/B.jpg, 항구 생선 가판대(18)는 FishQuayA/B.jpg, 성벽 망루(22)는 WatchtowerA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
+배경은 RawImage에 할당한 정적 Texture2D다. 남문 마구간(13)은 StableCleaning.png와 StableB.jpg, 수도원 종탑(03)은 TowerA/B.jpg, 시장 빵집(66)은 BakeryA/B.jpg, 성문 필경소(16)는 ScriptoriumA/B.jpg, 물레방앗간(19)은 WaterMillA/B.jpg, 마을 목공소(21)는 CarpentryA/B.jpg, 항구 생선 가판대(18)는 FishQuayA/B.jpg, 성벽 망루(22)는 WatchtowerA/B.jpg, 나루터 뱃사공 오두막(32)은 FerrymanA/B.jpg를 세션 내 현장별로 교대한다. 배경 전용 3D 씬이나 카메라는 없다.
 
 Unity 플레이에서 세 현장을 각각 두 번 방문해 배경 6종과 의뢰서 내용 확인. 실제 플레이어 카메라의 첫 렌더 완료 후 100% 확인.
 

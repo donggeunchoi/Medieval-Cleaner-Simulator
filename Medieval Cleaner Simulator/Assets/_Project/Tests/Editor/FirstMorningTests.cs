@@ -29,7 +29,7 @@ public sealed class FirstMorningTests
             var layout = new SerializedObject(loading);
             var fill = (RectTransform)layout.FindProperty("fill").objectReferenceValue;
             var locations = layout.FindProperty("locations");
-            Assert.AreEqual(9, locations.arraySize);
+            Assert.AreEqual(11, locations.arraySize);
             var images = new System.Collections.Generic.HashSet<Texture2D>();
             for (int i = 0; i < locations.arraySize; i++)
             {
