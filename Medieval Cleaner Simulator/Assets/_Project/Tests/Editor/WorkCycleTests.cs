@@ -182,7 +182,7 @@ public sealed class WorkCycleTests
         CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 14, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 3, 0);
+        CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 29, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(7).objectReferenceValue, "22", 57, 0);
         CheckField((QuestField)order.GetArrayElementAtIndex(8).objectReferenceValue, "64", 76, 0);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
@@ -471,7 +471,7 @@ public sealed class WorkCycleTests
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
 
-        // 생선 가판대의 비늘은 작은 솔로만 닦인다. 노을 하늘은 현장에 있는 동안만 켜진다
+        // 네 가판대와 다리의 오염은 저마다 맞는 도구로만 닦인다. 노을 하늘은 현장에 있는 동안만 켜진다
         silver = user.Silver;
         Material villageSky = RenderSettings.skybox;
         Light villageSun = Object.FindObjectsByType<Light>().Single(_light => _light.type == LightType.Directional);
@@ -483,21 +483,22 @@ public sealed class WorkCycleTests
         var quay = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 18").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, quay.Entry.position), 0.5f);
-        StringAssert.Contains("3 / 3", remaining.text);
+        StringAssert.Contains("29 / 29", remaining.text);
         Assert.AreNotEqual(villageSky, RenderSettings.skybox);
         Assert.IsTrue(RenderSettings.fog);
         Assert.IsFalse(villageSun.enabled);
-        Assert.IsNotEmpty(MapDebris(), "비늘이 지도에 보인다");
-        foreach (var scales in quay.GetComponentsInChildren<FloorDirt>())
+        Assert.IsNotEmpty(MapDebris(), "오염이 지도에 보인다");
+        foreach (var stain in quay.GetComponentsInChildren<FloorDirt>())
         {
-            Clean(scales, "Mop", 1f);
+            string quayTool = typeof(FloorDirt).GetProperty("RequiredTool", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(stain).ToString();
+            Clean(stain, quayTool == "Mop" ? "Brush" : "Mop", 1f);
             Assert.AreEqual(EQuestPhase.Working, quest.Phase);
-            Clean(scales, "Brush", 1f);
+            Clean(stain, quayTool, 1f);
         }
         Assert.IsEmpty(MapDebris());
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
         Call(cycle, "Finish");
-        Assert.AreEqual(silver + 17, user.Silver);
+        Assert.AreEqual(silver + 25, user.Silver);
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
@@ -558,12 +559,12 @@ public sealed class WorkCycleTests
         Assert.AreNotEqual(millImage, loadingImage.texture);
         yield return Repeat("21", "14 / 14");
         Assert.AreNotEqual(carpentryImage, loadingImage.texture);
-        yield return Repeat("18", "3 / 3");
+        yield return Repeat("18", "29 / 29");
         Assert.AreNotEqual(quayImage, loadingImage.texture);
         yield return Repeat("22", "57 / 57");
         Assert.AreNotEqual(watchtowerImage, loadingImage.texture);
         yield return Repeat("64", "76 / 76");
-        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18 + 17 + 20 + 18, user.Silver);
+        Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18 + 25 + 20 + 18, user.Silver);
         Assert.AreEqual(2, user.GetReputation());
         Assert.AreEqual(10, user.GetEXP());
         Assert.AreEqual("평판  2", reputation.text);
@@ -643,18 +644,18 @@ public sealed class WorkCycleTests
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Material sky = RenderSettings.skybox;
         Assert.IsTrue(AcceptByAiming("18"), "집 게시판에서 생선 가판대를 수락한다");
-        yield return FinishField(3);
-        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17, user.Silver);
+        yield return FinishField(29);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "부두의 노을이 집까지 따라오지 않는다");
         Assert.IsTrue(AcceptByAiming("22"), "집 게시판에서 성벽 망루를 수락한다");
         yield return FinishField(54);
-        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17 + 20, user.Silver);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "망루의 달밤이 집까지 따라오지 않는다");
         Assert.IsTrue(AcceptByAiming("64"), "집 게시판에서 자수방을 수락한다");
         yield return FinishField(71);
-        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 17 + 20 + 18, user.Silver);
+        Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20 + 18, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "골목의 햇빛이 집까지 따라오지 않는다");
         Assert.AreEqual("03,13,16,18,19,21,22,64,66", VisiblePapers(), "현장이 없는 의뢰서는 끝까지 보이지 않는다");
