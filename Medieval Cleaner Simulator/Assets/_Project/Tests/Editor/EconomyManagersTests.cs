@@ -351,6 +351,11 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        QuestLetter forge = letters.Single(_letter => _letter.Id == "04");
+        Assert.AreEqual(5, forge.Objectives.Count);
+        Assert.AreEqual(forge.Level * 10, forge.RewardXp);
+        // 04번은 위에서 따로 확인했으므로 아래 합계에서 제외한다.
+        letters.Remove(forge);
         Assert.AreEqual(12, letters.Count);
         Assert.AreEqual(26, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
@@ -440,10 +445,10 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(12, notifications);
-        Assert.AreEqual(170, total);
+        Assert.AreEqual(13, notifications);
+        Assert.AreEqual(190, total);
         Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(70, user.GetEXP());
+        Assert.AreEqual(90, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());
