@@ -114,6 +114,8 @@ public sealed class ForgeSceneTests
     [TestCase("HerringQuay", "항구 생선 가판대")]
     [TestCase("Watchtower", "성벽 망루")]
     [TestCase("WatchtowerInterior", "성벽 망루")]
+    [TestCase("FerrymanCottage", "나루터 뱃사공 오두막")]
+    [TestCase("FerrymanCottageInterior", "나루터 뱃사공 오두막")]
     [TestCase("SouthStable", "남문 마구간")]
     [TestCase("ToolShop", "마을 도구 상점")]
     [TestCase("ToolShopInterior", "마을 도구 상점")]
@@ -143,7 +145,7 @@ public sealed class ForgeSceneTests
         }
 
         var surfaces = roots.SelectMany(_root => _root.GetComponentsInChildren<DirtSurface>()).ToArray();
-        bool exterior = _name == "GateScriptorium" || _name == "WaterMill" || _name == "Carpentry" || _name == "Watchtower" || _name == "EmbroideryWorkshop" || _name == "ToolShop";
+        bool exterior = _name == "GateScriptorium" || _name == "WaterMill" || _name == "Carpentry" || _name == "Watchtower" || _name == "EmbroideryWorkshop" || _name == "FerrymanCottage" || _name == "ToolShop";
         if (exterior)
         {
             Assert.IsFalse(hud.transform.Find("Cleaning progress").gameObject.activeSelf);
@@ -182,6 +184,7 @@ public sealed class ForgeSceneTests
     [TestCase("Carpentry", "21")]
     [TestCase("Watchtower", "22")]
     [TestCase("EmbroideryWorkshop", "64")]
+    [TestCase("FerrymanCottage", "32")]
     public void PreviewUsesAssignedLetterAndCamera(string _name, string _id)
     {
         foreach (bool interior in new[] { false, true })

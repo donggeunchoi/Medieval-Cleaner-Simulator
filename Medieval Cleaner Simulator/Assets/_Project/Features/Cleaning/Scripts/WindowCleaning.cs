@@ -20,6 +20,7 @@ internal sealed class WindowCleaning
     private float blend;
     private Vector2 point;
     internal bool Active { get; private set; }
+    internal WindowDirt Pane => pane;
 
     internal WindowCleaning(Camera _view, Transform _cloth)
     {
