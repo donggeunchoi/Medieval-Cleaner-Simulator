@@ -102,3 +102,5 @@ FloorDirt.cs에 빗자루로 걷는 공통 오염 Cobweb을 추가했다. 처음
 갈대 솜(ReedFluff), 대팻밥(WoodShavings), 바닥 물(FloorWater)과 창유리 등불 그을음(LampSoot)은 [별 2개 의뢰 문서](two-star-quests.md)에 정리했다. 거미줄의 검증 결과도 같은 문서에 있다.
 
 칠 조각(PaintChips), 녹물(RustWater), 황동 때(BrassTarnish)는 [별 3개 의뢰 문서](three-star-quests.md)에 정리했다.
+
+조준한 오염은 [빨간 테두리](ui.md)로 표시한다. 새 오염은 DirtSurface를 상속하면 따로 설정하지 않아도 표시된다.
