@@ -4,7 +4,7 @@
 
 ![상점 외관](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Art/House/Previews/ToolShop-Exterior.png)
 
-![상점 실내](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Art/House/Previews/ToolShop-Entry.png)
+![변경 전 상점 실내](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Art/House/Previews/ToolShop-Entry.png)
 
 ## 구성
 
@@ -12,28 +12,24 @@
 |---|---|
 | `Prefabs/Art/House/ToolShop/ToolShop.prefab` | 돌벽과 목골조 상점 건물, 충돌체 |
 | `Prefabs/Art/House/ToolShop/StreetStall.prefab` | 줄무늬 차양의 거리 가판대, 충돌체 |
-| `Prefabs/Art/House/ToolShop/ToolShopInterior.prefab` | 가로 9m, 세로 7m, 높이 3.5m 실내와 진열 상품 8종, 조명, 충돌체 |
+| `Prefabs/Art/House/ToolShop/ToolShopInterior.prefab` | 가로 9m, 세로 7m, 높이 3.5m 실내와 판매 도구 2종, 기본 지급 대걸레, 조명, 충돌체 |
 
 - 실내 프리팹의 `Entry`는 입장 위치, `Keeper spot`은 상점 주인 NPC가 설 자리다. 계산대 뒤에서 남쪽(손님 쪽)을 바라본다.
-- 상품은 `Goods/Display <상품번호>`이다. 앵커의 앞방향(+Z)은 손님에게서 멀어지는 쪽이고, 탁자 위 상품은 아래를 향해 사방에서 조준할 수 있다.
-- `VillageInteractionView`에 상품 앵커와 상품번호를 Inspector로 연결하면 조준 시 이름·가격·보유량이 표시되고 E로 `StoreManager.Purchase`를 호출한다. 상점 실내에는 게시판이 없어 `board`를 비워 둘 수 있다.
+- 5안 삼각 배치. 출입문에서 왼쪽 벽감에는 넓은 빗자루, 중앙 탁자에는 작은 솔, 오른쪽 벽감에는 대걸레를 진열한다. 계산대와 상점 주인의 자리는 유지했다.
+- 판매 상품은 `Goods/Display <상품번호>`다. `VillageInteractionView`에서 조준하면 [ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)의 가격과 효과를 표시하고 E로 `StoreManager.Purchase`를 호출한다. 개별 가격 간판은 제거했다.
+- 대걸레는 기존 플레이어의 기본 도구다. `Goods/Display Mop`을 별도 필드 `mopDisplay`에 연결했다. 조준 시 사용법만 안내하고 구매 요청과 결제는 발생하지 않는다.
 
-| 상품 | 가격 | 자리 |
+| 도구 | 가격 | 자리 |
 |---|---|---|
-| BR-02 넓은 빗자루 | 60금화 | 문 정면의 아치 벽감 |
-| RK-01 갈퀴 · SH-01 전정가위 · GR-01 잔디 도구 | 30 · 75 · 65금화 | 서쪽 벽 걸이대 |
-| HB-01 말 전용 솔 · SB-01 작은 솔 · CL-01 세정제 | 40 · 25 · 10금화 | 가운데 진열 탁자 |
-| LT-01 들것 | 90금화 | 동쪽 벽 |
-
-가격은 [ShopData.csv](../../Medieval%20Cleaner%20Simulator/Assets/_Project/Data/Shop/ShopData.csv)에서 읽는다. 판매 상품은 밝은 천이나 받침대 앞에 놓고 청록 간판으로 이름과 가격을 표시한다. 간판이 없는 선반, 통, 양동이, 천 더미는 장식이다.
-
-간판 `PriceSign.prefab`의 `ShopPriceSign`은 Inspector의 상품번호로 상품 목록에서 이름과 가격을 읽는다. 경제 매니저가 없는 씬에서는 프리팹에 적힌 글자를 그대로 보여 준다.
+| BR-02 넓은 빗자루 | 60금화 | 왼쪽 벽감 |
+| SB-01 작은 솔 | 25금화 | 중앙 탁자 |
+| 대걸레 | 기본 지급 | 오른쪽 벽감 |
 
 ## 확인 방법
 
 1. `ToolShopInterior_Test`에서 Play를 누른다. 마구간 의뢰를 마친 100금화로 문 안쪽에서 시작한다.
-2. 상품을 조준한다. 오른쪽에 이름, 가격, 효과가 표시된다.
-3. E를 누른다. `구매 완료`가 표시되고 금화가 줄며 보유량이 늘어난다. 금화가 모자라면 사유가 표시된다.
+2. 넓은 빗자루와 작은 솔을 각각 조준해 이름·가격·효과를 확인한다. 대걸레를 조준하면 기본 지급 표시와 사용법이 나오고 E를 눌러도 잔액은 그대로다.
+3. 판매 도구를 조준하고 E를 누른다. `구매 완료`가 표시되고 금화가 줄며 보유량이 늘어난다. 금화가 모자라면 사유가 표시된다.
 4. `ToolShop_Test`에서 건물과 거리 가판대의 외관을 본다.
 
 자동 검사는 `ToolShopTests`와 `ForgeSceneTests`다.
@@ -75,12 +71,20 @@ Main의 집 현관문 옆 상점 간판에서 상점 내부로 순간이동한�
 
 1. Main에서 Play하고 첫 아침 바닥 청소를 마친다.
 2. 현관문 왼쪽의 `도구 상점` 간판을 조준하고 E를 누른다. 화면이 어두워졌다가 상점 문 안쪽에서 밝아지고 장소 이름이 `도구 상점`으로 바뀐다.
-3. 상품을 조준하면 이름과 가격이 나오고 E로 구매한다.
+3. 빗자루와 작은 솔은 조준 후 E로 구매한다. 대걸레는 사용법만 확인한다.
 4. 상점 문을 조준하고 E를 누르면 집의 간판 앞으로 돌아온다.
 
 - `Features/Environment/HomeEntrance.cs`가 집·마을·상점(`Core/Enums/EPlace.cs`) 이동을 맡는다. 의뢰를 맡지 않은 동안에만 이동한다.
 - Main의 `Tool shop interior`에 실내 프리팹을 두고 상점 안에 있을 때만 켠다. 간판은 `Home board and door/Shop sign`이다.
-- 상품 8종은 VillageInteractionView의 products에서 마을 상점 16종 뒤에 연결했다. 마을 상점은 바꾸지 않았다.
+- 실내 판매 2종은 VillageInteractionView의 products에서 마을 상점 16종 뒤에 연결했다. 마을 상점은 바꾸지 않았다.
 - `Keeper spot`에 [상인](shop-npc.md)을 배치했다. 계산대 앞에서 조준하고 E를 누르면 대화한다. 상인을 조준하는 동안에는 상품이 구매되지 않는다.
 
-검증: 2026-12-24 Unity 6000.4.0f1 배치 모드. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome이 간판과 상점 문 왕복 2회, 상품 8종과 계산대 너머 상인 조준, 복귀 후 의뢰 수락을 확인한다. ShopVisitTests는 창 모드에서 가상 키보드의 E 입력으로 간판 이동, 상인 대화, 상점 문 복귀를 확인한다. 배치 모드에서는 건너뛴다.
+5안 변경 전 검증 기록. 2026-12-24 Unity 6000.4.0f1 배치 모드. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome이 간판과 상점 문 왕복 2회, 상품 8종과 계산대 너머 상인 조준, 복귀 후 의뢰 수락을 확인한다. ShopVisitTests는 창 모드에서 가상 키보드의 E 입력으로 간판 이동, 상인 대화, 상점 문 복귀를 확인한다. 배치 모드에서는 건너뛴다.
+
+## 5안 적용과 검증
+
+ToolShopInterior.prefab과 Main, ToolShopInterior_Test에 삼각 배치를 적용했다. 기존 상품 8개 중 판매용 2개를 남겼다. 진열용 대걸레는 Player.prefab의 MopGrip 모델을 복제해 오른쪽 벽감에 배치했다. 계산대 뒤 물품 선반, 여분 상품, 통, 가격 간판은 실내 인스턴스에서 제거했다. 마을 상점 16종, 원본 모델, 상점 CSV와 기본 도구 사용 규칙은 유지했다.
+
+Unity 6000.4.0f1 창 모드에서 FirstMorningTests 4건, ToolShopTests 4건, ShopVisitTests 1건, WorkCycleTests.HomeBoardRunsEachLetterAndReturnsHome 1건 통과. 별도 캡처 검사 1건도 통과했다. 테스트 잔액 100금화에서 빗자루와 작은 솔 구매 후 15금화, 대걸레 조준 중 가상 E 입력 시 잔액 유지 확인. Main의 상점 왕복 2회, 상인 대화, 집 게시판 재수락 확인. [입장 직후 진열대 가림 해결 기록](../troubleshooting/shop-entry-focus.md)
+
+5안 후속 검증. VillageInteractionView.cs에서 빗자루 조준 기준을 #57의 0.88로 복구했다. 실내 작은 솔과 대걸레는 0.96 유지. Unity 6000.4.0f1에서 하단과 손잡이 조준을 포함한 ToolShopTests 4건과 WorkCycleTests.HomeBoardRunsEachLetterAndReturnsHome 통과. ShopVisitTests 1건은 창 포커스 이탈로 판정 보류 후 단독 재실행 통과.

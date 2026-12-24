@@ -37,3 +37,4 @@
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
 | 첫 아침 | 청결도 숫자 잘림 | [청결도 표시 폭](tutorial-cleanliness-label.md) |
+| 도구 상점 | 입장 즉시 작은 솔 설명이 대걸레를 가림 | [실내 조준 범위](shop-entry-focus.md) |
