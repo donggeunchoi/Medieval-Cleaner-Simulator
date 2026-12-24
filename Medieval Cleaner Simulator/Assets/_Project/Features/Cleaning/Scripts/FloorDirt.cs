@@ -137,6 +137,8 @@ public sealed class FloorDirt : DirtSurface
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
+    private const int Variations = 3;
+    protected override int PatternId => (int)residue * Variations + variation;
 
     private static readonly int opacity = Shader.PropertyToID("_Opacity");
     private float progress;

@@ -12,6 +12,9 @@ public sealed class WindowDirt : DirtSurface
     [SerializeField] private EStain stain;
     [SerializeField, Range(0, 1)] private int variation;
     protected override Color32 CleanColor => new Color32(100, 190, 218, 52);
+    private const int Variations = 2;
+    // 바닥 오염의 번호와 겹치지 않게 음수를 쓴다
+    protected override int PatternId => -1 - ((int)stain * Variations + variation);
 
     protected override Color32 Sample(float _u, float _v)
     {

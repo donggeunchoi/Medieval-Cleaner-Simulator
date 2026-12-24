@@ -36,3 +36,4 @@
 | 도구 상점 | 웹용 GLB에서 옮긴 상품이 흰색으로 표시됨 | [WebP를 PNG로 변환](webp-texture-white.md) |
 | 단독 현장 | 외관에 오염 표시, 실내 로딩·지도 표식 누락 | [현장별 HUD 연결](field-preview-visibility.md) |
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
+| 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |

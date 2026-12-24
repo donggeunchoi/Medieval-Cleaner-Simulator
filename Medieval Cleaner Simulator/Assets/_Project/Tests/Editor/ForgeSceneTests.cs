@@ -110,6 +110,7 @@ public sealed class ForgeSceneTests
     [TestCase("Carpentry", "마을 목공소")]
     [TestCase("CarpentryInterior", "마을 목공소")]
     [TestCase("HerringQuay", "항구 생선 가판대")]
+    [TestCase("KnightYard", "기사 훈련장")]
     [TestCase("Watchtower", "성벽 망루")]
     [TestCase("WatchtowerInterior", "성벽 망루")]
     [TestCase("SouthStable", "남문 마구간")]

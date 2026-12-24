@@ -351,8 +351,8 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
-        Assert.AreEqual(12, letters.Count);
-        Assert.AreEqual(26, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(13, letters.Count);
+        Assert.AreEqual(31, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
@@ -371,7 +371,7 @@ public sealed class EconomyManagersTests
         Assert.IsTrue(quest.Accept(letters[0].Id).Ok);
         Assert.IsTrue(user.AddQuestLetter(letters[1]).Ok);
         Assert.IsFalse(user.AddQuestLetter(letters[0]).Ok);
-        Assert.AreEqual(new[] { "03", "13" }, user.QuestLetters.Select(_letter => _letter.Id).ToArray());
+        Assert.AreEqual(new[] { "03", "07" }, user.QuestLetters.Select(_letter => _letter.Id).ToArray());
         int rewards = 0;
         using var subscription = user.RewardCompleted.Subscribe(_done =>
         {
@@ -380,7 +380,7 @@ public sealed class EconomyManagersTests
             Assert.IsNull(quest.Current);
             Assert.IsTrue(quest.IsCompleted("03"));
             Assert.AreEqual(1, store.Ledger.Count);
-            Assert.AreEqual("13", user.QuestLetters.Single().Id);
+            Assert.AreEqual("07", user.QuestLetters.Single().Id);
             Assert.AreEqual(letters[0].RewardSilver, user.Silver);
             rewards++;
         });
@@ -388,7 +388,7 @@ public sealed class EconomyManagersTests
         Assert.IsTrue(quest.BeginWork());
         Assert.IsFalse(store.CompleteQuestLetter("03").Ok);
         Assert.IsTrue(quest.ReportFieldClean());
-        Assert.IsFalse(store.CompleteQuestLetter("13").Ok);
+        Assert.IsFalse(store.CompleteQuestLetter("07").Ok);
         Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
         Assert.AreEqual(0, rewards);
         Assert.AreEqual(0, user.GetEXP());
@@ -403,7 +403,7 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(user.Reputation, user.GetReputation());
         Assert.AreEqual(letters[0].RewardXp, user.GetEXP());
         Assert.AreEqual(22, user.Silver);
-        Assert.AreEqual("13", user.QuestLetters.Single().Id);
+        Assert.AreEqual("07", user.QuestLetters.Single().Id);
         AssertStatus(0, 0, 0);
         LedgerRow row = store.Ledger.Single();
         Assert.AreEqual(ECurrency.Silver, row.Currency);
@@ -440,10 +440,10 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(12, notifications);
-        Assert.AreEqual(170, total);
-        Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(70, user.GetEXP());
+        Assert.AreEqual(13, notifications);
+        Assert.AreEqual(200, total);
+        Assert.AreEqual(2, user.GetReputation());
+        Assert.AreEqual(0, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());

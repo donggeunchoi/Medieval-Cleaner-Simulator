@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [ExecuteAlways]
@@ -8,6 +9,9 @@ public abstract class DirtSurface : MonoBehaviour
     private const int shareStep = 4;
     protected abstract Color32 CleanColor { get; }
     protected abstract Color32 Sample(float _u, float _v);
+    // 같은 번호의 오염은 그림이 같다. 넓은 현장에 들어갈 때 같은 그림을 수백 번 계산하지 않도록 나눠 쓴다
+    protected abstract int PatternId { get; }
+    private static readonly Dictionary<int, Color32[]> patterns = new Dictionary<int, Color32[]>();
     private readonly Color32[] pixels = new Color32[resolution * resolution];
     private Texture2D surface;
     private Vector2 size;
@@ -65,16 +69,17 @@ public abstract class DirtSurface : MonoBehaviour
         }
         remaining = 0;
         clean = CleanColor;
-        for (int y = 0; y < resolution; y++)
+        if (!patterns.TryGetValue(PatternId, out Color32[] pattern))
         {
-            for (int x = 0; x < resolution; x++)
+            pattern = DrawPattern();
+            patterns.Add(PatternId, pattern);
+        }
+        for (int i = 0; i < pattern.Length; i++)
+        {
+            pixels[i] = pattern[i];
+            if (pattern[i].a != clean.a)
             {
-                Color32 sample = Sample((x + 0.5f) / resolution, (y + 0.5f) / resolution);
-                pixels[y * resolution + x] = sample;
-                if (sample.a != clean.a)
-                {
-                    remaining++;
-                }
+                remaining++;
             }
         }
         initialDirty = remaining;
@@ -82,6 +87,19 @@ public abstract class DirtSurface : MonoBehaviour
         MaterialPropertyBlock properties = new MaterialPropertyBlock();
         properties.SetTexture("_MainTex", surface);
         GetComponent<MeshRenderer>().SetPropertyBlock(properties);
+    }
+
+    private Color32[] DrawPattern()
+    {
+        var pattern = new Color32[resolution * resolution];
+        for (int y = 0; y < resolution; y++)
+        {
+            for (int x = 0; x < resolution; x++)
+            {
+                pattern[y * resolution + x] = Sample((x + 0.5f) / resolution, (y + 0.5f) / resolution);
+            }
+        }
+        return pattern;
     }
 
     protected void NotifyProgressChanged()
