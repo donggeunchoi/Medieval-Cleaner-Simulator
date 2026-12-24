@@ -12,4 +12,8 @@ QuestPapers.prefab의 의뢰서가 11장으로 늘었지만 Main.unity의 Home q
 
 Unity 6000.4.0f1 통합본의 WorkCycleTests.HomeBoardRunsEachLetterAndReturnsHome에서 첫 청소 전 빈 게시판 검사가 실패했다. 수정 후 같은 검사에서 첫 청소 전 0장, 청소 후 13번 한 장, 마구간 완료 후 64번을 포함한 후속 의뢰 표시를 확인했다.
 
+## 재발
+
+2026-12-24 04번과 65번 의뢰서를 더하면서 같은 원인으로 두 장이 먼저 보였다. Home quest papers의 Letter 04와 Letter 65에도 비활성화 설정을 추가했고, 같은 검사가 실패에서 통과로 바뀌었다. QuestPapers.prefab에 의뢰서를 더할 때는 Main의 Home quest papers에서 새 의뢰서를 꺼 둔다.
+
 [오류 해결 기록 목차](README.md)

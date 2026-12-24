@@ -367,7 +367,7 @@ public sealed class EconomyManagersTests
         // 04번은 위에서 따로 확인했으므로 아래 합계에서 제외한다.
         letters.Remove(forge);
         Assert.AreEqual(12, letters.Count);
-        Assert.AreEqual(34, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(37, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);

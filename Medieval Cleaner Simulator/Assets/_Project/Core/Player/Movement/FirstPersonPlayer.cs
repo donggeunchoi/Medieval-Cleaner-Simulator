@@ -204,7 +204,9 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         {
             hands.Arms.Move(controller.velocity, controller.isGrounded, crouching, runSpeed);
         }
-        if ((hits & (CollisionFlags.Above | CollisionFlags.Below)) != 0)
+        // 떨어지는 중에도 단을 넘으려고 몸을 들어 올리다 천장에 닿는다. 이때 속도를 지우면 천장 밑에 떠서 움직인다
+        bool hitCeiling = (hits & CollisionFlags.Above) != 0 && verticalSpeed > 0f;
+        if (hitCeiling || (hits & CollisionFlags.Below) != 0)
         {
             verticalSpeed = 0f;
         }

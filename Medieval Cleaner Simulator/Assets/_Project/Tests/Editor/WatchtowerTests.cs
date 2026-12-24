@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -193,6 +194,50 @@ public sealed class WatchtowerTests
         yield return QuestCleanupDriver.CleanAll("3F leaves by the east", "Broom", 0.9f, FloorHeight * 2f);
         yield return QuestCleanupDriver.CleanAll("3F droppings by the barrels", "Brush", 0.9f, FloorHeight * 2f);
         yield return QuestCleanupDriver.CleanAll("3F puddle before", "Mop", 0.9f, FloorHeight * 2f);
+        yield return new ExitPlayMode();
+    }
+
+    // 머리가 위층 바닥에 닿아도 방향키를 누르는 동안 공중에 머물지 않고 떨어져야 한다
+    [UnityTest]
+    public IEnumerator JumpUnderTheUpperFloor_Falls([Values(60, 200)] int _frameRate)
+    {
+        const float jumpTime = 4f;
+        // 점프 꼭대기에서 잠깐 느려지는 것보다 오래 멈추면 떠 있는 것이다
+        const float hoverSpeed = 0.3f;
+        const float hoverLimit = 0.2f;
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        var body = player.GetComponent<CharacterController>();
+        MethodInfo move = typeof(FirstPersonPlayer).GetMethod("Move", BindingFlags.Instance | BindingFlags.NonPublic);
+        player.enabled = false;
+        Time.captureDeltaTime = 1f / _frameRate;
+        yield return null;
+        yield return null;
+        foreach (Vector3 start in new[] { new Vector3(6.5f, 1.25f, -3f), new Vector3(6.5f, 4.25f, 1.5f) })
+        {
+            body.enabled = false;
+            player.transform.SetPositionAndRotation(start, Quaternion.Euler(0f, 180f, 0f));
+            body.enabled = true;
+            for (int i = 0; i < 20; i++)
+            {
+                move.Invoke(player, new object[] { Vector2.zero, false, false, false });
+            }
+            Assert.IsTrue(body.isGrounded, "계단에 선 채로 시작한다");
+            float hover = 0f;
+            for (int i = 0; i < jumpTime * _frameRate; i++)
+            {
+                float before = player.transform.position.y;
+                move.Invoke(player, new object[] { Vector2.up, false, i == 0, false });
+                bool still = !body.isGrounded && Mathf.Abs(player.transform.position.y - before) * _frameRate < hoverSpeed;
+                hover = still ? hover + 1f / _frameRate : 0f;
+                Assert.Less(hover, hoverLimit, start + "에서 점프한 뒤 공중에 멈춰 있다");
+            }
+            Assert.IsTrue(body.isGrounded, start + "에서 점프한 뒤 공중에 떠 있다");
+            Assert.Less(player.transform.position.y, 0.1f, "계단 아래 1층 바닥에 내려선다");
+        }
+        Time.captureDeltaTime = 0f;
         yield return new ExitPlayMode();
     }
 

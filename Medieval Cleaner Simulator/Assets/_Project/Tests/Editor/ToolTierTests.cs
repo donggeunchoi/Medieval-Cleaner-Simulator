@@ -188,4 +188,24 @@ public sealed class ToolTierTests
         _camera.targetTexture = null;
         target.Release();
     }
+
+    // 휠 그림에는 위쪽에 투명한 여백이 있으므로 그림이 아니라 보이는 원의 중심으로 검사한다
+    [TestCase(1920f, 1080f)]
+    [TestCase(1280f, 1024f)]
+    public void WheelIsCentredOnTheMousePin(float _width, float _height)
+    {
+        Rect area = (Rect)typeof(ToolWheel).GetMethod("WheelArea", BindingFlags.Static | BindingFlags.NonPublic).Invoke(null, new object[] { _width, _height });
+        for (int i = 0; i < 5; i++)
+        {
+            var face = new Texture2D(2, 2);
+            face.LoadImage(System.IO.File.ReadAllBytes($"Assets/_Project/Features/Tools/UI/Wheel{i}.png"));
+            Color32[] pixels = face.GetPixels32();
+            int[] shown = Enumerable.Range(0, pixels.Length).Where(_pixel => pixels[_pixel].a > 128).ToArray();
+            float x = (shown.Min(_pixel => _pixel % face.width) + shown.Max(_pixel => _pixel % face.width)) * 0.5f / face.width;
+            float y = 1f - (shown[0] / face.width + shown[shown.Length - 1] / face.width) * 0.5f / face.height;
+            Assert.AreEqual(_width * 0.5f, area.x + area.width * x, 3f, "Wheel" + i);
+            Assert.AreEqual(_height * 0.5f, area.y + area.height * y, 3f, "Wheel" + i);
+            Object.DestroyImmediate(face);
+        }
+    }
 }
