@@ -352,7 +352,7 @@ public sealed class EconomyManagersTests
     {
         List<QuestLetter> letters = ReadLetters();
         Assert.AreEqual(12, letters.Count);
-        Assert.AreEqual(26, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(32, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
