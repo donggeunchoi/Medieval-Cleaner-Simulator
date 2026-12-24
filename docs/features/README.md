@@ -22,6 +22,7 @@
   - [의뢰 16번 성문 필경소 현장](gate-scriptorium.md)
   - [의뢰 19번 물레방앗간 현장](water-mill.md)
   - [의뢰 21번 마을 목공소 현장](village-carpentry.md)
+  - [의뢰 64번 골목 끝 자수방 현장](embroidery-workshop.md)
   - [의뢰 18번 항구 생선 가판대 현장](herring-quay.md)
   - [의뢰 22번 성벽 망루 현장](wall-watchtower.md)
   - [의뢰 32번 나루터 뱃사공 오두막 현장](ferryman-cottage.md)
