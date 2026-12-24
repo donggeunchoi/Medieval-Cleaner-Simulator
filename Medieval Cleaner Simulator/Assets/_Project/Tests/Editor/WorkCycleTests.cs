@@ -134,6 +134,9 @@ public sealed class WorkCycleTests
         Assert.AreEqual(12, papers.arraySize);
         Assert.AreEqual(12, ids.arraySize);
         Assert.AreEqual(12, data.FindProperty("highlights").arraySize);
+        // 종이에 적힌 보상이 실제 의뢰 보상과 어긋나지 않는지 함께 본다
+        var letterFile = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
+        var rewards = QuestLetterReader.Read(letterFile.text).ToDictionary(_letter => _letter.Id, _letter => _letter.RewardSilver);
         var rows = new System.Collections.Generic.List<float>();
         var numbers = new System.Collections.Generic.HashSet<string>();
         Vector3 origin = board.position - board.forward * 2f;
@@ -144,6 +147,9 @@ public sealed class WorkCycleTests
             Assert.IsTrue(numbers.Add(id));
             Assert.AreEqual("Letter " + id, paper.name);
             rows.Add(paper.anchoredPosition.y);
+            Assert.Greater(paper.anchoredPosition.x, -400f, "다가섰을 때 왼쪽 HUD에 가려지는 자리다: " + id);
+            string silver = paper.GetComponentsInChildren<Text>(true).Single(_text => _text.name == "Silver").text;
+            Assert.AreEqual($"은화 {rewards[id]}닢", silver, id);
             Assert.AreEqual(i, Call(view, "PaperAt", origin, (paper.position - origin).normalized));
         }
         CollectionAssert.AreEqual(new[] { 6, 6 }, rows.GroupBy(_y => _y).Select(_row => _row.Count()));
