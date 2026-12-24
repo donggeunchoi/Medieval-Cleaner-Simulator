@@ -54,7 +54,7 @@ Unity 6000.4.0f1에서 FirstMorningTests와 WorkCycleTests 등 33건 통과. 로
 
 Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게시판의 정식 의뢰로 이어진다. FirstMorning의 `usesQuestBoard`가 켜진 씬에만 적용하며 Tutorial_Test는 기존 연습 흐름을 유지한다.
 
-1. 바닥 청소를 마치면 HUD가 켜지고 게시판 쪽에 표시가 나타난다.
+1. 바닥 청소 전에는 집 게시판이 비어 있다. 청소를 마치면 HUD가 켜지고 게시판 쪽에 표시가 나타난다.
 2. 게시판에는 13번 마구간 한 장만 보인다. 수락하면 첫 아침 안내가 끝난다.
 3. 의뢰를 마치면 집 게시판 앞으로 돌아온다. [공개 순서](work-cycle.md#게시판-공개-순서)에 따라 다음 의뢰서가 나타난다.
 4. 현관문을 조준하고 E를 누르면 마을로 나간다. 마을 쪽 현관문에서 다시 E를 누르면 집으로 들어온다.
@@ -62,3 +62,11 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 `Features/Environment/HomeEntrance.cs`가 현관문 이동과 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 `otherBoards`에 연결했다.
 
 2026-12-23 WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 바닥 청소, 13·16·19·21·18·22번 수락과 완료, 집 복귀, 현관문 왕복을 확인했다. 청소와 문 이동은 메서드를 직접 호출했고 실제 마우스·키보드 입력은 검사하지 않았다.
+
+## 집에서 상점으로 이동
+
+2026-12-24 개발자 결정: 집 벽의 상점 간판을 조준하고 E를 누르면 상점 내부로 순간이동하고, 상점 문으로 나가면 집으로 돌아온다. 자세한 내용은 [마을 도구 상점](tool-shop.md#집에서-방문)에 있다.
+
+2026-12-24 개발자 결정: 바닥 진흙을 닦기 전에는 집 게시판에 의뢰서가 없고, 닦으면 13번 마구간 한 장이 나타난다. 의뢰서를 정리하는 VillageInteractionView가 청소 뒤에 켜지므로, Main의 `Home quest papers` 아래 의뢰서 10장을 씬에서 꺼 두었다. 배치를 편집할 때는 해당 의뢰서를 잠시 켰다가 다시 끈다. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 청소 전 0장, 청소 후 13번 한 장을 확인했다.
+
+2026-12-24 게시판을 가리던 물통과 빗자루 2개를 현관 동쪽 구석으로 옮겼다. 한 메시로 합쳐진 `Sweeping kit`을 `Art/House/CottageInterior`의 `HomeBroomTall`, `HomeBroomShort`, `HomeBucket`, `HomeBucketWindow`로 나누고 FirstMorning.prefab의 `Home/Cleaning corner`에 따로 배치했다. Main과 Tutorial_Test에 함께 적용된다. 원래의 `Sweeping kit`은 이 프리팹에서 꺼 두었다.
