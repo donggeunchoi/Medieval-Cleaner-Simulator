@@ -351,8 +351,8 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
-        Assert.AreEqual(12, letters.Count);
-        Assert.AreEqual(26, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(13, letters.Count);
+        Assert.AreEqual(29, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
@@ -440,10 +440,10 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(user.GetReputation() - previous, store.Ledger.Last().RepDelta);
             Assert.IsTrue(quest.ReturnToBoard());
         }
-        Assert.AreEqual(12, notifications);
-        Assert.AreEqual(170, total);
-        Assert.AreEqual(1, user.GetReputation());
-        Assert.AreEqual(70, user.GetEXP());
+        Assert.AreEqual(13, notifications);
+        Assert.AreEqual(200, total);
+        Assert.AreEqual(2, user.GetReputation());
+        Assert.AreEqual(0, user.GetEXP());
         store.StartNewGame();
         Assert.AreEqual(0, user.GetReputation());
         Assert.AreEqual(0, user.GetEXP());
