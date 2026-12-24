@@ -24,7 +24,7 @@ public sealed class ToolShopTests
     }
 
     [UnityTest]
-    public IEnumerator EveryCleaningToolCanBeAimedAtAndBought()
+    public IEnumerator OnlyBroomAndBrushAreForSale()
     {
         EditorSceneManager.OpenScene(Interior);
         yield return new EnterPlayMode();
@@ -39,8 +39,12 @@ public sealed class ToolShopTests
         {
             itemIds[i] = ids.GetArrayElementAtIndex(i).stringValue;
         }
-        CollectionAssert.AreEquivalent(new[] { "BR-02", "RK-01", "HB-01", "SB-01", "GR-01", "SH-01", "LT-01", "CL-01" }, itemIds);
+        CollectionAssert.AreEquivalent(new[] { "BR-02", "SB-01" }, itemIds);
         Assert.AreEqual(itemIds.Length, products.arraySize);
+        var center = (Transform)data.FindProperty("mopDisplay").objectReferenceValue;
+        Assert.AreEqual(-2.13f, center.localPosition.x, 0.01f);
+        Assert.AreEqual(2.91f, center.localPosition.z, 0.01f);
+        Assert.IsNull(GameObject.Find("Display table"));
 
         var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
         var body = player.GetComponent<CharacterController>();
@@ -53,16 +57,11 @@ public sealed class ToolShopTests
         {
             var product = (Transform)products.GetArrayElementAtIndex(i).objectReferenceValue;
             Assert.AreEqual("Display " + itemIds[i], product.name);
-            Assert.AreEqual(2, product.GetComponentsInChildren<MeshRenderer>().Length, product.name);
-            // 간판의 이름과 가격은 상품 목록과 같아야 한다
-            var item = EconomyCatalog.Items[itemIds[i]];
-            var labels = product.GetComponentInChildren<ShopPriceSign>().GetComponentsInChildren<Text>();
-            Assert.AreEqual(2, labels.Length, product.name);
-            Assert.AreEqual(item.Name, labels[0].text);
-            Assert.AreEqual(item.Price + " 금화", labels[1].text);
-            // 위에서 내려다보는 탁자 상품은 문이 있는 남쪽에서 다가간다
-            Vector3 toward = Mathf.Abs(product.forward.y) > 0.9f ? Vector3.forward : product.forward;
-            Vector3 stand = product.position - toward * 1.2f;
+            Assert.IsNotEmpty(product.GetComponentsInChildren<MeshRenderer>());
+            Assert.IsNull(product.GetComponentInChildren<ShopPriceSign>());
+            Assert.AreEqual(itemIds[i] == "BR-02" ? -3.48f : -0.78f, product.localPosition.x, 0.01f);
+            Assert.AreEqual(2.90f, product.localPosition.z, 0.03f);
+            Vector3 stand = product.position - product.forward * 1.2f;
             stand.y = 0.05f;
             Physics.SyncTransforms();
             Assert.IsTrue(IsFree(stand, body), "설 자리가 막힘: " + itemIds[i]);
@@ -70,6 +69,15 @@ public sealed class ToolShopTests
             eyes.position = stand + Vector3.up * eyeHeight;
             eyes.LookAt(product.position);
             Assert.AreEqual(i, (int)focus.Invoke(view, null), "조준한 상품이 다름: " + itemIds[i]);
+            if (itemIds[i] == "BR-02")
+            {
+                // 기존 상점과 같은 거리에서 솔 부분과 손잡이를 각각 조준한다.
+                eyes.position = new Vector3(stand.x, 1.6f, stand.z);
+                eyes.LookAt(product.position + Vector3.down * 0.65f);
+                Assert.AreEqual(i, (int)focus.Invoke(view, null), "빗자루 하단");
+                eyes.LookAt(product.position + Vector3.up * 0.55f);
+                Assert.AreEqual(i, (int)focus.Invoke(view, null), "빗자루 손잡이");
+            }
         }
 
         // 마구간 의뢰를 마친 100금화로 시작한다
@@ -77,9 +85,12 @@ public sealed class ToolShopTests
         var store = StoreManager.Instance;
         int gold = user.Gold;
         Assert.AreEqual(100, gold);
-        Assert.IsTrue(store.Purchase("RK-01").Ok);
-        Assert.IsTrue(user.Has("RK-01"));
-        Assert.AreEqual(gold - EconomyCatalog.Items["RK-01"].Price, user.Gold);
+        Assert.IsTrue(store.Purchase("BR-02").Ok);
+        Assert.IsTrue(user.Has("BR-02"));
+        Assert.AreEqual(gold - EconomyCatalog.Items["BR-02"].Price, user.Gold);
+        Assert.IsTrue(store.Purchase("SB-01").Ok);
+        Assert.IsTrue(user.Has("SB-01"));
+        Assert.AreEqual(15, user.Gold);
         Assert.IsFalse(store.Purchase("LT-01").Ok);
         yield return new ExitPlayMode();
     }
@@ -100,7 +111,7 @@ public sealed class ToolShopTests
         float eyeHeight = eyes.position.y - player.transform.position.y;
         player.enabled = false;
         player.GetComponent<CharacterController>().enabled = false;
-        var product = GameObject.Find("Display RK-01").transform;
+        var product = GameObject.Find("Display BR-02").transform;
         Vector3 stand = product.position - product.forward * 1.2f;
         stand.y = 0.05f;
         player.transform.position = stand;
@@ -117,16 +128,36 @@ public sealed class ToolShopTests
         Cursor.lockState = CursorLockMode.Locked;
         yield return null;
         int gold = UserManager.Instance.Gold;
+        var view = Object.FindAnyObjectByType<VillageInteractionView>();
+        var data = new SerializedObject(view);
+        var mop = (Transform)data.FindProperty("mopDisplay").objectReferenceValue;
+        player.transform.position = mop.position - mop.forward * 1.2f + Vector3.up * (0.05f - mop.position.y);
+        eyes.position = player.transform.position + Vector3.up * eyeHeight;
+        eyes.LookAt(mop.position);
+        yield return null;
+        yield return null;
+        Assert.AreEqual("대걸레", ((Text)data.FindProperty("title").objectReferenceValue).text);
+        StringAssert.DoesNotContain("[E]", ((Text)data.FindProperty("action").objectReferenceValue).text);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
         yield return null;
         yield return null;
-        bool bought = UserManager.Instance.Has("RK-01");
+        Assert.AreEqual(gold, UserManager.Instance.Gold);
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        player.transform.position = stand;
+        eyes.position = stand + Vector3.up * eyeHeight;
+        eyes.LookAt(product.position);
+        yield return null;
+        yield return null;
+        InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
+        yield return null;
+        yield return null;
+        bool bought = UserManager.Instance.Has("BR-02");
         int spent = gold - UserManager.Instance.Gold;
         InputSystem.RemoveDevice(keyboard);
         input.editorInputBehaviorInPlayMode = editorBehavior;
         input.backgroundBehavior = backgroundBehavior;
         Assert.IsTrue(bought);
-        Assert.AreEqual(EconomyCatalog.Items["RK-01"].Price, spent);
+        Assert.AreEqual(EconomyCatalog.Items["BR-02"].Price, spent);
         yield return new ExitPlayMode();
     }
 

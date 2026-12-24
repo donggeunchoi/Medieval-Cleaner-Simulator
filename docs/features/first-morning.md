@@ -6,7 +6,7 @@
 
 1. `Assets/_Project/Scenes/Lobby.unity`에서 Play 후 게임 시작을 누른다. `Main.unity` 또는 `TestScenes/Tutorial_Test.unity`에서 바로 시작할 수도 있다.
 2. 침대에서 3.6초 동안 일어난 뒤 마우스로 둘러보고 WASD로 0.85m 이상 걷는다.
-3. 마우스 오른쪽 버튼을 누르고 오른쪽 아래 대걸레를 선택한 뒤 놓는다. 2.5m 안에서 바닥 발자국을 조준하고 왼쪽 버튼을 약 2초 누른다. 남은 오염은 숫자로 줄어들고 초록 막대는 제거량만큼 채워진다.
+3. 마우스 오른쪽 버튼을 누르고 오른쪽 아래 대걸레를 선택한 뒤 놓는다. 2.5m 안에서 바닥 발자국을 조준하고 왼쪽 버튼을 약 2초 누른다. 청결도와 녹색 막대가 함께 증가한다.
 4. 대걸레를 내려놓으면 현관 옆 실내 벽에 표시가 나타난다. 게시판이 화면 중앙에 오도록 2.35m 이내에서 E를 누른다. 집 밖으로 나가는 단계는 없다. Main에서는 4~6단계 대신 아래 [집에서 시작하는 작업 사이클](#집에서-시작하는-작업-사이클)을 따른다.
 5. 13번 ‘범인은 발굽이 넷’을 읽고 Q로 닫으면 수락 없이 집에 남는다. 다시 열고 E로 수락하면 화면이 어두워지며 남문 마구간 입구로 이동한다.
 6. 마구간에서 대걸레로 안장걸이까지 여섯 곳의 발굽 자국을 닦는다. 순서와 관계없이 남은 자국을 안내한다. 모두 닦으면 E로 마을에 복귀한다. 시장 빵집은 Main에서 방문할 수 있다.
@@ -20,7 +20,7 @@
 
 ## 5안 안내와 마을 전환
 
-- FirstMorning.prefab의 Morning UI에 기존 5안 Tool, Tasks, ActionPrompt, ProgressFill과 아이콘을 유지한다. CanvasScaler는 1280×720 기준 Expand다. 집 안 청소와 마구간 실습에서는 남은 오염 비율과 제거량 막대를 표시한다.
+- FirstMorning.prefab의 Morning UI에 기존 5안 Tool, Tasks, ActionPrompt, ProgressFill과 아이콘을 유지한다. CanvasScaler는 1280×720 기준 Expand다. 집 안 청소와 마구간 실습에서는 청결도와 진행 막대를 표시한다.
 - Main에서는 마을 복귀가 끝날 때 FirstMorning.onFinished가 Forge HUD를 활성화한다. 미니맵, 잔액, 상점과 야외 게시판이 이때부터 동작한다. 빵집 문 열기와 시점 연출 건너뛰기 안내도 유지한다. [마을 UI 검증](ui.md#main-마을-ui)
 - Tutorial_Test의 실내 연습은 QuestManager의 완료 이력과 잔액을 변경하지 않는다. Main에서는 집 게시판의 13번이 [정식 의뢰와 은화 정산](work-cycle.md)이다.
 
@@ -48,13 +48,13 @@ Main과 Tutorial_Test의 `Prefabs/Tutorial/FirstMorning.prefab`에서 [공용 �
 
 Unity 6000.4.0f1에서 FirstMorningTests와 WorkCycleTests 등 33건 통과. 로비부터 플레이하며 다섯 단계의 문구와 게이지, 첫 렌더 후 100%, 마구간 입장 후 조작 복원 확인.
 
-`FirstMorning.cs`는 집의 진흙과 마구간 발굽 자국 6곳에 같은 잔량 계산을 사용한다. Main 플레이에서 집 청소 중 44%, 마구간 입장 100%, 2곳 청소 후 67%, 완료 0%를 확인했다. 의뢰서 열람과 마을 복귀 때는 막대를 숨긴다.
+`FirstMorning.cs`는 집의 진흙과 마구간 발굽 자국 6곳에 같은 청결도 계산을 사용한다. FirstMorning.prefab의 퍼센트 표시 기준은 마구간 입장 0%, 2곳 청소 후 33%, 완료 100%다. [튜토리얼 표시 폭 검증](../troubleshooting/tutorial-cleanliness-label.md) 의뢰서 열람과 마을 복귀 때는 막대를 숨긴다.
 
 ## 집에서 시작하는 작업 사이클
 
 Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게시판의 정식 의뢰로 이어진다. FirstMorning의 `usesQuestBoard`가 켜진 씬에만 적용하며 Tutorial_Test는 기존 연습 흐름을 유지한다.
 
-1. 바닥 청소를 마치면 HUD가 켜지고 게시판 쪽에 표시가 나타난다.
+1. 바닥 청소 전에는 집 게시판이 비어 있다. 청소를 마치면 HUD가 켜지고 게시판 쪽에 표시가 나타난다.
 2. 게시판에는 13번 마구간 한 장만 보인다. 수락하면 첫 아침 안내가 끝난다.
 3. 의뢰를 마치면 집 게시판 앞으로 돌아온다. [공개 순서](work-cycle.md#게시판-공개-순서)에 따라 다음 의뢰서가 나타난다.
 4. 현관문을 조준하고 E를 누르면 마을로 나간다. 마을 쪽 현관문에서 다시 E를 누르면 집으로 들어온다.
@@ -62,3 +62,11 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 `Features/Environment/HomeEntrance.cs`가 현관문 이동과 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 `otherBoards`에 연결했다.
 
 2026-12-23 WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 바닥 청소, 13·16·19·21·18·22번 수락과 완료, 집 복귀, 현관문 왕복을 확인했다. 청소와 문 이동은 메서드를 직접 호출했고 실제 마우스·키보드 입력은 검사하지 않았다.
+
+## 집에서 상점으로 이동
+
+2026-12-24 개발자 결정: 집 벽의 상점 간판을 조준하고 E를 누르면 상점 내부로 순간이동하고, 상점 문으로 나가면 집으로 돌아온다. 자세한 내용은 [마을 도구 상점](tool-shop.md#집에서-방문)에 있다.
+
+2026-12-24 개발자 결정: 바닥 진흙을 닦기 전에는 집 게시판에 의뢰서가 없고, 닦으면 13번 마구간 한 장이 나타난다. 의뢰서를 정리하는 VillageInteractionView가 청소 뒤에 켜지므로, Main의 `Home quest papers` 아래 의뢰서 10장을 씬에서 꺼 두었다. 배치를 편집할 때는 해당 의뢰서를 잠시 켰다가 다시 끈다. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 청소 전 0장, 청소 후 13번 한 장을 확인했다.
+
+2026-12-24 게시판을 가리던 물통과 빗자루 2개를 현관 동쪽 구석으로 옮겼다. 한 메시로 합쳐진 `Sweeping kit`을 `Art/House/CottageInterior`의 `HomeBroomTall`, `HomeBroomShort`, `HomeBucket`, `HomeBucketWindow`로 나누고 FirstMorning.prefab의 `Home/Cleaning corner`에 따로 배치했다. Main과 Tutorial_Test에 함께 적용된다. 원래의 `Sweeping kit`은 이 프리팹에서 꺼 두었다.

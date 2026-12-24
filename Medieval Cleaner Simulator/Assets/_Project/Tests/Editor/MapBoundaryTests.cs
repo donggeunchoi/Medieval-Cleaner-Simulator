@@ -29,11 +29,18 @@ public sealed class MapBoundaryTests
             body.enabled = false;
         }
         var home = (Transform)Reference(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single(), "boardReturn");
-        var village = (Transform)Reference(roots.SelectMany(_root => _root.GetComponentsInChildren<HomeEntrance>(true)).Single(), "outsideArrival");
+        HomeEntrance entrance = roots.SelectMany(_root => _root.GetComponentsInChildren<HomeEntrance>(true)).Single();
+        var village = (Transform)Reference(entrance, "outsideArrival");
+        var shop = (GameObject)Reference(entrance, "shop");
+        var counter = (Transform)Reference(entrance, "shopArrival");
         var holes = new List<string>();
         Physics.SyncTransforms();
         Explore("집", home.position, 0.2f, holes);
         Explore("마을", village.position, 0.5f, holes);
+        shop.SetActive(true);
+        Physics.SyncTransforms();
+        Explore("상점", counter.position, 0.2f, holes);
+        shop.SetActive(false);
         foreach (QuestField field in roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)))
         {
             field.gameObject.SetActive(true);
