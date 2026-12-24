@@ -127,9 +127,11 @@ public sealed class FirstMorningTests
             Assert.IsNotNull(interaction.FindProperty("board").objectReferenceValue);
             var products = interaction.FindProperty("products");
             var ids = interaction.FindProperty("itemIds");
-            // 마을 상점 16종 뒤에 상점 내부 8종을 잇는다.
+            // 마을 상점 16종 뒤에는 실내 판매 2종만 연결한다.
+            var mop = (Transform)interaction.FindProperty("mopDisplay").objectReferenceValue;
+            Assert.AreEqual("Display Mop", mop.name);
             const int VillageGoods = 16;
-            Assert.AreEqual(VillageGoods + 8, products.arraySize);
+            Assert.AreEqual(VillageGoods + 2, products.arraySize);
             Assert.AreEqual(products.arraySize, ids.arraySize);
             for (int i = 0; i < products.arraySize; i++)
             {

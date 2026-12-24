@@ -785,7 +785,12 @@ public sealed class WorkCycleTests
             Assert.AreEqual(i, Call(view, "FocusedTarget"), product.name);
             found++;
         }
-        Assert.AreEqual(8, found);
+        Assert.AreEqual(2, found);
+        var mop = (Transform)data.FindProperty("mopDisplay").objectReferenceValue;
+        Assert.IsTrue(mop.gameObject.activeInHierarchy);
+        eyes.position = mop.position - mop.forward * 1.2f + Vector3.up * 0.45f;
+        eyes.LookAt(mop.position);
+        Assert.AreEqual(-3, Call(view, "FocusedTarget"), "기본 지급 대걸레는 안내만 표시");
 
         // 계산대 앞에서 상인을 조준하면 대화 대상이 되고 진열품은 구매 대상에서 빠진다
         var spot = GameObject.Find("Keeper spot").transform;

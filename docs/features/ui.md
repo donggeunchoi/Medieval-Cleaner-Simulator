@@ -216,3 +216,7 @@ Main과 단독 테스트 씬, RemainingHud.prefab의 Category를 청결도로 �
 GateScriptorium(16), WaterMill(19), Carpentry(21)의 외관·실내 테스트 씬은 FieldPreview.cs에서 같은 의뢰 번호로 CSV와 2안 로딩 배경을 선택한다. 평판·경험치는 기존 UIManager가 표시한다. 실내만 청결도와 지도 오염 표식을 표시한다. ToolShop_Test 외관에서도 오염과 잔량을 숨겼다. Main과 의뢰 보상 데이터는 유지했다.
 
 Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 전후 확인. [수정 파일 역할과 ForgeSceneTests.cs 재검사 절차](../troubleshooting/field-preview-visibility.md)
+
+### 실내 도구 상점 1안
+
+[상품 배치와 검사](tool-shop.md) · VillageInteractionView.cs에서 판매 상품은 가격·효과·구매 안내를, 기본 지급 대걸레는 용도와 선택 방법을 표시한다. [입장 시 상품 안내가 진열대를 가리는 문제](../troubleshooting/shop-entry-focus.md)를 수정했다.

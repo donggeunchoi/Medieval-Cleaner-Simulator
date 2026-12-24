@@ -98,6 +98,10 @@ public sealed class ShopVisitTests
         yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", place.text);
 
+        var interaction = new SerializedObject(Object.FindAnyObjectByType<VillageInteractionView>());
+        var panel = (GameObject)interaction.FindProperty("panel").objectReferenceValue;
+        Assert.IsFalse(panel.activeSelf, "입장 직후에는 상품 설명이 진열대를 가리지 않는다");
+
         var spot = GameObject.Find("Keeper spot").transform;
         StandBefore(player, spot.position + Vector3.back * 1.8f, spot.position + Vector3.up * 1.4f);
         yield return Frames();
