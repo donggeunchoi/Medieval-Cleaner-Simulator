@@ -47,7 +47,31 @@ Unity 6000.4.0f1에서 FlagRampartTests 5건이 통과했다. 걷기 검사는 C
 
 - `Prefabs/Quest/EastRampart.prefab`은 약 66 × 76m 규모다. 서쪽 왕궁 앞 정원에서 동쪽 대계단을 오르면 높이 3.6m에 계단참이 있고, 높이 7.2m에 왕실 깃대와 경보종이 있다. 강과 시가지는 성벽 너머 배경이다.
 - `Art/Quests/EastRampart/EastRampart.fbx`에 Blender로 제작한 성루와 계단, 깃발, 정원, 배경을 담았다. 국경 요새의 FortStone 재질과 RoyalPlaza, KnightYard, Watchtower, GateScriptorium의 기존 VARCO 3D 제작물을 참조한다.
-- `Quest53Anchors` 아래 FlagBodyNorth, FlagBodySouth, LandingBody는 시신 위치, CartBay1~3은 계단 아래 수레 위치다. BrokenArrows, TornStandard, StepBlood, ParapetSoot는 청소 목표의 위치를 표시한다. 모두 빈 오브젝트다. 이번 맵에 수레와 시신, 운반 동작, 의뢰 완료 판정은 연결하지 않았다.
-- Play 후 대계단에서 중앙 붉은 융단을 따라 깃대까지 오른다. 깃대 양쪽과 계단참에서 계단 아래 세 인계 위치로 걸어갈 수 있어야 한다. 팀원이 시신과 수레를 연결한 후 운반 상태의 통행과 인계 판정을 확인한다.
+- `Quest53Anchors` 아래 FlagBodyNorth, FlagBodySouth, LandingBody는 시신 위치, CartBay1~3은 계단 아래 수레 위치다. BrokenArrows, TornStandard, StepBlood, ParapetSoot는 청소 목표의 위치를 표시한다. 모두 빈 오브젝트다. 이 탐색 씬에는 수레와 시신, 의뢰 완료 판정이 없으며, 의뢰는 [아래 현장 프리팹](#의뢰-현장-연결)으로 진행한다.
+- Play 후 대계단에서 중앙 붉은 융단을 따라 깃대까지 오른다. 깃대 양쪽과 계단참에서 계단 아래 세 인계 위치로 걸어갈 수 있어야 한다.
 
 Unity 6000.4.0f1의 EditMode에서 EastRampartTests.PlayerCanReachTheStandardAndReturnToEachCartBay와 EconomyManagersTests.QuestLetters_ReadFromCsv가 통과했다. 플레이어의 CharacterController를 이동시켜 세 위치와 인계 지점 사이를 확인했다. 운반 중인 시신의 충돌은 검사 대상에 포함되지 않는다.
+
+## 의뢰 현장 연결
+
+`Prefabs/Quest/EastRampartField.prefab`은 EastRampart 맵에 53번 의뢰의 대상과 조명, 하늘을 더한 현장이다. 게시판과 보상은 [작업 사이클](work-cycle.md#53번-왕궁-동쪽-성루-연결)에서 연결한다.
+
+| 청소 목표 | 배치 | 조작 |
+|---|---|---|
+| 부러진 화살 | 계단의 돌 단 10곳. Arrowhead 프리팹을 2.2배로 키웠다 | 맨손 |
+| 찢어진 깃발 | 깃대 둘레에 큰 천 3장(WetAwning의 재질을 남색과 금색으로 교체)과 조각 10개(FabricScraps) | 큰 천은 좌클릭을 유지해 걷고, 조각은 줍기 |
+| 시신 세 구 | 깃대 옆 Corpse_Soldier_FallenA와 Corpse_Knight_FallenB, 계단참 Corpse_Soldier_FallenB. 자세가 모두 다르다 | 맨손으로 들어 수레 한 대에 한 구씩 싣기 |
+| 핏자국 | 계단 단 10곳과 시신 곁 7곳, 깃대 앞 1곳, FreshBlood | 대걸레 |
+| 난간의 검댕 | 동쪽 성벽 안쪽 8곳, WindowSoot | 작은 천 |
+
+- 수레는 [중세 수레](body-delivery.md#중세-수레-varco) 세 대를 CartBay1~3에 놓았다. 의뢰서에 맞춰 Wrapped Bodies를 한 구로 줄였다.
+- 화살과 깃발 조각은 모두 20개라 남김없이 자루 둘로 묶인다. 개수를 바꿀 때는 10의 배수로 맞춘다.
+- 계단은 보이는 단과 달리 충돌체가 경사면이다. 단의 안쪽 절반은 경사면이 더 높으므로 화살은 단의 앞쪽에 놓고, 핏자국은 충돌체를 위로 두껍게 해 조준되게 했다. 난간의 검댕도 충돌체를 성루 안쪽으로 두껍게 했다.
+- 아래 정원과 성루 바닥은 보이는 돌보다 충돌면이 약 7cm 높다. 그곳에 시신이나 자루를 내려놓으면 그만큼 떠 보일 수 있다. 맵 원본의 충돌체라 고치지 않았다.
+- 대상을 모두 미리 배치하므로 풀을 두지 않는다. 자루만 줍는 도중에 두 개 만들어진다.
+- 개수와 위치는 연결하면서 정한 값이라 난이도 조정 대상이다.
+- 도면은 `Features/UI/ForgeTests/Meshes/EastRampart-Plan.asset`(1m에 3.1px, 중심 x -9), 이동 화면은 `Features/UI/QuestLoading/EastRampartA.jpg`와 `EastRampartB.jpg`다.
+
+검증: EastRampartTests의 QuestTargetsAndCartsCanBeReachedOnFoot이 목표별 개수와, 입구에서 걸어가 모든 대상과 수레에 손이 닿는지 검사한다. MapDrawsTheFountainToTheNorthWest는 도면의 남북이 [뒤집히지 않았는지](../troubleshooting/harbor-map-upside-down.md) 검사한다. Unity 6000.4.0f1에서 통과했다.
+
+입구에서 던진 보따리는 앞의 수레에 바로 실릴 수 있다. BundleThrowTests의 EveryQuestField_KeepsThrownBundlesReachable은 수레에 실린 보따리를 정상으로 본다. 현장 19곳에서 152회 던져 통과했다.

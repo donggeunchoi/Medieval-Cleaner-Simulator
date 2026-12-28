@@ -6,7 +6,7 @@
 
 Player_Test에서 시작점 앞 3개와 왼쪽 10개의 Scraps를 빈손으로 조준해 하나씩 좌클릭한다. PlayerHands.cs와 BareArms.cs는 왼손에 보자기를 들고 오른손으로 넣는 자세를 적용한다. LitterBag.cs는 0.44초 동안 한 개를 담고 내용물 높이와 개수를 갱신한다. Player.prefab에서 OpenLinen과 내용물을 계속 재사용한다.
 
-10개가 차면 TiedLinen 메시를 사용하는 TrashBundle.prefab을 한 개 만들어 바로 든다. 열린 천과 묶인 천은 Sackcloth.mat을 공유한다. 우클릭을 짧게 누르면 [바라보는 쪽 바닥에 내려놓고](body-delivery.md#내려놓기) 다시 좌클릭으로 집는다. HandItem.cs는 수레를 좌클릭하면 보따리를 Cargo에 붙인다. 59번의 [중세 수레](body-delivery.md#중세-수레-varco)는 옆 선반이 Cargo다. 보따리는 각자 현장에 남으므로 재사용 풀에 반환하지 않는다. 우클릭을 길게 누르면 [던진다](#보따리-던지기).
+10개가 차면 TiedLinen 메시를 사용하는 TrashBundle.prefab을 한 개 만들어 바로 든다. 열린 천과 묶인 천은 Sackcloth.mat을 공유한다. 우클릭을 짧게 누르면 [바라보는 쪽 바닥에 내려놓고](body-delivery.md#내려놓기) 다시 좌클릭으로 집는다. HandItem.cs는 수레를 좌클릭하면 보따리를 Cargo에 붙인다. 59번과 53번의 [중세 수레](body-delivery.md#중세-수레-varco)는 옆 선반이 Cargo다. 보따리는 각자 현장에 남으므로 재사용 풀에 반환하지 않는다. 우클릭을 길게 누르면 [던진다](#보따리-던지기).
 
 ## 보따리 던지기
 

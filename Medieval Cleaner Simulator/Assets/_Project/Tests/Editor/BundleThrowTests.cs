@@ -181,6 +181,12 @@ public sealed class BundleThrowTests
             {
                 total++;
                 returned += (bool)typeof(ThrownBundle).GetProperty("WasReturned", Hidden).GetValue(bundle.GetComponent<ThrownBundle>()) ? 1 : 0;
+                // 입장 위치에서 닿는 수레에 실린 보따리는 충돌체가 꺼진 채로 남는 것이 맞다
+                if (IsLoaded(bundle))
+                {
+                    Object.Destroy(bundle.gameObject);
+                    continue;
+                }
                 string problem = Problem(bundle, true);
                 if (problem != null)
                 {
@@ -274,6 +280,13 @@ public sealed class BundleThrowTests
             int stands = search == null ? 0 : ((ICollection)search.GetType().GetField("stands", Hidden).GetValue(search)).Count;
             Assert.Fail($"던진 보따리가 멈추지 않는다: {_place} {moving.transform.position} {typeof(ThrownBundle).GetField("stage", Hidden).GetValue(thrown)} 살핀 자리 {stands}, 플레이어 {Hands().transform.position}");
         }
+    }
+
+    private static bool IsLoaded(HandItem _bundle)
+    {
+        Transform rack = _bundle.transform.parent;
+        HandItem cart = rack == null ? null : rack.GetComponentInParent<HandItem>();
+        return cart != null && cart.Kind == HandItem.EKind.Cart && (Transform)typeof(HandItem).GetField("cargo", Hidden).GetValue(cart) == rack;
     }
 
     private static float Flat(Vector3 _offset)
