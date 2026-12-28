@@ -40,3 +40,14 @@ Test Runner의 EditMode에서 FlagRampartTests를 실행하면 같은 항목과 
 Unity 6000.4.0f1에서 FlagRampartTests 5건이 통과했다. 걷기 검사는 CharacterController를 직접 움직여 성루 바닥에 서는지 확인했다. 나머지는 대상 앞 0.9m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성, 노끈이 풀린 모습, 양동이가 차고 배수로의 물이 빠지는 모습을 확인했다. 실제 키보드와 마우스 입력으로 하는 검사는 하지 않았다.
 
 같은 시점의 전체 EditMode 92건도 통과했다. 작업 환경에서 지운 경제 파일을 되돌린 복사본에서 실행했다.
+
+## 왕궁 동쪽 성루 탐색 맵
+
+`Assets/_Project/Scenes/TestScenes/EastRampart_Test.unity`는 53번 ‘교대 종이 울린 뒤’의 탐색 씬이다. 기존 `FlagRampart_Test.unity`는 위의 청소 동작을 확인하는 독립된 씬으로 유지한다.
+
+- `Prefabs/Quest/EastRampart.prefab`은 약 66 × 76m 규모다. 서쪽 왕궁 앞 정원에서 동쪽 대계단을 오르면 높이 3.6m에 계단참이 있고, 높이 7.2m에 왕실 깃대와 경보종이 있다. 강과 시가지는 성벽 너머 배경이다.
+- `Art/Quests/EastRampart/EastRampart.fbx`에 Blender로 제작한 성루와 계단, 깃발, 정원, 배경을 담았다. 국경 요새의 FortStone 재질과 RoyalPlaza, KnightYard, Watchtower, GateScriptorium의 기존 VARCO 3D 제작물을 참조한다.
+- `Quest53Anchors` 아래 FlagBodyNorth, FlagBodySouth, LandingBody는 시신 위치, CartBay1~3은 계단 아래 수레 위치다. BrokenArrows, TornStandard, StepBlood, ParapetSoot는 청소 목표의 위치를 표시한다. 모두 빈 오브젝트다. 이번 맵에 수레와 시신, 운반 동작, 의뢰 완료 판정은 연결하지 않았다.
+- Play 후 대계단에서 중앙 붉은 융단을 따라 깃대까지 오른다. 깃대 양쪽과 계단참에서 계단 아래 세 인계 위치로 걸어갈 수 있어야 한다. 팀원이 시신과 수레를 연결한 후 운반 상태의 통행과 인계 판정을 확인한다.
+
+Unity 6000.4.0f1의 EditMode에서 EastRampartTests.PlayerCanReachTheStandardAndReturnToEachCartBay와 EconomyManagersTests.QuestLetters_ReadFromCsv가 통과했다. 플레이어의 CharacterController를 이동시켜 세 위치와 인계 지점 사이를 확인했다. 운반 중인 시신의 충돌은 검사 대상에 포함되지 않는다.

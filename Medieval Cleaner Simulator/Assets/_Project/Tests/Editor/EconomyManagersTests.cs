@@ -351,6 +351,15 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        QuestLetter rampart = letters.Single(_letter => _letter.Id == "53");
+        Assert.AreEqual(5, rampart.Objectives.Count);
+        Assert.AreEqual(5, rampart.Level);
+        Assert.AreEqual(50, rampart.RewardXp);
+        Assert.AreEqual(58, rampart.RewardSilver);
+        StringAssert.Contains("깃대 옆 시신 2구", rampart.Objectives[2].Description);
+        StringAssert.Contains("계단참의 시신 1구", rampart.Objectives[2].Description);
+        StringAssert.Contains("수레 3대", rampart.Objectives[2].Description);
+        letters.Remove(rampart);
         QuestLetter fort = letters.Single(_letter => _letter.Id == "59");
         Assert.AreEqual(5, fort.Objectives.Count);
         Assert.AreEqual(5, fort.Level);
