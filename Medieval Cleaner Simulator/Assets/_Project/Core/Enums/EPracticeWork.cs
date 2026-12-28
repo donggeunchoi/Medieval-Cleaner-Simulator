@@ -15,4 +15,10 @@ public enum EPracticeWork
     Take,
     Mount,
     Fasten,
+    WireBrush,
+    Carry,
+    Heat,
+    Strike,
+    Quench,
+    Grind,
 }

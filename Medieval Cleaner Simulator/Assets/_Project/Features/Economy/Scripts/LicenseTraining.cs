@@ -15,9 +15,12 @@ public sealed class LicenseTraining : MonoBehaviour
     [SerializeField] private Text heading;
     [SerializeField] private Text progress;
     [SerializeField] private Text hint;
+    [SerializeField] private HeatGauge gauge;
     [SerializeField, Min(0f)] private float resultSeconds = 5f;
     [SerializeField, Min(0f)] private float warningSeconds = 4f;
 
+    // 단계가 이보다 많으면 진행도를 좁게 붙인다
+    private const int WideSteps = 5;
     private readonly SerialDisposable hideTimer = new SerialDisposable();
     private UserManager user;
     private TrainingCourse course;
@@ -105,7 +108,8 @@ public sealed class LicenseTraining : MonoBehaviour
 
     private void ShowProgress()
     {
-        progress.text = string.Join("     ", Enumerable.Range(0, course.StepCount).Select(course.Label));
+        gauge.Follow(course.ShownHeat);
+        progress.text = string.Join(course.StepCount > WideSteps ? "  " : "     ", Enumerable.Range(0, course.StepCount).Select(course.Label));
     }
 
     // 조준한 대상의 안내가 먼저다. 없으면 아직 마치지 않은 단계 가운데 처음 쓰는 조작을 안내한다.
@@ -146,6 +150,7 @@ public sealed class LicenseTraining : MonoBehaviour
         course.Mistaken -= OnMistaken;
         warnedUntil = 0f;
         tools.End();
+        gauge.Follow(null);
         // 손에 든 실습 쓰레기와 보자기를 비운다
         hands.EmptyHands();
         course.Discard();
