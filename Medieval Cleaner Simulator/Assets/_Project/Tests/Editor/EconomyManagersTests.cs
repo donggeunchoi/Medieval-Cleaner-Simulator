@@ -130,6 +130,106 @@ public sealed class EconomyManagersTests
     }
 
     [Test]
+    public void NewGameRejectsPreviousRunRequests()
+    {
+        string[] tools = { "BR-01" };
+        ActionResult old = store.Accept("ST-01", tools);
+        Assert.IsTrue(old.Ok);
+        store.StartNewGame();
+        ActionResult current = store.Accept("ST-01", tools);
+        Assert.IsTrue(current.Ok);
+        Assert.AreNotEqual(old.RunId, current.RunId);
+        Assert.IsFalse(store.ReportProgress(old.RunId, "soil", 10));
+        Assert.AreEqual(0, store.Run.ProgressOf("soil"));
+        Assert.IsFalse(store.Abandon(old.RunId));
+        Assert.IsTrue(store.ReportProgress(current.RunId, "soil", 10));
+        Assert.IsTrue(store.ReportProgress(current.RunId, "straw", 1));
+        Assert.IsFalse(store.Settle(old.RunId, out _).Ok);
+        Assert.IsEmpty(store.Ledger);
+        Assert.IsTrue(store.Settle(current.RunId, out _).Ok);
+    }
+
+    [Test]
+    public void GoldAndSilverContractsAreMutuallyExclusive()
+    {
+        List<QuestLetter> letters = ReadLetters();
+        QuestManager quest = PrepareQuests(letters);
+        string[] tools = { "BR-01" };
+        ActionResult gold = store.Accept("ST-01", tools);
+        Assert.IsTrue(gold.Ok);
+        Assert.IsFalse(quest.Accept(letters[0].Id).Ok);
+        Assert.IsTrue(store.Abandon(gold.RunId));
+        Assert.IsTrue(quest.Accept(letters[0].Id).Ok);
+        Assert.IsFalse(store.Accept("ST-01", tools).Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsFalse(store.Accept("ST-01", tools).Ok);
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsFalse(store.Accept("ST-01", tools).Ok);
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.IsFalse(store.Accept("ST-01", tools).Ok);
+        Assert.IsNull(store.Run);
+        Assert.IsTrue(quest.ReturnToBoard());
+        Assert.IsTrue(store.Accept("ST-01", tools).Ok);
+    }
+
+    [TestCase(ShopCsv, "Silver")]
+    [TestCase(GoldShopCsv, "Gold")]
+    public void SaleRejectsOverflowBeforeChangingInventoryOrLedger(string _csv, string _currency)
+    {
+        UseShop(_csv);
+        Inject(user, _currency, 60);
+        Buy("BR-02");
+        Inject(user, _currency, int.MaxValue - 29);
+        int rows = store.Ledger.Count;
+        Assert.IsFalse(store.CanSell("BR-02"));
+        Assert.IsFalse(store.Sell("BR-02"));
+        Assert.IsTrue(user.Has("BR-02"));
+        Assert.AreEqual(rows, store.Ledger.Count);
+        Assert.AreEqual(int.MaxValue - 29, user.Gold + user.Silver);
+        Inject(user, _currency, int.MaxValue - 30);
+        Assert.IsTrue(store.Sell("BR-02"));
+        Assert.AreEqual(int.MaxValue, user.Gold + user.Silver);
+        Assert.IsFalse(user.Has("BR-02"));
+    }
+
+    [Test]
+    public void LevelStaysPositiveAtMaximumReputation()
+    {
+        user.AddReputation(int.MaxValue - 1);
+        Assert.AreEqual(int.MaxValue, user.Level);
+        user.AddReputation(1);
+        Assert.AreEqual(int.MaxValue, user.Level);
+        Assert.AreEqual(int.MaxValue, user.Reputation);
+    }
+
+    [TestCase("Reputation")]
+    [TestCase("Gold")]
+    public void ContractRewardOverflowKeepsRunAndLedger(string _property)
+    {
+        int id = store.Accept("ST-01", new[] { "BR-01" }).RunId;
+        Assert.IsTrue(store.ReportProgress(id, "soil", 10));
+        Assert.IsTrue(store.ReportProgress(id, "straw", 1));
+        Inject(user, _property, int.MaxValue);
+        Assert.IsFalse(store.Settle(id, out _).Ok);
+        Assert.IsEmpty(store.Ledger);
+        Assert.AreEqual(EContractPhase.Field, store.Phase);
+        Assert.AreEqual(0, store.Day);
+        Inject(user, _property, 0);
+        Assert.IsTrue(store.Settle(id, out _).Ok);
+    }
+
+    [Test]
+    public void RentAtMaximumBalanceUsesFullGoldAmount()
+    {
+        Inject(user, "Gold", int.MaxValue - 100);
+        Inject(store, "Day", 27);
+        SettleResult result = Play("ST-01");
+        int afterTax = int.MaxValue - result.TaxPaid;
+        Assert.AreEqual(afterTax / 10, result.RentPaid);
+        Assert.AreEqual(afterTax - result.RentPaid, user.Gold);
+    }
+
+    [Test]
     public void T04_SettleTwice_PaysOnce()
     {
         int runId = store.Accept("ST-01", new[] { "BR-01" }).RunId;
