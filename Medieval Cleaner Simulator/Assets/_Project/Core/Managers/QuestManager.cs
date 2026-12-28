@@ -128,6 +128,21 @@ public sealed class QuestManager : MonoBehaviour
         return Advance(EQuestPhase.Working, EQuestPhase.Ready);
     }
 
+    internal bool CanAbandon => Current != null && (Phase == EQuestPhase.Working || Phase == EQuestPhase.Ready);
+
+    // 현장 사본을 정리한 뒤 수락만 취소한다. 이전 완료 이력과 정산 장부는 그대로 둔다.
+    internal bool Abandon()
+    {
+        if (!CanAbandon || !user.RemoveQuestLetter(Current))
+        {
+            return false;
+        }
+        Current = null;
+        SetPhase(EQuestPhase.Board);
+        user.NotifyChanged();
+        return true;
+    }
+
     public ActionResult Settle()
     {
         return store.CompleteQuestLetter(Current?.Id);

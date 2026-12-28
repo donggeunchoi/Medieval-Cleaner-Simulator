@@ -351,9 +351,14 @@ public sealed class UserManager : MonoBehaviour
             && _letter.RewardXp >= 0 && Math.Floor((experience + _letter.RewardXp) / ExperiencePerReputation) <= int.MaxValue - Reputation;
     }
 
+    internal bool RemoveQuestLetter(QuestLetter _letter)
+    {
+        return questLetters.Remove(_letter);
+    }
+
     internal void ApplyQuestReward(QuestLetter _letter)
     {
-        questLetters.Remove(_letter);
+        RemoveQuestLetter(_letter);
         Silver += _letter.RewardSilver;
         AddEXP(_letter.RewardXp, false);
     }

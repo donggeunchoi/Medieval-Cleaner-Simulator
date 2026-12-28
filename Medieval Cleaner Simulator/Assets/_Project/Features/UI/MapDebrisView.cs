@@ -138,6 +138,8 @@ public sealed class MapDebrisView : MaskableGraphic
             AddQuad(_helper, middle - (right + up) * 0.5f, right, up, tint);
             return;
         }
+        // 한 얼룩의 모든 칸이 같은 광원을 공유해야 격자 경계가 보이지 않는다.
+        Vector2 gradient = LightGradient(right, up) / Cells;
         for (int y = 0; y < Cells; y++)
         {
             for (int x = 0; x < Cells; x++)
@@ -147,7 +149,8 @@ public sealed class MapDebrisView : MaskableGraphic
                     continue;
                 }
                 Vector2 corner = middle + right * ((float)x / Cells - 0.5f) + up * ((float)y / Cells - 0.5f);
-                AddQuad(_helper, corner, right / Cells, up / Cells, tint);
+                float light = (x - Cells * 0.5f) * gradient.x + (y - Cells * 0.5f) * gradient.y;
+                AddShadedQuad(_helper, corner, right / Cells, up / Cells, tint, light, gradient.x, gradient.y);
             }
         }
     }
@@ -171,7 +174,7 @@ public sealed class MapDebrisView : MaskableGraphic
         Widen(ref right, ref up);
         Vector2 outerRight = right + right.normalized * (edgeWidth * 2f);
         Vector2 outerUp = up + up.normalized * (edgeWidth * 2f);
-        AddQuad(_helper, middle - (outerRight + outerUp) * 0.5f, outerRight, outerUp, litterEdge * color);
+        AddShadedQuad(_helper, middle - (outerRight + outerUp) * 0.5f, outerRight, outerUp, litterEdge * color, 0f, 0f, 0f);
         AddQuad(_helper, middle - (right + up) * 0.5f, right, up, litterColor * color);
     }
 
@@ -209,11 +212,31 @@ public sealed class MapDebrisView : MaskableGraphic
 
     private static void AddQuad(VertexHelper _helper, Vector2 _corner, Vector2 _right, Vector2 _up, Color _color)
     {
+        Vector2 gradient = LightGradient(_right, _up);
+        AddShadedQuad(_helper, _corner, _right, _up, _color, -0.5f * (gradient.x + gradient.y), gradient.x, gradient.y);
+    }
+
+    // 지도 왼쪽 위는 밝게, 오른쪽 아래는 어둡게 한다. 청소 진행도에 따른 알파는 보존한다.
+    private static Vector2 LightGradient(Vector2 _right, Vector2 _up)
+    {
+        Vector2 direction = new Vector2(-0.65f, 1f);
+        Vector2 gradient = new Vector2(Vector2.Dot(_right, direction), Vector2.Dot(_up, direction));
+        return gradient / Mathf.Max(0.001f, Mathf.Abs(gradient.x) + Mathf.Abs(gradient.y));
+    }
+
+    private static Color Shade(Color _tint, float _light)
+    {
+        Color target = _light > 0f ? new Color(1f, 0.94f, 0.78f, _tint.a) : new Color(0f, 0f, 0f, _tint.a);
+        return Color.Lerp(_tint, target, _light > 0f ? _light * 0.96f : -_light * 1.45f);
+    }
+
+    private static void AddShadedQuad(VertexHelper _helper, Vector2 _corner, Vector2 _right, Vector2 _up, Color _color, float _light, float _across, float _along)
+    {
         int first = _helper.currentVertCount;
-        _helper.AddVert(_corner, _color, Vector2.zero);
-        _helper.AddVert(_corner + _up, _color, Vector2.zero);
-        _helper.AddVert(_corner + _right + _up, _color, Vector2.zero);
-        _helper.AddVert(_corner + _right, _color, Vector2.zero);
+        _helper.AddVert(_corner, Shade(_color, _light), Vector2.zero);
+        _helper.AddVert(_corner + _up, Shade(_color, _light + _along), Vector2.zero);
+        _helper.AddVert(_corner + _right + _up, Shade(_color, _light + _across + _along), Vector2.zero);
+        _helper.AddVert(_corner + _right, Shade(_color, _light + _across), Vector2.zero);
         _helper.AddTriangle(first, first + 1, first + 2);
         _helper.AddTriangle(first, first + 2, first + 3);
     }

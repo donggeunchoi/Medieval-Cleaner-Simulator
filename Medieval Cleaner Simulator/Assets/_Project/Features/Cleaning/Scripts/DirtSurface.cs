@@ -11,7 +11,15 @@ public abstract class DirtSurface : MonoBehaviour, IMess
     protected abstract Color32 Sample(float _u, float _v);
     // 같은 번호의 오염은 그림이 같다. 넓은 현장에 들어갈 때 같은 그림을 수백 번 계산하지 않도록 나눠 쓴다
     protected abstract int PatternId { get; }
-    private static readonly Dictionary<int, Color32[]> patterns = new Dictionary<int, Color32[]>();
+    private sealed class Pattern
+    {
+        internal Color32[] colors;
+        internal Texture2D normals;
+        internal int users;
+    }
+
+    private static readonly Dictionary<int, Pattern> patterns = new Dictionary<int, Pattern>();
+    private Pattern activePattern;
     private readonly Color32[] pixels = new Color32[resolution * resolution];
     private Texture2D surface;
     private Vector2 size;
@@ -60,6 +68,7 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         if (!Application.IsPlaying(this))
         {
             GetComponent<MeshRenderer>().SetPropertyBlock(null);
+            ReleasePattern();
             DestroyImmediate(surface);
         }
     }
@@ -76,11 +85,22 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         }
         remaining = 0;
         clean = CleanColor;
-        if (!patterns.TryGetValue(PatternId, out Color32[] pattern))
+        if (!patterns.TryGetValue(PatternId, out Pattern shared))
         {
-            pattern = DrawPattern();
-            patterns.Add(PatternId, pattern);
+            shared = new Pattern { colors = DrawPattern() };
+            patterns.Add(PatternId, shared);
         }
+        if (activePattern != shared)
+        {
+            ReleasePattern();
+            activePattern = shared;
+            shared.users++;
+        }
+        if (shared.normals == null)
+        {
+            shared.normals = BuildNormalMap(shared.colors, clean.a);
+        }
+        Color32[] pattern = shared.colors;
         for (int i = 0; i < pattern.Length; i++)
         {
             pixels[i] = pattern[i];
@@ -93,8 +113,73 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         Upload();
         MaterialPropertyBlock properties = new MaterialPropertyBlock();
         properties.SetTexture("_MainTex", surface);
+        properties.SetTexture("_DirtNormal", shared.normals);
         properties.SetFloat("_CleanAlpha", clean.a / 255f);
         GetComponent<MeshRenderer>().SetPropertyBlock(properties);
+    }
+
+    // 모양마다 한 번만 생성한다. 닦인 부분은 각 표면의 알파로 가린다.
+    private static Texture2D BuildNormalMap(Color32[] _colors, byte _cleanAlpha)
+    {
+        var map = new Texture2D(resolution, resolution, TextureFormat.RGBA32, true, true)
+        {
+            name = "Dirt normal",
+            wrapMode = TextureWrapMode.Clamp,
+            hideFlags = HideFlags.DontSave
+        };
+        var data = map.GetPixelData<Color32>(0);
+        for (int y = 0; y < resolution; y++)
+        {
+            int row = y * resolution;
+            int below = Mathf.Max(0, y - 1) * resolution;
+            int above = Mathf.Min(resolution - 1, y + 1) * resolution;
+            for (int x = 0; x < resolution; x++)
+            {
+                int index = row + x;
+                if (_colors[index].a == _cleanAlpha)
+                {
+                    data[index] = new Color32(128, 128, 255, 255);
+                    continue;
+                }
+
+                float dx = Height(_colors[row + Mathf.Max(0, x - 1)], _cleanAlpha) - Height(_colors[row + Mathf.Min(resolution - 1, x + 1)], _cleanAlpha);
+                float dy = Height(_colors[below + x], _cleanAlpha) - Height(_colors[above + x], _cleanAlpha);
+                Vector3 normal = new Vector3(dx, dy, 1f).normalized;
+                data[index] = new Color(normal.x * 0.5f + 0.5f, normal.y * 0.5f + 0.5f, normal.z * 0.5f + 0.5f);
+            }
+        }
+        map.Apply(true, true);
+        return map;
+    }
+
+    private static float Height(Color32 _pixel, byte _cleanAlpha)
+    {
+        // 덩어리의 두께는 불투명도에서, 표면의 작은 결은 밝기에서 얻는다.
+        float coverage = (_pixel.a - _cleanAlpha) / 255f;
+        float grain = (_pixel.r + 2f * _pixel.g + _pixel.b) / (4f * 255f);
+        return coverage * (1.5f + 3f * grain);
+    }
+
+    private void ReleasePattern()
+    {
+        if (activePattern == null)
+        {
+            return;
+        }
+        Pattern shared = activePattern;
+        activePattern = null;
+        if (--shared.users == 0)
+        {
+            if (Application.IsPlaying(this))
+            {
+                Destroy(shared.normals);
+            }
+            else
+            {
+                DestroyImmediate(shared.normals);
+            }
+            shared.normals = null;
+        }
     }
 
     private Color32[] DrawPattern()
@@ -185,6 +270,7 @@ public abstract class DirtSurface : MonoBehaviour, IMess
 
     protected void OnDestroy()
     {
+        ReleasePattern();
         if (Application.IsPlaying(this))
         {
             Destroy(surface);

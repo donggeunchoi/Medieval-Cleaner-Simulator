@@ -16,6 +16,8 @@
 | 기사 훈련장, 양봉장 | 돌길이 만나는 바닥이 톱니처럼 자글거림 | [겹친 돌판 자르기](paving-slab-flicker.md) |
 | 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
 | 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
+| 32번 의뢰 | 생선 창고 통로와 양탄자 오염 겹침 | [통로와 양탄자](ferryman-aisles-and-rug.md) |
+| 의뢰 완료 | Esc로 결과를 닫지 못함 | [복귀 입력](quest-result-escape.md) |
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
 | Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |
 | 의뢰 보상 | 은화만 지급되고 경험치 0 유지 | [경험치 지급 연결](quest-reward-xp.md) |
