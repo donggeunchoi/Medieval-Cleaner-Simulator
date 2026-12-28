@@ -25,6 +25,7 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField] private HandItem broomItem;
     [SerializeField] private LitterBag bag = new LitterBag();
     private ToolWheel wheelMenu;
+    internal float PracticeReach { get; set; }
     private WindowCleaning window;
     // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
     internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
@@ -34,8 +35,18 @@ public sealed class PlayerHands : MonoBehaviour
     private const float dropNoticeTime = 1.5f;
     private float dropBlockedUntil;
     private GUIStyle hintStyle;
+    private int displayedLitterCount = -1;
+    private string litterCountText;
     private readonly GUIContent hintContent = new GUIContent();
     private bool valid;
+    private const float throwDelay = 0.25f;
+    private const float throwChargeTime = 0.9f;
+    private static readonly Vector3 throwSwing = new Vector3(-0.03f, 0.05f, -0.16f);
+    private bool charging;
+    private float chargeTime;
+    private ThrownBundle thrown;
+    // 짧게 누르면 내려놓기라서 잠깐 지난 뒤부터 힘이 모인다.
+    private float ThrowPower => charging ? Mathf.Clamp01((chargeTime - throwDelay) / throwChargeTime) : 0f;
     private InteractionGlow glow;
     private LitterBin bin;
     private MessOutline outline;
@@ -70,6 +81,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void OnDisable()
     {
         RenderPipelineManager.beginCameraRendering -= DrawGlow;
+        charging = false;
         wheelMenu.Close();
         window?.Restore();
         bareGrip.gameObject.SetActive(false);
@@ -160,7 +172,12 @@ public sealed class PlayerHands : MonoBehaviour
         bag.Show(open);
         if (open || CarryingBundle)
         {
-            Arms.HoldBag(CarryingBundle);
+            Vector3 swing = throwSwing * ThrowPower;
+            Arms.HoldBag(CarryingBundle, swing);
+            if (CarryingBundle)
+            {
+                held.SwingBundle(swing);
+            }
             if (bag.Busy)
             {
                 Arms.Deposit(bag.Progress);
@@ -180,6 +197,7 @@ public sealed class PlayerHands : MonoBehaviour
         {
             wheelMenu.Close();
             Window.Restore();
+            charging = false;
             wheelMenu.EndStroke();
             holdTime = 0f;
             target = null;
@@ -209,6 +227,7 @@ public sealed class PlayerHands : MonoBehaviour
         float wheel = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y;
         bool fine = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
         bool use = Mouse.current != null && Mouse.current.leftButton.isPressed;
+        bool aiming = Mouse.current != null && Mouse.current.rightButton.isPressed;
 #else
         bool interact = Input.GetKeyDown(KeyCode.E);
         bool click = Input.GetMouseButtonDown(0);
@@ -216,6 +235,7 @@ public sealed class PlayerHands : MonoBehaviour
         float wheel = Input.mouseScrollDelta.y;
         bool fine = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
         bool use = Input.GetMouseButton(0);
+        bool aiming = Input.GetMouseButton(1);
 #endif
         // 커서를 다시 잠그는 클릭으로 쓰레기를 치우지 않는다.
         if (!ready)
@@ -239,8 +259,69 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
+        if (CarryingBundle && ChargeThrow(cancel, aiming))
+        {
+            return;
+        }
+
         float turn = wheel == 0f ? 0f : Mathf.Sign(wheel) * (fine ? 1f : 15f);
         Interact(interact, click, use, cancel, turn);
+    }
+
+    // 우클릭을 누르는 동안 힘을 모으고 떼는 순간 던진다. 짧게 누르면 내려놓는다. 우클릭을 처리했으면 참을 반환한다.
+    private bool ChargeThrow(bool _pressed, bool _holding)
+    {
+        if (_pressed)
+        {
+            charging = true;
+            chargeTime = 0f;
+        }
+        if (!charging)
+        {
+            return false;
+        }
+
+        target = null;
+        if (_holding)
+        {
+            chargeTime += Time.deltaTime;
+            return true;
+        }
+
+        float power = ThrowPower;
+        bool longPress = chargeTime >= throwDelay;
+        charging = false;
+        if (longPress)
+        {
+            Throw(power);
+        }
+        else
+        {
+            Drop();
+        }
+        return true;
+    }
+
+    private void Throw(float _power)
+    {
+        ThrownBundle bundle = held.GetComponent<ThrownBundle>();
+        if (!bundle.TryLaunch(transform, GetComponentInParent<CharacterController>(), _power, reach))
+        {
+            dropBlockedUntil = Time.time + dropNoticeTime;
+            return;
+        }
+        thrown = bundle;
+        Release();
+    }
+
+    private void Drop()
+    {
+        if (!held.TryDrop(transform))
+        {
+            dropBlockedUntil = Time.time + dropNoticeTime;
+            return;
+        }
+        Release();
     }
 
     // 화면 중앙 점이 닿은 치울 것. 손과 도구가 실제로 닿는 거리에서만 찾는다.
@@ -266,7 +347,8 @@ public sealed class PlayerHands : MonoBehaviour
         {
             return null;
         }
-        return found is DirtSurface || hit.distance <= reach ? Unfinished(found) : null;
+        float limit = found is PracticeTarget ? PracticeReach : reach;
+        return found is DirtSurface || hit.distance <= limit ? Unfinished(found) : null;
     }
 
     private static IMess Unfinished(IMess _mess)
@@ -300,15 +382,12 @@ public sealed class PlayerHands : MonoBehaviour
 
             if (_cancel)
             {
-                if (!held.IsCargo)
+                if (held.IsCargo)
                 {
-                    held.Restore();
-                }
-                else if (!held.TryDrop(transform))
-                {
-                    dropBlockedUntil = Time.time + dropNoticeTime;
+                    Drop();
                     return;
                 }
+                held.Restore();
                 Release();
                 return;
             }
@@ -369,7 +448,7 @@ public sealed class PlayerHands : MonoBehaviour
         {
             hit.collider.TryGetComponent(out item);
         }
-        if (item != null && item.Kind == HandItem.EKind.Cart)
+        if (item != null && (item.Kind == HandItem.EKind.Cart || item.InFlight))
         {
             item = null;
         }
@@ -424,6 +503,7 @@ public sealed class PlayerHands : MonoBehaviour
             wheelMenu.HoldBroom(_item.Parts);
         }
         held = _item;
+        charging = false;
         dropBlockedUntil = 0f;
         target = null;
         holdTime = 0f;
@@ -463,7 +543,7 @@ public sealed class PlayerHands : MonoBehaviour
         bag.Clear();
     }
 
-    private void DrawHint(string _text, int _row)
+    private void DrawHint(string _text, int _row, bool _bottomLeft = false)
     {
         // 1080p 기준 30px. 4K 게임 뷰를 1/4로 축소해도 글자 높이를 확보한다.
         const float referenceHeight = 1080f;
@@ -481,7 +561,13 @@ public sealed class PlayerHands : MonoBehaviour
         float width = Mathf.Min(Screen.width * 0.94f, Mathf.Ceil(hintStyle.CalcSize(hintContent).x + size * 1.6f));
         float height = Mathf.Ceil(size * 1.6f);
         float top = Screen.height * 0.5f + size + _row * (height + size * 0.15f);
-        Rect area = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(top), width, height);
+        float left = (Screen.width - width) * 0.5f;
+        if (_bottomLeft)
+        {
+            left = size * 0.6f;
+            top = Screen.height - height - left;
+        }
+        Rect area = new Rect(Mathf.Round(left), Mathf.Round(top), width, height);
         GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.09f, 0.05f, 0.025f, 0.9f), 0f, size * 0.25f);
         GUI.Label(area, hintContent, hintStyle);
     }
@@ -511,7 +597,16 @@ public sealed class PlayerHands : MonoBehaviour
         else if (CarryingBundle)
         {
             DrawHint(target == null ? "쓰레기 보따리   수레에 싣거나 내려놓으세요" : "좌클릭   수레에 싣기", 0);
-            DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);
+            string hint = "우클릭   내려놓기     길게   던지기";
+            if (Time.time < dropBlockedUntil)
+            {
+                hint = "이곳에는 내려놓거나 던질 수 없습니다";
+            }
+            else if (charging && chargeTime >= throwDelay)
+            {
+                hint = $"던지는 힘   {Mathf.RoundToInt(ThrowPower * 100f)}%";
+            }
+            DrawHint(hint, 1);
         }
         else if (target != null && target.Kind == HandItem.EKind.Bundle)
         {
@@ -537,9 +632,19 @@ public sealed class PlayerHands : MonoBehaviour
             DrawHint("좌클릭 길게 / E   옮기기", 0);
         }
 
+        if (held == null && target == null && pull == null && thrown != null && thrown.WasReturned)
+        {
+            DrawHint("보따리를 집을 수 있는 자리로 옮겼습니다", 0);
+        }
+
         if (held == null && !wheelMenu.HasWipingTool && (bag.Count > 0 || bag.Busy || (target != null && target.Kind == HandItem.EKind.Litter)))
         {
-            GUI.Box(new Rect(18f, Screen.height - 54f, 164f, 28f), $"쓰레기 보자기   {bag.Count} / {LitterBag.Capacity}");
+            if (displayedLitterCount != bag.Count)
+            {
+                displayedLitterCount = bag.Count;
+                litterCountText = $"쓰레기 보자기   {bag.Count} / {LitterBag.Capacity}";
+            }
+            DrawHint(litterCountText, 0, _bottomLeft: true);
         }
 
         const float size = 4f;

@@ -4,10 +4,16 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 금화 계약 | 새 게임에서 이전 계약 요청이 새 계약에 적용됨 | [해결 기록](contract-run-reset.md) |
+| 의뢰 수락 | 은화 의뢰 중 금화 계약 동시 수락 | [해결 기록](contract-overlap.md) |
+| 판매 | 판매 대금이 잔액 상한을 넘으면 음수로 표시 | [해결 기록](sale-balance-overflow.md) |
+| 사용자 레벨 | 최대 평판에서 레벨이 음수로 표시 | [해결 기록](level-overflow.md) |
+| 쓰레기 보자기 | 4K에서 보자기 수량 식별 곤란 | [해결 기록](litter-count-size.md) |
 | 바닥 오염 | 브랜치를 합친 뒤 프리팹의 오염 종류가 다른 것으로 바뀜 | [오염 종류 번호 맞추기](residue-number-shift.md) |
 | 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |
 | 바닥 오염 | 천장 구석의 거미줄이 보이지만 조준이 닿지 않음 | [손이 닿는 높이에 두기](dirt-out-of-reach.md) |
 | 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
+| 기사 훈련장, 양봉장 | 돌길이 만나는 바닥이 톱니처럼 자글거림 | [겹친 돌판 자르기](paving-slab-flicker.md) |
 | 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
 | 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
@@ -36,6 +42,9 @@
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
 | 플레이어 | 벽이나 물체 앞에서 손과 도구가 뚫고 들어가 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
+| 라이선스 실습 | 오답 후 허공에서 버튼을 놓아도 다음 클릭 무시 | [해결 기록](practice-release.md) |
+| 라이선스 실습 | 작업 가능한 바퀴의 빨간 테두리 누락 | [해결 기록](practice-reach.md) |
+| 라이선스 실습 | 이어하기에서 세척 90%가 100%로 변경 | [해결 기록](practice-resume.md) |
 | 라이선스 실습 | 조준할 때 `MessOutline.Draw`의 IndexOutOfRangeException과 화면 멈춤 | [테두리를 그릴 모습 연결](practice-target-outline.md) |
 | 현장 청소 검사 | 로딩이 끝나는 순간 조준이 풀려 오염이 남음 | [몸과 카메라 함께 옮기기](cleanup-test-aim-reset.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |

@@ -51,10 +51,10 @@ internal sealed class BareArms
         Pose(right, 1f);
     }
 
-    internal void HoldBag(bool _tied)
+    internal void HoldBag(bool _tied, Vector3 _offset)
     {
         Vector3 grip = _tied ? new Vector3(-0.30f, -0.075f, 0.57f) : new Vector3(-0.39f, -0.125f, 0.55f);
-        left.SetLocalPositionAndRotation(grip, Quaternion.Euler(-10f, 18f, -24f));
+        left.SetLocalPositionAndRotation(grip + _offset, Quaternion.Euler(-10f, 18f, -24f));
         LeftGrips = true;
     }
 

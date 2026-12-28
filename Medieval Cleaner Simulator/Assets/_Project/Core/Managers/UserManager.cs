@@ -31,7 +31,7 @@ public sealed class UserManager : MonoBehaviour
     public int Silver { get; private set; }
     public int Reputation { get; private set; }
     // 라이선스의 요구 레벨. 평판 0이 레벨 1이다
-    public int Level => Reputation + 1;
+    public int Level => Reputation == int.MaxValue ? int.MaxValue : Reputation + 1;
     public int HomeTier { get; private set; }
     public int DepotLevel { get; private set; }
     public bool HasCart { get; private set; }

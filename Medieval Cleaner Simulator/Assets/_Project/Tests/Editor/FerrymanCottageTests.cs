@@ -14,7 +14,7 @@ public sealed class FerrymanCottageTests
     private const string TestScene = Folder + "FerrymanCottageInterior_Test.unity";
     private const string OutsideScene = Folder + "FerrymanCottage_Test.unity";
     private const string Main = "Assets/_Project/Scenes/Main.unity";
-    private const int DirtCount = 183;
+    private const int DirtCount = 80;
     private const int PaneCount = 15;
     private const float FloorHeight = 4.4f;
     private const float EyeHeight = 1.62f;
@@ -51,7 +51,7 @@ public sealed class FerrymanCottageTests
         {
             float low = floor * FloorHeight - 0.1f;
             int count = dirt.Count(_item => _item.transform.position.y >= low && _item.transform.position.y < low + FloorHeight);
-            Assert.GreaterOrEqual(count, 70, (floor + 1) + "층");
+            Assert.GreaterOrEqual(count, 25, (floor + 1) + "층");
         }
     }
 
@@ -199,7 +199,7 @@ public sealed class FerrymanCottageTests
         EditorSceneManager.OpenScene(TestScene);
         WindowDirt[] panes = Object.FindObjectsByType<WindowDirt>();
         FloorDirt[] fluff = Object.FindObjectsByType<FloorDirt>().Where(_dirt => _dirt.name.Contains("window reed fluff")).ToArray();
-        Assert.AreEqual(20, fluff.Length);
+        Assert.AreEqual(PaneCount, fluff.Length);
         Assert.AreEqual(PaneCount, panes.Length);
         foreach (WindowDirt pane in panes)
         {

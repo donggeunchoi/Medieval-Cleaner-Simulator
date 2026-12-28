@@ -137,13 +137,24 @@ public sealed class LicenseShopTests
         return Find(_name).GetComponent<Text>().text;
     }
 
-    private static void Click(string _name)
+    private static IEnumerator Click(string _name)
     {
-        Canvas.ForceUpdateCanvases();
         RectTransform target = Find(_name);
-        PointerEventData pointer = new PointerEventData(EventSystem.current) { position = target.TransformPoint(target.rect.center) };
+        PointerEventData pointer = new PointerEventData(EventSystem.current);
         List<RaycastResult> hits = new List<RaycastResult>();
-        EventSystem.current.RaycastAll(pointer, hits);
+        // 화면이 처음 그려질 때만 잠시 기다린다. 다른 버튼이 가렸다면 바로 실패한다.
+        float limit = Time.realtimeSinceStartup + 1f;
+        while (true)
+        {
+            Canvas.ForceUpdateCanvases();
+            pointer.position = target.TransformPoint(target.rect.center);
+            EventSystem.current.RaycastAll(pointer, hits);
+            if (hits.Count > 0 || Time.realtimeSinceStartup >= limit)
+            {
+                break;
+            }
+            yield return null;
+        }
         Assert.IsNotEmpty(hits, _name);
         GameObject clicked = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);
         Assert.AreEqual(target.gameObject, clicked, _name + " 버튼이 가려져 있습니다");
@@ -209,31 +220,31 @@ public sealed class LicenseShopTests
         Assert.IsFalse(player.enabled);
         // 새로 켠 버튼은 한 번 그려진 뒤에 누를 수 있다
         yield return null;
-        Click("Card-RK-01");
+        yield return Click("Card-RK-01");
         Assert.AreEqual("필요 자격 보기", Find("BuyButton").GetComponentInChildren<Text>().text);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         Assert.AreEqual("조경 라이선스", TextOf("DetailName"));
         Assert.IsFalse(Find("BuyButton").GetComponent<Button>().interactable, "실습이 없는 라이선스는 사지 못한다");
 
         // 확인창에서 취소하면 그대로다
         yield return null;
-        Click("Card-LC-01");
+        yield return Click("Card-LC-01");
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         StringAssert.Contains("구매 후 100 은화", TextOf("ConfirmText"));
         yield return null;
-        Click("CancelButton");
+        yield return Click("CancelButton");
         Assert.AreEqual(400, member.Silver);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return null;
-        Click("ConfirmButton");
+        yield return Click("ConfirmButton");
         Assert.AreEqual(100, member.Silver);
         Assert.AreEqual("관리인 자격", TextOf("DetailName"));
         Assert.AreEqual("실습 시작", Find("BuyButton").GetComponentInChildren<Text>().text);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         Assert.IsFalse(screen.IsOpen);
         yield return WaitForControl(player);
         yield return WaitForControl(player);
@@ -261,7 +272,7 @@ public sealed class LicenseShopTests
         visit.OpenLicense(Manager);
         Assert.AreEqual("이어하기", Find("BuyButton").GetComponentInChildren<Text>().text);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.IsTrue(training.Running);
@@ -297,7 +308,7 @@ public sealed class LicenseShopTests
         visit.OpenLicense(Manager);
         Assert.AreEqual("재교육", Find("BuyButton").GetComponentInChildren<Text>().text);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.IsTrue(training.Running);
@@ -375,18 +386,18 @@ public sealed class LicenseShopTests
         var visit = Object.FindAnyObjectByType<ShopVisit>();
         visit.Open();
         yield return null;
-        Click("Tab-라이선스");
+        yield return Click("Tab-라이선스");
         yield return null;
         GameObject badge = Find("Card-LC-02").Find("New").gameObject;
         Assert.IsTrue(badge.activeSelf, "새로 살 수 있는 라이선스를 표시한다");
-        Click("Card-LC-02");
+        yield return Click("Card-LC-02");
         yield return null;
-        Click("Tab-라이선스");
+        yield return Click("Tab-라이선스");
         Assert.IsFalse(badge.activeSelf, "상세 화면을 열면 표시가 사라진다");
         Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Gardener).Ok);
         visit.OpenLicense(Gardener);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.AreEqual("조경 실습장", PlaceName(entrance));
@@ -434,7 +445,7 @@ public sealed class LicenseShopTests
         Assert.IsFalse(training.Running);
         visit.OpenLicense(Gardener);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.IsTrue(training.Running);
@@ -546,7 +557,7 @@ public sealed class LicenseShopTests
         Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Wheelwright).Ok);
         Object.FindAnyObjectByType<ShopVisit>().OpenLicense(Wheelwright);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.AreEqual("마차 정비소", PlaceName(entrance));
@@ -565,6 +576,15 @@ public sealed class LicenseShopTests
         Assert.IsFalse(FindTarget("Mud 1").GetComponent<Collider>().enabled);
         AssertReachable("Find wheel", new Vector3(-0.78f, 0f, -2f));
         AssertReachable("Find board", new Vector3(0.1f, 0f, -1.7f));
+        var hands = Object.FindAnyObjectByType<PlayerHands>();
+        Transform eyes = hands.transform;
+        Vector3 position = eyes.position;
+        Quaternion rotation = eyes.rotation;
+        eyes.position = Running().transform.TransformPoint(new Vector3(-0.78f, 1.6f, -2.7f));
+        PracticeTarget wheel = FindTarget("Find wheel");
+        eyes.LookAt(wheel.GetComponent<Collider>().bounds.center);
+        Assert.AreSame(wheel, Call(hands, "FindMess"), "2m 밖의 실습 대상도 테두리를 표시한다");
+        eyes.SetPositionAndRotation(position, rotation);
         WorkOn(tools, "Find wheel");
         WorkOn(tools, "Find board");
         Assert.AreEqual(1, member.TrainedSteps(Wheelwright));
@@ -598,6 +618,11 @@ public sealed class LicenseShopTests
         Assert.IsFalse(Read<bool>(FindTarget("Axle"), "IsDone"));
         WorkOn(tools, "Axle");
         Assert.AreEqual(4, member.TrainedSteps(Wheelwright));
+        StringAssert.Contains("세척  90%", progress.text);
+        training.Begin(Wheelwright);
+        tools.enabled = false;
+        yield return null;
+        StringAssert.Contains("세척  90%", progress.text, "이어하기에서도 세척 비율을 유지한다");
 
         // 바퀴를 끼운 뒤에도 잘못된 바퀴를 고르면 장착을 처음부터 다시 한다
         AssertReachable("Spare wheel", new Vector3(1.1f, 0f, 2.7f));
@@ -609,7 +634,20 @@ public sealed class LicenseShopTests
         Transform course = Running().transform;
         Assert.IsTrue(course.Find("Mounted wheel").gameObject.activeSelf);
         Assert.IsFalse(course.Find("Chosen wheel").gameObject.activeSelf);
-        WorkOn(tools, "Small spare");
+        FieldInfo aimed = typeof(PracticeTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic);
+        aimed.SetValue(tools, FindTarget("Small spare"));
+        Call(tools, "Work", true, 0.1f);
+        Call(tools, "Work", true, 1f);
+        PracticeTarget spare = FindTarget("Spare wheel");
+        aimed.SetValue(tools, spare);
+        Call(tools, "Work", true, 0.1f);
+        Assert.AreEqual(0f, Read<float>(spare, "Progress"), "계속 누르는 동안 재시도 금지");
+        aimed.SetValue(tools, null);
+        Call(tools, "Work", false, 0f);
+        aimed.SetValue(tools, spare);
+        Call(tools, "Work", true, 0.1f);
+        Assert.Greater(Read<float>(spare, "Progress"), 0f, "허공에서 놓은 뒤 다시 클릭");
+        Call(tools, "Work", false, 0f);
         yield return null;
         yield return null;
         StringAssert.Contains("바퀴가 작아", hint.text);
@@ -672,7 +710,7 @@ public sealed class LicenseShopTests
         Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Blacksmith).Ok, "다른 자격이 없어도 레벨 15면 산다");
         Object.FindAnyObjectByType<ShopVisit>().OpenLicense(Blacksmith);
         yield return null;
-        Click("BuyButton");
+        yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
         Assert.AreEqual("대장간 실습장", PlaceName(entrance));

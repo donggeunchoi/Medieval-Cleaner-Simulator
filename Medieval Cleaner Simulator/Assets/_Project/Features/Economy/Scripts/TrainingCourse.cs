@@ -146,7 +146,9 @@ public sealed class TrainingCourse : MonoBehaviour
         Step step = steps[_step];
         if (step.required < 1f)
         {
-            int percent = skipped[_step] ? 100 : Mathf.FloorToInt((step.Share + ShareTolerance) * 100f);
+            // 순서가 있는 실습은 기준에 도달하면 즉시 다음 단계로 넘어간다.
+            float share = skipped[_step] && ordered ? step.required : step.Share;
+            int percent = Mathf.FloorToInt((share + ShareTolerance) * 100f);
             return $"{step.label}  {percent}%";
         }
         return $"{step.label}  {(skipped[_step] ? step.Total : step.Done)}/{step.Total}";

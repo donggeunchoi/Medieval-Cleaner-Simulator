@@ -23,7 +23,8 @@ public sealed class StoreManager : MonoBehaviour
     private readonly Subject<Unit> changed = new Subject<Unit>();
     private readonly Subject<string> purchased = new Subject<string>();
     private readonly Subject<SettleResult> settlements = new Subject<SettleResult>();
-    private int nextRunId;
+    // 새 게임 전의 지연된 진행·취소 요청이 새 계약에 적용되지 않도록 번호를 이어 간다.
+    private int nextRunId = 1;
     private int nextPurchaseId;
     private int nextSaleId;
     private int nextQuestId;
@@ -69,7 +70,6 @@ public sealed class StoreManager : MonoBehaviour
         EconomyCatalog.LoadShop(shopData.text);
         ledger.Clear();
         settled.Clear();
-        nextRunId = 1;
         nextPurchaseId = 1;
         nextSaleId = 1;
         nextQuestId = 1;
@@ -158,7 +158,12 @@ public sealed class StoreManager : MonoBehaviour
     {
         ItemDef item = EconomyCatalog.Items[_itemId];
         bool sellable = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
-        return Phase == EContractPhase.Base && sellable && !item.Starter && user.CountOf(_itemId) > 0;
+        if (Phase != EContractPhase.Base || !sellable || item.Starter || user.CountOf(_itemId) == 0)
+        {
+            return false;
+        }
+        (int gold, int silver) = SaleValue(item);
+        return gold <= int.MaxValue - user.Gold && silver <= int.MaxValue - user.Silver;
     }
 
     public static (int Gold, int Silver) SaleValue(ItemDef _item)
@@ -313,7 +318,7 @@ public sealed class StoreManager : MonoBehaviour
     public ActionResult Accept(string _contractId, IReadOnlyCollection<string> _equipment, int _cleaner = 0)
     {
         ActionResult result = new ActionResult();
-        if (Phase != EContractPhase.Base)
+        if (Phase != EContractPhase.Base || quest.Phase != EQuestPhase.Board)
         {
             result.Errors.Add("이미 진행 중인 의뢰가 있습니다");
             return result;
@@ -416,6 +421,12 @@ public sealed class StoreManager : MonoBehaviour
         int repDelta = contract.Rep + bonuses.Sum(_target => _target.BonusRep);
         int startGold = user.Gold;
         int startReputation = user.Reputation;
+        int rewardGold = contract.Gold + bonusGold;
+        if (rewardGold > int.MaxValue - startGold || repDelta > int.MaxValue - startReputation)
+        {
+            outcome.Errors.Add("보상 수량이 허용 범위를 벗어났습니다");
+            return outcome;
+        }
         List<string> unlockedBefore = UnlockedIds(startReputation);
         string key = "run-" + _runId;
         List<LedgerRow> rows = new List<LedgerRow>();
@@ -429,7 +440,7 @@ public sealed class StoreManager : MonoBehaviour
             gold += _delta;
         }
 
-        Record(contract.Id, contract.Gold + bonusGold, repDelta, bonusGold > 0 ? "기본 " + contract.Gold + " + 추가 " + bonusGold : "기본 보수");
+        Record(contract.Id, rewardGold, repDelta, bonusGold > 0 ? "기본 " + contract.Gold + " + 추가 " + bonusGold : "기본 보수");
         day++;
 
         int repaid = Math.Min(gold, arrears);
@@ -454,7 +465,7 @@ public sealed class StoreManager : MonoBehaviour
         if (day % EconomyConfig.MonthDays == 0)
         {
             int month = day / EconomyConfig.MonthDays;
-            rentPaid = gold * EconomyConfig.RentPercent / 100;
+            rentPaid = (int)((long)gold * EconomyConfig.RentPercent / 100);
             Record("RENT-M" + month, -rentPaid, 0, month + "월 월세 " + EconomyConfig.RentPercent + "%");
         }
 

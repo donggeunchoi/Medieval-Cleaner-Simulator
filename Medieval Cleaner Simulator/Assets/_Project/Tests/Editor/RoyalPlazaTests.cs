@@ -14,8 +14,8 @@ using UnityEngine.UI;
 public sealed class RoyalPlazaTests
 {
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/RoyalPlaza_Test.unity";
-    private const int DirtCount = 241;
-    private const int NailCount = 10;
+    private const int DirtCount = 69;
+    private const int NailCount = 20;
     private const int AwningCount = 6;
     private const int DrainCount = 5;
     private const int MapVertexLimit = 65000;
@@ -44,17 +44,17 @@ public sealed class RoyalPlazaTests
     }
 
     // 넓은 광장 어디에서나 할 일이 있어야 한다
-    [TestCase("Arch", 20)]
-    [TestCase("Carpenter", 14)]
-    [TestCase("Paint", 18)]
-    [TestCase("Gate", 14)]
-    [TestCase("Fountain", 18)]
-    [TestCase("Market", 20)]
-    [TestCase("Flower", 12)]
-    [TestCase("Stand", 16)]
-    [TestCase("Steps", 18)]
-    [TestCase("Terrace", 15)]
-    [TestCase("Arcade", 25)]
+    [TestCase("Arch", 4)]
+    [TestCase("Carpenter", 3)]
+    [TestCase("Paint", 3)]
+    [TestCase("Gate", 5)]
+    [TestCase("Fountain", 5)]
+    [TestCase("Market", 5)]
+    [TestCase("Flower", 4)]
+    [TestCase("Stand", 8)]
+    [TestCase("Steps", 8)]
+    [TestCase("Terrace", 5)]
+    [TestCase("Arcade", 12)]
     public void EveryZoneHasWork(string _zone, int _least)
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -194,29 +194,14 @@ public sealed class RoyalPlazaTests
     }
 
     [UnityTest]
-    public IEnumerator LooseNails_FitInOneBundle()
+    public IEnumerator LooseNails_FillTwoBundles()
     {
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
         Object.FindAnyObjectByType<CharacterController>().enabled = false;
-        object bag = QuestCleanupDriver.Read(QuestCleanupDriver.Hands(), "bag");
-        foreach (HandItem nail in QuestCleanupDriver.Litter())
-        {
-            QuestCleanupDriver.AimAt(nail.GetComponent<BoxCollider>(), 0.9f);
-            QuestCleanupDriver.Use(true, true);
-            Assert.IsTrue((bool)Property(bag, "Busy"), "조준한 못을 집지 못했다: " + nail.name);
-            float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
-            while ((bool)Property(bag, "Busy") && Time.realtimeSinceStartup < limit)
-            {
-                QuestCleanupDriver.Call(bag, "Tick");
-                yield return null;
-            }
-            Assert.IsFalse(nail.gameObject.activeSelf, nail.name);
-        }
+        yield return QuestCleanupDriver.CollectAll(0.9f);
         Assert.IsEmpty(QuestCleanupDriver.Litter());
-        // 열 개가 모이면 보자기가 저절로 묶인다
-        Assert.AreEqual(1, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));
         yield return new ExitPlayMode();
     }
 

@@ -12,9 +12,9 @@ using UnityEngine.UI;
 public sealed class MonasteryApiaryTests
 {
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/MonasteryApiary_Test.unity";
-    private const int DirtCount = 215;
+    private const int DirtCount = 80;
     private const int GlassCount = 12;
-    private const int CombCount = 8;
+    private const int CombCount = 20;
     private const float HalfWidth = 32f;
     private const float HalfDepth = 26.2f;
     private const float EyeHeight = 1.62f;

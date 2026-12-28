@@ -34,14 +34,19 @@ public sealed class HandItem : MonoBehaviour, IMess
     float IMess.Gap => 0.05f;
     // 보자기에 담긴 쓰레기나 수레에 실은 시신. 다시 꺼내지 않는다.
     internal bool IsCollected { get; private set; }
+    // 던져서 아직 멈추지 않은 물건은 집지 않는다.
+    internal bool InFlight { get; private set; }
     // 담기거나 실렸을 때, 시신이나 보따리를 다른 자리에 내려놓았을 때 알린다
     internal event System.Action Changed;
 
     private const float clearance = 0.002f;
     private const float dropDepth = 3f;
     private const float floorTolerance = 0.05f;
+    private const float minFloorNormal = 0.7f;
+    private const float floorGap = 0.03f;
     private static readonly float[] dropDistances = { 1f, 1.4f };
     private static readonly float[] dropAngles = { 0f, 35f, -35f, 70f, -70f, 110f, -110f, 180f };
+    private static readonly Vector3 carriedBundle = new Vector3(-0.29f, -0.38f, 0.64f);
     private readonly List<BoxCollider> movingParts = new List<BoxCollider>();
     private Transform startParent;
     private Vector3 startPosition;
@@ -103,7 +108,7 @@ public sealed class HandItem : MonoBehaviour, IMess
         else if (kind == EKind.Bundle)
         {
             transform.SetParent(_holder, false);
-            transform.localPosition = new Vector3(-0.29f, -0.38f, 0.64f);
+            transform.localPosition = carriedBundle;
             transform.localRotation = Quaternion.identity;
         }
         else if (kind == EKind.Broom)
@@ -116,6 +121,12 @@ public sealed class HandItem : MonoBehaviour, IMess
         {
             transform.SetParent(null, true);
         }
+    }
+
+    // 던질 힘을 모으는 동안 보따리를 손과 함께 뒤로 당긴다.
+    internal void SwingBundle(Vector3 _offset)
+    {
+        transform.localPosition = carriedBundle + _offset;
     }
 
     internal bool CanReceive(HandItem _item)
@@ -307,6 +318,44 @@ public sealed class HandItem : MonoBehaviour, IMess
             }
         }
         return true;
+    }
+
+    internal void Fly(Vector3 _position, Quaternion _rotation)
+    {
+        Finish(null, _position, _rotation);
+        InFlight = true;
+    }
+
+    internal void Land()
+    {
+        InFlight = false;
+    }
+
+    // 던진 물건이 바닥 기울기에 맞춰 끼지 않고 온전히 놓일 자리를 구한다.
+    internal bool TryFindRest(RaycastHit _hit, Quaternion _facing, out Vector3 _position, out Quaternion _rotation, out Transform _support)
+    {
+        _rotation = Quaternion.FromToRotation(Vector3.up, _hit.normal) * _facing;
+        _position = _hit.point + _hit.normal * (footprint.extents.y + clearance) - _rotation * footprint.center;
+        _support = null;
+        if (_hit.collider.TryGetComponent(out HandItem support))
+        {
+            // 상자나 다른 보따리는 나중에 들려 나가면 위에 있던 것이 허공에 남는다.
+            if (support.Kind != EKind.Furniture)
+            {
+                return false;
+            }
+            _support = support.transform;
+        }
+        if (_hit.normal.y < minFloorNormal || !HasFloor(_hit, _rotation))
+        {
+            return false;
+        }
+
+        // 고르지 않은 바닥에 살짝 닿는 것은 겹침으로 보지 않는다.
+        Vector3 extents = footprint.extents;
+        extents.y -= floorGap * 0.5f;
+        Vector3 center = _position + _rotation * footprint.center + _hit.normal * (floorGap * 0.5f);
+        return !Physics.CheckBox(center, extents, _rotation, Physics.AllLayers, QueryTriggerInteraction.Ignore);
     }
 
     public bool TryPlace(RaycastHit _hit)

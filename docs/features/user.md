@@ -99,3 +99,11 @@ UserManager가 담당하는 사용자 정보의 범위와 변경 시점을 기�
 `GetReputation()`, `GetEXP()`는 현재 값을 반환한다. `AddEXP(double)`는 양수만 누적하고 UI를 직접 변경하지 않는다. 새 게임에서 평판·경험치를 0으로 초기화하고 `GameReset`으로 HUD와 상점·장부의 표시를 갱신한다. 정식 의뢰를 정산할 때만 `ApplyQuestReward`에서 `AddEXP(letter.RewardXp, false)`를 호출한다. 100 XP마다 기존 평판에 1을 더하고 남은 경험치를 유지한다. 저장 형식은 변경하지 않는다. [경험치 누락 해결 기록](../troubleshooting/quest-reward-xp.md)
 
 Unity 6000.4.0f1에서 EconomyManagersTests 25건 통과. 12건 정산 합계 170 XP, 평판 1, 잔여 70 XP 확인. 수령 후 목록 제거, 은화 잔액, 성공 알림 1회, 중복 무시, 경험치 접근 확인.
+
+## 레벨 상한
+
+UserManager.Level은 평판에 1을 더하되 정수 최댓값에서 멈춘다. 평판 자체는 기존 범위를 유지한다.
+
+[최대 평판에서 레벨이 음수로 표시](../troubleshooting/level-overflow.md)
+
+Unity Main에서 최대 평판을 부여해도 레벨은 2147483647이었다. EconomyManagersTests.cs에서 상한 직전과 상한을 확인했다.
