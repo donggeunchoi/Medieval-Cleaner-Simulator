@@ -8,4 +8,6 @@ public enum EPlace
     Garden,
     // 마차 정비소
     WagonYard,
+    // 대장간 실습장
+    Smithy,
 }

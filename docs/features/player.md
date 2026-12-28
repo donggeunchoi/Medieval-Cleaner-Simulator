@@ -166,6 +166,12 @@ PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에�
 
 검증 결과: Unity 6000.4.0f1 배치 Play 모드에서 메서드를 직접 호출해 정지, 걷기, 보자기, 당기기, 빗자루, 천, 벽 앞 화면을 캡처했다. 맨손에서만 손이 펴졌고 벽 앞에서 정지·걷기·달리기 200프레임을 위, 정면, 아래 시점으로 확인해 벽 뒤로 나간 손가락 관절은 0개였다. main 91d9a70 기준 EditMode 테스트 121개를 모두 통과했다. 실제 키 입력으로는 확인하지 않았다.
 
+### 남문 마구간 충돌 검사
+
+- `SouthStable.prefab`의 말은 몸통 상자 밖으로 나온 부분까지 정적 메시로 막는다. `HeldItemClearance.cs`는 도구 부품의 각 구간을 감싸는 구로 검사한다. [말과 도구 관통 검사](../troubleshooting/held-item-wall-clipping.md)
+- 물통의 바닥부터 테두리까지 하나의 상자로 덮고 벽 쪽 틈을 닫았다. `SouthStable_Test`에서 건초 옆 물통 모서리로 점프한 뒤 뒤로 걸어서 벗어나는지 확인한다. [착지 검사와 재현 한계](../troubleshooting/stable-trough-corner.md)
+- `HeldItemClearanceTests.cs`에서 빈 공간, 얇은 장애물, 말 뒤쪽, 물통 착지 후 후진을 검사한다. Unity 6000.4.0f1 EditMode에서 HeldItemClearanceTests와 FieldMixTests 21건 모두 통과했다.
+
 ### 벽 앞의 손과 도구
 
 벽에 붙어 서도 손과 도구가 벽을 뚫지 않게 Main Camera에 HeldItemClearance.cs를 붙였다. [원인과 검증 결과](../troubleshooting/held-item-wall-clipping.md)

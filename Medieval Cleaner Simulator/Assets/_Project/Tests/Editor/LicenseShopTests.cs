@@ -18,6 +18,7 @@ public sealed class LicenseShopTests
     private const string Manager = "LC-01";
     private const string Gardener = "LC-02";
     private const string Wheelwright = "LC-03";
+    private const string Blacksmith = "LC-04";
     private const float Limit = 10f;
 
     private GameObject root;
@@ -501,7 +502,7 @@ public sealed class LicenseShopTests
     }
 
     // 플레이어가 설 수 있는 곳에서 가리지 않고 조준할 수 있는지 확인한다
-    private static void AssertReachable(string _target, Vector3 _stand)
+    private static void AssertReachable(string _target, Vector3 _stand, string _group = null)
     {
         Physics.SyncTransforms();
         PracticeTarget target = FindTarget(_target);
@@ -510,7 +511,8 @@ public sealed class LicenseShopTests
         Vector3 eye = course.TransformPoint(new Vector3(_stand.x, 1.6f, _stand.z));
         Assert.IsFalse(Physics.CheckCapsule(eye + Vector3.down * 1.2f, eye, 0.25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), _target + " 앞에 설 자리가 없다");
         Assert.IsTrue(Physics.Raycast(eye, center - eye, out RaycastHit hit, 2.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide), _target);
-        Assert.AreEqual(_target, hit.collider.name);
+        // 촘촘한 대상은 같은 무리가 대신 잡혀도 함께 작업된다
+        StringAssert.StartsWith(_group ?? _target, hit.collider.name);
     }
 
     // 조준 테두리는 게임 창에 포커스가 있을 때만 그린다. 배치 검사에서도 오류가 드러나도록 대상마다 직접 그려 본다
@@ -672,6 +674,153 @@ public sealed class LicenseShopTests
         yield return null;
         Assert.AreEqual("마차 정비사 자격을 얻었습니다", progress.text);
         AssertExitWorks(entrance);
+        yield return WaitForControl(player);
+        Assert.AreEqual("도구 상점", PlaceName(entrance));
+        yield return new ExitPlayMode();
+    }
+
+    private static void SetHeat(HeatedPiece _piece, float _temperature)
+    {
+        typeof(HeatedPiece).GetProperty("Temperature", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_piece, _temperature);
+    }
+
+    // 누르고 있다가 손을 뗀다. 온도를 올리는 작업은 누른 시간만큼 달군다
+    private static void HoldAndRelease(PracticeTools _tools, string _target, float _seconds)
+    {
+        typeof(PracticeTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_tools, FindTarget(_target));
+        Call(_tools, "Work", true, _seconds);
+        Call(_tools, "Work", false, 0f);
+    }
+
+    // 쇠를 달구고 두드려 고친다. 온도가 맞지 않으면 달구는 일부터 다시 한다
+    [UnityTest]
+    public IEnumerator IronIsForgedAtTheRightHeat()
+    {
+        EditorSceneManager.OpenScene(Main);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        yield return WaitForControl(player);
+        var entrance = SkipMorning();
+        yield return null;
+        yield return null;
+        var member = UserManager.Instance;
+        EconomyTest.GrantSilver(member, 1000);
+        member.AddReputation(14);
+        Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Blacksmith).Ok, "다른 자격이 없어도 레벨 15면 산다");
+        Object.FindAnyObjectByType<ShopVisit>().OpenLicense(Blacksmith);
+        yield return null;
+        yield return Click("BuyButton");
+        yield return WaitForControl(player);
+        yield return WaitForControl(player);
+        Assert.AreEqual("대장간 실습장", PlaceName(entrance));
+        var training = Object.FindAnyObjectByType<LicenseTraining>();
+        var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
+        var hint = training.transform.Find("Panel/Hint").GetComponent<Text>();
+        var gauge = training.transform.Find("Heat").gameObject;
+        var tools = Object.FindAnyObjectByType<PracticeTools>();
+        tools.enabled = false;
+        var piece = Running().GetComponent<HeatedPiece>();
+        Transform course = Running().transform;
+        Assert.AreEqual("찾기  0/2  녹  0%  가열  0/2  단조  0/6  냉각  0/3  연마  0%", progress.text);
+        AssertOutlinesAreDrawable();
+
+        AssertReachable("Find crack", new Vector3(-3.4f, 0f, -0.9f));
+        AssertReachable("Find rust", new Vector3(-3.4f, 0f, -1.1f));
+        WorkOn(tools, "Handle");
+        StringAssert.Contains("멀쩡합니다", Read<string>(tools, "Message"));
+        WorkOn(tools, "Find crack");
+        WorkOn(tools, "Find rust");
+        Assert.AreEqual(1, member.TrainedSteps(Blacksmith));
+
+        // 녹은 95%를 없애야 한다
+        for (int i = 1; i <= 20; i++)
+        {
+            AssertReachable("Rust " + i, new Vector3(-3.4f, 0f, -0.9f), "Rust ");
+        }
+        for (int i = 1; i <= 19; i++)
+        {
+            Assert.AreEqual(1, member.TrainedSteps(Blacksmith), "95%가 되기 전");
+            Call(FindTarget("Rust " + i), "CompleteWork");
+        }
+        Assert.AreEqual(2, member.TrainedSteps(Blacksmith));
+
+        // 너무 달구면 식은 상태로 돌아가고, 적정 온도에서 손을 떼야 넘어간다
+        Assert.IsTrue(gauge.activeSelf);
+        StringAssert.Contains("먼저 화로에", ReadBlocked("Heat"));
+        AssertReachable("Bench pick", new Vector3(-3.4f, 0f, -0.9f));
+        WorkOn(tools, "Bench pick");
+        AssertReachable("Heat", new Vector3(-1.7f, 0f, 1f));
+        HoldAndRelease(tools, "Heat", 1f);
+        Assert.IsTrue(Read<bool>(piece, "IsCold"));
+        Assert.IsFalse(Read<bool>(FindTarget("Heat"), "IsDone"), "아직 차갑다");
+        HoldAndRelease(tools, "Heat", 10f);
+        yield return null;
+        yield return null;
+        StringAssert.Contains("너무 달궈", hint.text);
+        Assert.Less(Read<float>(piece, "Temperature"), 0.05f);
+        HoldAndRelease(tools, "Heat", 3.6f);
+        Assert.IsTrue(Read<bool>(piece, "IsReady"));
+        Assert.AreEqual(3, member.TrainedSteps(Blacksmith));
+
+        // 모루로 옮기기 전과 쇠가 식은 뒤에는 두드릴 수 없다
+        StringAssert.Contains("화로에 있습니다", ReadBlocked("Strike 1"));
+        AssertReachable("Forge pick", new Vector3(-1.7f, 0f, 1f));
+        WorkOn(tools, "Forge pick");
+        for (int i = 1; i <= 5; i++)
+        {
+            AssertReachable("Strike " + i, new Vector3(-1.4f, 0f, -1.1f));
+        }
+        SetHeat(piece, 0.7f);
+        WorkOn(tools, "Strike 1");
+        WorkOn(tools, "Strike 2");
+        SetHeat(piece, 0.4f);
+        StringAssert.Contains("식었습니다", ReadBlocked("Strike 3"));
+        WorkOn(tools, "Strike 3");
+        Assert.IsFalse(Read<bool>(FindTarget("Strike 3"), "IsDone"));
+
+        // 다시 달구면 앞서 두드린 횟수는 남는다
+        AssertReachable("Reheat", new Vector3(-1.7f, 0f, 1f));
+        WorkOn(tools, "Reheat");
+        Assert.IsTrue(course.Find("Share in the forge").gameObject.activeSelf);
+        Assert.IsFalse(course.Find("Share on the anvil").gameObject.activeSelf);
+        HoldAndRelease(tools, "Reheat", 1.8f);
+        Assert.IsTrue(course.Find("Share on the anvil").gameObject.activeSelf);
+        Assert.IsFalse(course.Find("Share in the forge").gameObject.activeSelf);
+        Assert.IsTrue(Read<bool>(piece, "IsReady"));
+        StringAssert.Contains("단조  3/6", progress.text);
+        for (int i = 3; i <= 5; i++)
+        {
+            WorkOn(tools, "Strike " + i);
+        }
+        Assert.AreEqual(4, member.TrainedSteps(Blacksmith));
+
+        // 기름, 재, 물 순서로만 식힌다
+        StringAssert.Contains("재 속에서", ReadBlocked("Water trough"));
+        StringAssert.Contains("기름통", ReadBlocked("Ash box"));
+        AssertReachable("Oil bath", new Vector3(2.8f, 0f, 0.9f));
+        WorkOn(tools, "Oil bath");
+        AssertReachable("Ash box", new Vector3(2.8f, 0f, -0.6f));
+        WorkOn(tools, "Ash box");
+        AssertReachable("Water trough", new Vector3(2.6f, 0f, -2.6f));
+        WorkOn(tools, "Water trough");
+        WorkOn(tools, "Water trough");
+        Assert.AreEqual(0f, Read<float>(piece, "Temperature"));
+        Assert.IsTrue(course.Find("Share on the grindstone").gameObject.activeSelf);
+        Assert.AreEqual(5, member.TrainedSteps(Blacksmith));
+        Assert.IsFalse(gauge.activeSelf);
+
+        // 완성도 90%에서 마친다
+        AssertReachable("Grindstone edge", new Vector3(3.7f, 0f, 1.7f));
+        HoldAndRelease(tools, "Grindstone edge", 4f);
+        StringAssert.EndsWith("연마  80%", progress.text);
+        Assert.IsFalse(member.HasLicense(Blacksmith));
+        HoldAndRelease(tools, "Grindstone edge", 0.6f);
+        Assert.IsTrue(member.HasLicense(Blacksmith));
+        yield return null;
+        yield return null;
+        Assert.AreEqual("대장장이 자격을 얻었습니다", progress.text);
+        Call(entrance, "BeginCrossing", ExitOf(entrance, 2));
         yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", PlaceName(entrance));
         yield return new ExitPlayMode();
