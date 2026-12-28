@@ -21,7 +21,7 @@ Unity Hub에서 저장소 안의 `Medieval Cleaner Simulator` 폴더를 추가�
 | `Assets/_Project/Scenes/Main.unity` | 게임 플레이 개발 시작점 | 1 |
 | `Assets/_Project/Scenes/TestScenes/Cleaning_Test.unity` | 청소 기능 단독 검증용 | 제외 |
 
-테스트 씬 13개를 `Assets/_Project/Scenes/TestScenes/`로 이동했다. 씬을 추가할 때도 이 폴더를 사용하고 Build Profiles의 Scene List에는 Lobby와 Main만 있는지 확인한다.
+기존 작업에서 테스트 씬 13개를 `Assets/_Project/Scenes/TestScenes/`로 이동했다. 새 기능을 확인할 때는 기존 게임 씬·공용 검증 씬·프리팹·자동 테스트를 재사용하며, 검증용 씬을 자동 생성하거나 복제하지 않는다. 새 테스트 씬은 사용자가 생성을 명시적으로 요청한 경우에만 이 폴더에 만든다. Build Profiles의 Scene List에는 Lobby와 Main만 있는지 확인한다. 기존 테스트 씬은 유지하며, 통합·삭제가 필요하면 [파일 정리 가이드](../file-organization.md)를 따른다.
 
 Lobby의 게임 시작 버튼을 누르면 Main으로 이동한다. Main은 [주인공 집](first-morning.md)에서 Player 프리팹의 1인칭 카메라로 시작한다.
 
@@ -31,3 +31,9 @@ Lobby의 게임 시작 버튼을 누르면 Main으로 이동한다. Main은 [주
 - Package Manager의 프로젝트 패키지 목록에서 UniRx를 확인한다. Build Profiles의 Scene List에서 Lobby와 Main의 순서를 확인한다. Cleaning_Test는 Project 창에서 직접 열어 Play 한다.
 - Unity 배치 검증에서 세 씬을 각각 열어 활성 카메라를 확인했다. 빌드 씬 순서, 테스트 씬 제외, UniRx의 값 발행과 구독 수신도 확인했다.
 - PlayMode 검증에서 Lobby와 Main을 차례로 로드하고 활성 씬 이름과 카메라를 확인했다. [Test Runner 임시 씬 검증 기록](../troubleshooting/playmode-build-scene-count.md)
+
+## 검증 환경 재사용 규칙
+
+- 변경 파일: `AGENTS.md`, `docs/developer-workflow.md`, `docs/file-organization.md`, 이 문서.
+- 결정: 기능별 새 Test 씬 생성 의무를 제거하고 기존 환경 재사용을 기본으로 한다. 새 테스트 씬은 사용자 명시 요청이 있을 때만 만든다. PR #78의 기존 승인된 탐색 씬은 유지하며, 기존 씬이나 테스트를 삭제하지 않았다.
+- 검증: 문서 간 규칙 일치, 로컬 Markdown 링크 대상과 `git diff --check`를 확인했다. 이번 규칙 변경에는 Unity 코드·에셋 변경이 없어 Unity 검사는 추가로 실행하지 않았다.
