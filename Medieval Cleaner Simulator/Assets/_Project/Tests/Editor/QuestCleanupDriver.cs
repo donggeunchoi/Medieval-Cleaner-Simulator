@@ -12,6 +12,9 @@ internal static class QuestCleanupDriver
 {
     internal const float TimeLimit = 15f;
     private const float EyeHeight = 1.62f;
+    private const float TableHeight = 1.5f;
+    private const int AimTurns = 8;
+    private const int BagCapacity = 10;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public;
     private static readonly string[] tools = { "Broom", "Mop", "Brush", "Cloth" };
 
@@ -77,7 +80,7 @@ internal static class QuestCleanupDriver
         Assert.IsNotEmpty(items);
         for (int i = 0; i < items.Length; i++)
         {
-            AimAt(items[i].GetComponent<BoxCollider>(), _distance);
+            AimAtLitter(items[i].GetComponent<BoxCollider>(), _distance);
             Use(true, true);
             Assert.IsTrue((bool)busy.GetValue(bag), "조준한 물건을 집지 못했다: " + items[i].name);
             float limit = Time.realtimeSinceStartup + TimeLimit;
@@ -86,8 +89,29 @@ internal static class QuestCleanupDriver
                 Call(bag, "Tick");
                 yield return null;
             }
-            Assert.AreEqual(i + 1, (int)count.GetValue(bag));
+            // 가득 차면 보자기가 저절로 보따리로 묶이고 다시 비어 있다
+            Assert.AreEqual((i + 1) % BagCapacity, (int)count.GetValue(bag));
             Assert.IsFalse(items[i].gameObject.activeSelf);
+        }
+        Assert.AreEqual(items.Length / BagCapacity, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));
+    }
+
+    // 벽이나 가구 옆에 떨어진 쓰레기는 앞쪽(-Z)이 막혀 있으면 보이는 쪽으로 돌아가 조준한다
+    private static void AimAtLitter(Collider _target, float _distance)
+    {
+        Vector3 point = _target.bounds.center;
+        float floor = point.y < TableHeight ? 0f : point.y;
+        Transform view = Hands().transform;
+        for (int turn = 0; turn < AimTurns; turn++)
+        {
+            Vector3 back = Quaternion.Euler(0f, 360f * turn / AimTurns, 0f) * Vector3.back;
+            view.position = new Vector3(point.x, floor + EyeHeight, point.z) + back * _distance;
+            view.LookAt(point);
+            Physics.SyncTransforms();
+            if (Physics.Raycast(view.position, view.forward, out RaycastHit hit, EyeHeight * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider == _target)
+            {
+                return;
+            }
         }
     }
 

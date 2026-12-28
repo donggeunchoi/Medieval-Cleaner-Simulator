@@ -630,6 +630,8 @@ MonoBehaviour:
   - {fileID: 1392039832}
   - {fileID: 1392039831}
   - {fileID: 1392039830}
+  - {fileID: 1392039799}
+  - {fileID: 1392039798}
   - {fileID: 1392039829}
   - {fileID: 1392039828}
   - {fileID: 1392039827}
@@ -658,29 +660,6 @@ MonoBehaviour:
   - {fileID: 1392039804}
   - {fileID: 1392039803}
   - {fileID: 1392039802}
-  - {fileID: 1392039801}
-  - {fileID: 1392039800}
-  - {fileID: 1392039799}
-  - {fileID: 1392039798}
-  - {fileID: 1392039797}
-  - {fileID: 1392039796}
-  - {fileID: 1392039795}
-  - {fileID: 1392039794}
-  - {fileID: 1392039793}
-  - {fileID: 1392039792}
-  - {fileID: 1392039791}
-  - {fileID: 1392039790}
-  - {fileID: 1392039789}
-  - {fileID: 1392039788}
-  - {fileID: 1392039787}
-  - {fileID: 1392039786}
-  - {fileID: 1392039785}
-  - {fileID: 1392039784}
-  - {fileID: 1392039783}
-  - {fileID: 1392039782}
-  - {fileID: 1392039781}
-  - {fileID: 1392039780}
-  - {fileID: 1392039779}
   - {fileID: 1392039778}
   - {fileID: 1392039777}
   - {fileID: 1392039776}
@@ -701,8 +680,29 @@ MonoBehaviour:
   - {fileID: 1392039761}
   - {fileID: 1392039760}
   - {fileID: 1392039759}
+  - {fileID: 1392039797}
+  - {fileID: 1392039796}
+  - {fileID: 1392039795}
+  - {fileID: 1392039794}
+  - {fileID: 1392039793}
+  - {fileID: 1392039792}
+  - {fileID: 1392039791}
+  - {fileID: 1392039790}
+  - {fileID: 1392039789}
+  - {fileID: 1392039788}
+  - {fileID: 1392039787}
+  - {fileID: 1392039786}
+  - {fileID: 1392039785}
+  - {fileID: 1392039784}
+  - {fileID: 1392039783}
+  - {fileID: 1392039782}
+  - {fileID: 1392039781}
+  - {fileID: 1392039801}
+  - {fileID: 1392039800}
   - {fileID: 1392039758}
   - {fileID: 1392039757}
+  - {fileID: 1392039780}
+  - {fileID: 1392039779}
   percentages:
   - {fileID: 1143610377}
   - {fileID: 883954349}
@@ -712,6 +712,7 @@ MonoBehaviour:
   plans: []
   debris: {fileID: 823235514}
   preview: {fileID: 585734122}
+  previewFloors: []
 --- !u!114 &397688449
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1060,6 +1061,116 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 523912433}
   m_Mesh: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+--- !u!114 &527677545 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 6783744729493176898, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677546 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8327344307034339294, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677547 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 3778943163543812464, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677548 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 197158104655296356, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677549 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 5279526793077235489, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677550 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2732117034440416856, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677551 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2592746019859885998, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677552 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8945769124989366250, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677553 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 8389548825411789059, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
+--- !u!114 &527677554 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 1432703109000225798, guid: 4fbb771b8e95a7645b4e08d56f519d2b, type: 3}
+  m_PrefabInstance: {fileID: 1392039756}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4ecb5521f104be04892e6f155e3ff2d1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::HandItem
 --- !u!1 &585734120
 GameObject:
   m_ObjectHideFlags: 0
@@ -1118,6 +1229,8 @@ MonoBehaviour:
   - {fileID: 1392039832}
   - {fileID: 1392039831}
   - {fileID: 1392039830}
+  - {fileID: 1392039799}
+  - {fileID: 1392039798}
   - {fileID: 1392039829}
   - {fileID: 1392039828}
   - {fileID: 1392039827}
@@ -1146,29 +1259,6 @@ MonoBehaviour:
   - {fileID: 1392039804}
   - {fileID: 1392039803}
   - {fileID: 1392039802}
-  - {fileID: 1392039801}
-  - {fileID: 1392039800}
-  - {fileID: 1392039799}
-  - {fileID: 1392039798}
-  - {fileID: 1392039797}
-  - {fileID: 1392039796}
-  - {fileID: 1392039795}
-  - {fileID: 1392039794}
-  - {fileID: 1392039793}
-  - {fileID: 1392039792}
-  - {fileID: 1392039791}
-  - {fileID: 1392039790}
-  - {fileID: 1392039789}
-  - {fileID: 1392039788}
-  - {fileID: 1392039787}
-  - {fileID: 1392039786}
-  - {fileID: 1392039785}
-  - {fileID: 1392039784}
-  - {fileID: 1392039783}
-  - {fileID: 1392039782}
-  - {fileID: 1392039781}
-  - {fileID: 1392039780}
-  - {fileID: 1392039779}
   - {fileID: 1392039778}
   - {fileID: 1392039777}
   - {fileID: 1392039776}
@@ -1189,9 +1279,40 @@ MonoBehaviour:
   - {fileID: 1392039761}
   - {fileID: 1392039760}
   - {fileID: 1392039759}
+  - {fileID: 1392039797}
+  - {fileID: 1392039796}
+  - {fileID: 1392039795}
+  - {fileID: 1392039794}
+  - {fileID: 1392039793}
+  - {fileID: 1392039792}
+  - {fileID: 1392039791}
+  - {fileID: 1392039790}
+  - {fileID: 1392039789}
+  - {fileID: 1392039788}
+  - {fileID: 1392039787}
+  - {fileID: 1392039786}
+  - {fileID: 1392039785}
+  - {fileID: 1392039784}
+  - {fileID: 1392039783}
+  - {fileID: 1392039782}
+  - {fileID: 1392039781}
+  - {fileID: 1392039801}
+  - {fileID: 1392039800}
   - {fileID: 1392039758}
   - {fileID: 1392039757}
-  litter: []
+  - {fileID: 1392039780}
+  - {fileID: 1392039779}
+  litter:
+  - {fileID: 527677554}
+  - {fileID: 527677553}
+  - {fileID: 527677552}
+  - {fileID: 527677551}
+  - {fileID: 527677550}
+  - {fileID: 527677549}
+  - {fileID: 527677548}
+  - {fileID: 527677547}
+  - {fileID: 527677546}
+  - {fileID: 527677545}
   pullTargets: []
   fill: {fileID: 1770397441}
   percentage: {fileID: 1126829848}

@@ -188,23 +188,23 @@ public sealed class WorkCycleTests
         Assert.IsTrue(fields.All(_field => !_field.gameObject.activeSelf));
         var order = new SerializedObject(cycle).FindProperty("fields");
         Assert.AreEqual(17, order.arraySize);
-        CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 6);
+        CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 14, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 29, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(7).objectReferenceValue, "22", 57, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(8).objectReferenceValue, "64", 76, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(9).objectReferenceValue, "32", 183, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(10).objectReferenceValue, "04", 105, 8);
-        CheckField((QuestField)order.GetArrayElementAtIndex(11).objectReferenceValue, "65", 86, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(12).objectReferenceValue, "07", 299, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(13).objectReferenceValue, "40", 215, 8);
-        CheckField((QuestField)order.GetArrayElementAtIndex(14).objectReferenceValue, "09", 137, 0);
-        CheckField((QuestField)order.GetArrayElementAtIndex(15).objectReferenceValue, "12", 241, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(16).objectReferenceValue, "11", 347, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 14, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 29, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(7).objectReferenceValue, "22", 57, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(8).objectReferenceValue, "64", 76, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(9).objectReferenceValue, "32", 80, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(10).objectReferenceValue, "04", 80, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(11).objectReferenceValue, "65", 86, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(12).objectReferenceValue, "07", 80, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(13).objectReferenceValue, "40", 80, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(14).objectReferenceValue, "09", 80, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(15).objectReferenceValue, "12", 69, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(16).objectReferenceValue, "11", 80, 20);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
         var hands = roots.SelectMany(_root => _root.GetComponentsInChildren<PlayerHands>(true)).Single();
         Assert.IsNotNull(new SerializedObject(hands).FindProperty("broomItem").objectReferenceValue);
@@ -269,7 +269,11 @@ public sealed class WorkCycleTests
         Assert.Less(((RectTransform)map.transform.Find("Pin-Player")).anchoredPosition.magnitude, 140f);
         var field = Object.FindAnyObjectByType<QuestField>();
         Assert.Less(Vector3.Distance(player.transform.position, field.Entry.position), 0.5f);
-        StringAssert.Contains("6 / 6", remaining.text);
+        StringAssert.Contains("16 / 16", remaining.text);
+        foreach (var item in field.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "남문 마구간"));
         Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "의뢰 현장"));
 
@@ -334,16 +338,16 @@ public sealed class WorkCycleTests
         Assert.IsTrue(map.transform.Find("Plan 03").gameObject.activeInHierarchy);
         Assert.AreEqual("03", tower.LetterId);
         Assert.Less(Vector3.Distance(player.transform.position, tower.Entry.position), 0.5f);
-        StringAssert.Contains("12 / 12", remaining.text);
+        StringAssert.Contains("16 / 16", remaining.text);
         var feathers = tower.GetComponentsInChildren<HandItem>();
         var droppings = tower.GetComponentsInChildren<FloorDirt>();
         Clean(droppings[0], "Mop", 1f);
-        StringAssert.Contains("12 / 12", remaining.text);
+        StringAssert.Contains("16 / 16", remaining.text);
         foreach (var dropping in droppings)
         {
             Clean(dropping, "Brush", 1f);
         }
-        StringAssert.Contains("6 / 12", remaining.text);
+        StringAssert.Contains("10 / 16", remaining.text);
         Assert.AreEqual(feathers.Length * 8, MapDebris().Length, "남은 깃털만 테두리와 함께 그린다");
         Assert.AreEqual(EQuestPhase.Working, quest.Phase);
         foreach (var feather in feathers)
@@ -429,7 +433,11 @@ public sealed class WorkCycleTests
         var scriptorium = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 16").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, scriptorium.Entry.position), 0.5f);
-        StringAssert.Contains("10 / 10", remaining.text);
+        StringAssert.Contains("20 / 20", remaining.text);
+        foreach (var item in scriptorium.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         foreach (var spill in scriptorium.GetComponentsInChildren<FloorDirt>())
         {
             Clean(spill, "Mop", 1f);
@@ -451,7 +459,11 @@ public sealed class WorkCycleTests
         var mill = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 19").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, mill.Entry.position), 0.5f);
-        StringAssert.Contains("11 / 11", remaining.text);
+        StringAssert.Contains("21 / 21", remaining.text);
+        foreach (var item in mill.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         foreach (var flour in mill.GetComponentsInChildren<FloorDirt>())
         {
             Clean(flour, "Mop", 1f);
@@ -473,7 +485,11 @@ public sealed class WorkCycleTests
         var shop = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 21").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, shop.Entry.position), 0.5f);
-        StringAssert.Contains("14 / 14", remaining.text);
+        StringAssert.Contains("24 / 24", remaining.text);
+        foreach (var item in shop.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         Assert.IsNotEmpty(MapDebris(), "톱밥이 지도에 보인다");
         foreach (var sawdust in shop.GetComponentsInChildren<FloorDirt>())
         {
@@ -505,7 +521,11 @@ public sealed class WorkCycleTests
         var quay = Object.FindAnyObjectByType<QuestField>();
         Assert.IsTrue(map.transform.Find("Plan 18").gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, quay.Entry.position), 0.5f);
-        StringAssert.Contains("29 / 29", remaining.text);
+        StringAssert.Contains("39 / 39", remaining.text);
+        foreach (var item in quay.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         Assert.AreNotEqual(villageSky, RenderSettings.skybox);
         Assert.IsTrue(RenderSettings.fog);
         Assert.IsFalse(villageSun.enabled);
@@ -538,7 +558,11 @@ public sealed class WorkCycleTests
         Transform watchPlan = map.transform.Find("Plan 22");
         Assert.IsTrue(watchPlan.gameObject.activeInHierarchy);
         Assert.Less(Vector3.Distance(player.transform.position, watchtower.Entry.position), 0.5f);
-        StringAssert.Contains("57 / 57", remaining.text);
+        StringAssert.Contains("67 / 67", remaining.text);
+        foreach (var item in watchtower.GetComponentsInChildren<HandItem>())
+        {
+            yield return Collect(item);
+        }
         Assert.AreNotEqual(villageSky, RenderSettings.skybox);
         Assert.IsFalse(villageSun.enabled);
         Assert.IsTrue(watchPlan.Find("Floor 1").gameObject.activeSelf);
@@ -566,35 +590,35 @@ public sealed class WorkCycleTests
 
         // 완료한 의뢰를 다시 맡으면 현장이 처음 상태로 돌아오고 보상도 다시 나온다
         silver = user.Silver;
-        yield return Repeat("13", "6 / 6");
+        yield return Repeat("13", "16 / 16");
         Assert.AreEqual(silver + 15, user.Silver);
-        yield return Repeat("03", "12 / 12");
+        yield return Repeat("03", "16 / 16");
         Assert.AreEqual(silver + 15 + 22, user.Silver);
         yield return Repeat("66", "28 / 28");
         var loadingImage = cycle.GetComponentInChildren<QuestLoadingView>(true).transform.Find("Location").GetComponent<RawImage>();
         Assert.AreNotEqual(bakeryImage, loadingImage.texture);
         yield return Repeat("66", "28 / 28");
         Assert.AreEqual(bakeryImage, loadingImage.texture);
-        yield return Repeat("16", "10 / 10");
+        yield return Repeat("16", "20 / 20");
         Assert.AreNotEqual(scriptoriumImage, loadingImage.texture);
-        yield return Repeat("19", "11 / 11");
+        yield return Repeat("19", "21 / 21");
         Assert.AreNotEqual(millImage, loadingImage.texture);
-        yield return Repeat("21", "14 / 14");
+        yield return Repeat("21", "24 / 24");
         Assert.AreNotEqual(carpentryImage, loadingImage.texture);
-        yield return Repeat("18", "29 / 29");
+        yield return Repeat("18", "39 / 39");
         Assert.AreNotEqual(quayImage, loadingImage.texture);
-        yield return Repeat("22", "57 / 57");
+        yield return Repeat("22", "67 / 67");
         Assert.AreNotEqual(watchtowerImage, loadingImage.texture);
-        yield return Repeat("64", "76 / 76");
+        yield return Repeat("64", "86 / 86");
         Assert.AreEqual("경험치  10", experience.text);
-        yield return Repeat("32", "183 / 183");
+        yield return Repeat("32", "100 / 100");
         Assert.AreEqual(silver + 15 + 22 + 32 * 2 + 18 + 16 + 18 + 25 + 20 + 18 + 28, user.Silver);
         Assert.AreEqual(2, user.GetReputation());
         Assert.AreEqual(30, user.GetEXP());
         Assert.AreEqual("평판  2", reputation.text);
         Assert.AreEqual("경험치  30", experience.text);
         Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11", Posted());
-        yield return Repeat("13", "6 / 6");
+        yield return Repeat("13", "16 / 16");
         Assert.AreEqual("경험치  40", experience.text);
         StoreManager.Instance.StartNewGame();
         yield return null;
@@ -621,8 +645,8 @@ public sealed class WorkCycleTests
         var map = Object.FindAnyObjectByType<MapDebrisView>().transform.parent;
         Material sky = RenderSettings.skybox;
         Assert.IsFalse(quest.Accept("04").Ok, "마구간 전에는 잠겨 있다");
-        yield return Repeat("13", "6 / 6");
-        foreach (var (id, count, reward) in new[] { ("04", 113, 28), ("65", 86, 26) })
+        yield return Repeat("13", "16 / 16");
+        foreach (var (id, count, reward) in new[] { ("04", 100, 28), ("65", 96, 26) })
         {
             int silver = user.Silver;
             Assert.IsTrue(quest.Accept(id).Ok);
@@ -695,8 +719,8 @@ public sealed class WorkCycleTests
         yield return null;
         yield return null;
         yield return FinishStable("07", "40");
-        yield return RunFromBoardToReward("07", 309, 35);
-        yield return RunFromBoardToReward("40", 223, 36);
+        yield return RunFromBoardToReward("07", 100, 35);
+        yield return RunFromBoardToReward("40", 100, 36);
         yield return new ExitPlayMode();
     }
 
@@ -709,12 +733,12 @@ public sealed class WorkCycleTests
         yield return null;
         yield return null;
         yield return FinishStable("09", "12");
-        yield return RunFromBoardToReward("09", 137, 32);
-        yield return RunFromBoardToReward("12", 262, 60);
+        yield return RunFromBoardToReward("09", 100, 32);
+        yield return RunFromBoardToReward("12", 100, 60);
         yield return new ExitPlayMode();
     }
 
-    // 오염이 가장 많은 성당 지하 납골당. 바닥 오염과 돌조각만으로 끝난다
+    // 구역이 가장 많은 성당 지하 납골당. 바닥 오염과 돌조각만으로 끝난다
     [UnityTest]
     public IEnumerator CryptRunsFromBoardToReward()
     {
@@ -723,7 +747,7 @@ public sealed class WorkCycleTests
         yield return null;
         yield return null;
         yield return FinishStable("11");
-        yield return RunFromBoardToReward("11", 357, 45);
+        yield return RunFromBoardToReward("11", 100, 45);
         yield return new ExitPlayMode();
     }
 
@@ -762,7 +786,7 @@ public sealed class WorkCycleTests
         {
             Assert.IsFalse(QuestManager.Instance.Accept(id).Ok, "마구간 전에는 잠겨 있다");
         }
-        yield return Repeat("13", "6 / 6");
+        yield return Repeat("13", "16 / 16");
     }
 
     private static IEnumerator RunFromBoardToReward(string _id, int _count, int _reward)
@@ -921,12 +945,12 @@ public sealed class WorkCycleTests
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "골목의 햇빛이 집까지 따라오지 않는다");
         Assert.IsTrue(AcceptByAiming("32"), "집 게시판에서 뱃사공 오두막을 수락한다");
-        yield return FinishField(168);
+        yield return FinishField(65);
         Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20 + 18 + 28, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "강가의 달밤이 집까지 따라오지 않는다");
         Assert.IsTrue(AcceptByAiming("04"), "집 게시판에서 대장간을 수락한다");
-        yield return FinishField(89);
+        yield return FinishField(64);
         Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20 + 18 + 28 + 28, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "대장간의 하늘이 집까지 따라오지 않는다");
@@ -937,32 +961,32 @@ public sealed class WorkCycleTests
         Assert.AreEqual(sky, RenderSettings.skybox, "공방의 하늘이 집까지 따라오지 않는다");
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("07"), "집 게시판에서 기사 훈련장을 수락한다");
-        yield return FinishField(291);
+        yield return FinishField(72);
         Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20 + 18 + 28 + 28 + 26 + 35, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "훈련장의 하늘이 집까지 따라오지 않는다");
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("40"), "집 게시판에서 양봉장을 수락한다");
-        yield return FinishField(203);
+        yield return FinishField(68);
         Assert.AreEqual(silver + 15 + 18 + 16 + 18 + 25 + 20 + 18 + 28 + 28 + 26 + 35 + 36, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "양봉장의 하늘이 집까지 따라오지 않는다");
         silver = user.Silver;
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("09"), "집 게시판에서 항구 여관을 수락한다");
-        yield return FinishField(122);
+        yield return FinishField(65);
         Assert.AreEqual(silver + 32, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "항구의 하늘이 집까지 따라오지 않는다");
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("12"), "집 게시판에서 왕궁 대광장을 수락한다");
-        yield return FinishField(241);
+        yield return FinishField(69);
         Assert.AreEqual(silver + 32 + 60, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "광장의 하늘이 집까지 따라오지 않는다");
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("11"), "집 게시판에서 성당 지하 납골당을 수락한다");
-        yield return FinishField(347);
+        yield return FinishField(80);
         Assert.AreEqual(silver + 32 + 60 + 45, user.Silver);
         Assert.Less(Vector3.Distance(player.transform.position, home.position), 0.5f, "집으로 돌아온다");
         Assert.AreEqual(sky, RenderSettings.skybox, "납골당의 어둠이 집까지 따라오지 않는다");
@@ -1191,7 +1215,7 @@ public sealed class WorkCycleTests
         yield return null;
         // 씬에 배치한 원본만 남고 사본과 주운 쓰레기는 쌓이지 않는다
         Assert.AreEqual(17, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
-        Assert.AreEqual(62, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
+        Assert.AreEqual(240, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
         Assert.AreEqual(0, BundleCount());
         Assert.AreEqual(0, BagCount());
     }

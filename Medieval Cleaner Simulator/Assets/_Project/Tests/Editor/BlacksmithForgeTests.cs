@@ -13,9 +13,9 @@ public sealed class BlacksmithForgeTests
     private const string Folder = "Assets/_Project/Scenes/TestScenes/";
     private const string TestScene = Folder + "BlacksmithForgeInterior_Test.unity";
     private const string OutsideScene = Folder + "BlacksmithForge_Test.unity";
-    private const int DirtCount = 105;
+    private const int DirtCount = 80;
     private const int PaneCount = 16;
-    private const int ScrapCount = 8;
+    private const int ScrapCount = 20;
     private const float FloorHeight = 4.4f;
     private const float EyeHeight = 1.62f;
     private const float Reach = 2.5f;
@@ -52,7 +52,7 @@ public sealed class BlacksmithForgeTests
         {
             float low = floor * FloorHeight - 0.1f;
             int count = dirt.Count(_item => _item.transform.position.y >= low && _item.transform.position.y < low + FloorHeight);
-            Assert.GreaterOrEqual(count, 25, (floor + 1) + "층");
+            Assert.GreaterOrEqual(count, 20, (floor + 1) + "층");
         }
     }
 
@@ -191,11 +191,11 @@ public sealed class BlacksmithForgeTests
         yield return null;
         // 시험은 카메라만 옮기므로 입구에 남은 몸통이 조준을 가리지 않게 끈다
         Object.FindAnyObjectByType<CharacterController>().enabled = false;
-        yield return QuestCleanupDriver.CleanAll("1F charcoal before the west", "Broom", 0.9f);
+        yield return QuestCleanupDriver.CleanAll("1F charcoal by the west forge", "Broom", 0.9f);
         yield return QuestCleanupDriver.CleanAll("1F scale by Odo", "Broom", 0.9f);
         yield return QuestCleanupDriver.CleanAll("1F ash before the furnace", "Broom", 0.9f);
-        yield return QuestCleanupDriver.CleanAll("1F soot by the west", "Cloth", 0.9f);
-        yield return QuestCleanupDriver.CleanAll("1F grease east", "Cloth", 0.9f);
+        yield return QuestCleanupDriver.CleanAll("1F soot by the furnace", "Cloth", 0.9f);
+        yield return QuestCleanupDriver.CleanAll("1F handprints by the store door", "Cloth", 0.9f);
         yield return QuestCleanupDriver.CleanAll("1F rust by the ingots", "Brush", 0.9f);
         yield return QuestCleanupDriver.CleanAll("1F rust in the hall", "Brush", 0.9f);
         yield return QuestCleanupDriver.CleanAll("1F mud at the door", "Mop", 0.9f);
@@ -205,11 +205,11 @@ public sealed class BlacksmithForgeTests
         yield return QuestCleanupDriver.CleanAll("2F soot by the rail", "Cloth", 0.9f, FloorHeight);
         yield return QuestCleanupDriver.CleanAll("2F straw by the south", "Broom", 0.9f, FloorHeight);
         yield return QuestCleanupDriver.CleanAll("2F ale", "Mop", 0.9f, FloorHeight);
-        yield return QuestCleanupDriver.CleanAll("2F rust", "Brush", 0.9f, FloorHeight);
+        yield return QuestCleanupDriver.CleanAll("2F wax by the drafting desk", "Brush", 0.9f, FloorHeight);
         yield return new ExitPlayMode();
     }
 
-    // 의뢰서의 쇳조각 여덟 개는 보자기 하나에 모두 담긴다
+    // 의뢰서의 쇳조각은 보자기에 담기고 열 개마다 보따리로 묶인다
     [UnityTest]
     public IEnumerator EveryScrap_FitsInTheBag()
     {

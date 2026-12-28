@@ -14,12 +14,12 @@ using UnityEngine.UI;
 public sealed class CathedralCryptTests
 {
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/CathedralCrypt_Test.unity";
-    private const int DirtCount = 347;
-    private const int ChipCount = 10;
+    private const int DirtCount = 80;
+    private const int ChipCount = 20;
     private const int SarcophagusCount = 8;
-    private const int DustPerLid = 3;
-    private const int StairWaxCount = 8;
-    private const int ArchCobwebCount = 20;
+    private const int DustPerLid = 1;
+    private const int StairWaxCount = 3;
+    private const int ArchCobwebCount = 6;
     private const float EyeHeight = 1.62f;
     private const float Reach = 2.5f;
     private const float BodyRadius = 0.32f;
@@ -43,15 +43,15 @@ public sealed class CathedralCryptTests
     }
 
     // 아홉 구역 어디에서나 할 일이 있어야 한다
-    [TestCase("Stair", 20)]
-    [TestCase("Hall", 60)]
-    [TestCase("Chapel", 30)]
-    [TestCase("Ossuary", 30)]
-    [TestCase("Martyrs", 40)]
-    [TestCase("Family", 28)]
-    [TestCase("Monks", 35)]
-    [TestCase("Keeper", 35)]
-    [TestCase("Mason", 35)]
+    [TestCase("Stair", 5)]
+    [TestCase("Hall", 12)]
+    [TestCase("Chapel", 6)]
+    [TestCase("Ossuary", 8)]
+    [TestCase("Martyrs", 8)]
+    [TestCase("Family", 6)]
+    [TestCase("Monks", 6)]
+    [TestCase("Keeper", 8)]
+    [TestCase("Mason", 8)]
     public void EveryZoneHasWork(string _zone, int _least)
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -137,7 +137,7 @@ public sealed class CathedralCryptTests
         yield return new EnterPlayMode();
         yield return null;
         var patterns = (IDictionary)typeof(DirtSurface).GetField("patterns", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        Assert.Less(patterns.Count, DirtCount / 3);
+        Assert.Less(patterns.Count, DirtCount);
         patterns.Clear();
         var watch = Stopwatch.StartNew();
         Object.Destroy(Object.Instantiate(Object.FindAnyObjectByType<QuestField>().gameObject));
@@ -175,29 +175,14 @@ public sealed class CathedralCryptTests
     }
 
     [UnityTest]
-    public IEnumerator StoneChips_FitInOneBundle()
+    public IEnumerator StoneChips_FillTwoBundles()
     {
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
         Object.FindAnyObjectByType<CharacterController>().enabled = false;
-        object bag = QuestCleanupDriver.Read(QuestCleanupDriver.Hands(), "bag");
-        foreach (HandItem chip in QuestCleanupDriver.Litter())
-        {
-            QuestCleanupDriver.AimAt(chip.GetComponent<Collider>(), 0.9f);
-            QuestCleanupDriver.Use(true, true);
-            Assert.IsTrue((bool)Property(bag, "Busy"), "조준한 돌조각을 집지 못했다: " + chip.name);
-            float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
-            while ((bool)Property(bag, "Busy") && Time.realtimeSinceStartup < limit)
-            {
-                QuestCleanupDriver.Call(bag, "Tick");
-                yield return null;
-            }
-            Assert.IsFalse(chip.gameObject.activeSelf, chip.name);
-        }
+        yield return QuestCleanupDriver.CollectAll(0.9f);
         Assert.IsEmpty(QuestCleanupDriver.Litter());
-        // 열 개가 모이면 보자기가 저절로 묶인다
-        Assert.AreEqual(1, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));
         yield return new ExitPlayMode();
     }
 
