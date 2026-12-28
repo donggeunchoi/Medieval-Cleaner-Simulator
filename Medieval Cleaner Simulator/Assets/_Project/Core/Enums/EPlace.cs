@@ -6,4 +6,6 @@ public enum EPlace
     Shop,
     // 조경 실습장
     Garden,
+    // 마차 정비소
+    WagonYard,
 }

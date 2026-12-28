@@ -8,7 +8,7 @@ using UnityEngine.UI;
 public sealed class LicenseTraining : MonoBehaviour
 {
     [SerializeField] private PlayerHands hands;
-    [SerializeField] private GardenTools garden;
+    [SerializeField] private PracticeTools tools;
     // 상점 실내나 실습장에 꺼 둔 실습 원본. 준비된 라이선스마다 하나씩 연결한다
     [SerializeField] private TrainingCourse[] courses;
     [SerializeField] private GameObject panel;
@@ -16,12 +16,15 @@ public sealed class LicenseTraining : MonoBehaviour
     [SerializeField] private Text progress;
     [SerializeField] private Text hint;
     [SerializeField, Min(0f)] private float resultSeconds = 5f;
+    [SerializeField, Min(0f)] private float warningSeconds = 4f;
 
     private readonly SerialDisposable hideTimer = new SerialDisposable();
     private UserManager user;
     private TrainingCourse course;
     private bool retraining;
     private bool finished;
+    private string warning;
+    private float warnedUntil;
 
     public bool Running => course != null;
 
@@ -73,11 +76,18 @@ public sealed class LicenseTraining : MonoBehaviour
         retraining = user.HasLicense(_licenseId);
         course.Begin(_step => !retraining && user.IsStepTrained(_licenseId, _step));
         course.ProgressChanged += OnProgress;
-        garden.Begin(course.GardenTargets);
+        course.Mistaken += OnMistaken;
+        tools.Begin(course.PracticeTargets);
         heading.text = EconomyCatalog.Licenses[_licenseId].Name + (retraining ? " 재교육" : " 실습");
         hideTimer.Disposable = Disposable.Empty;
         panel.SetActive(true);
         ShowProgress();
+    }
+
+    private void OnMistaken(string _reason)
+    {
+        warning = _reason;
+        warnedUntil = Time.time + warningSeconds;
     }
 
     private void OnProgress()
@@ -101,7 +111,7 @@ public sealed class LicenseTraining : MonoBehaviour
     // 조준한 대상의 안내가 먼저다. 없으면 아직 마치지 않은 단계 가운데 처음 쓰는 조작을 안내한다.
     private void ShowHint()
     {
-        string text = garden.Message;
+        string text = Time.time < warnedUntil ? warning : tools.Message;
         if (text == "")
         {
             int next = Enumerable.Range(0, course.StepCount).FirstOrDefault(_step => !course.IsDone(_step) && !user.KnowsControl(course.Control(_step)));
@@ -133,7 +143,9 @@ public sealed class LicenseTraining : MonoBehaviour
     private void Discard()
     {
         course.ProgressChanged -= OnProgress;
-        garden.End();
+        course.Mistaken -= OnMistaken;
+        warnedUntil = 0f;
+        tools.End();
         // 손에 든 실습 쓰레기와 보자기를 비운다
         hands.EmptyHands();
         course.Discard();

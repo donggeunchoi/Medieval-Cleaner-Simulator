@@ -3,16 +3,16 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// 조경 실습 동안 대여한 도구를 쓴다. 빈손으로 대상을 조준하고 좌클릭을 유지하면 맞는 도구가 손에 들린다.
-public sealed class GardenTools : MonoBehaviour
+// 실습 동안 대여한 도구를 쓴다. 빈손으로 대상을 조준하고 좌클릭을 유지하면 맞는 도구가 손에 들린다.
+public sealed class PracticeTools : MonoBehaviour
 {
     [Serializable]
     private sealed class Tool
     {
-        [SerializeField] internal EGardenWork work;
+        [SerializeField] internal EPracticeWork work;
         // 작업을 설명하는 짧은 안내
         [SerializeField] internal string hint;
-        // 카메라 아래에 꺼 둔 도구 모형. 맨손 작업은 비워 둔다
+        // 카메라 아래에 꺼 둔 도구 모형. 맨손으로 당기거나 살펴보는 작업은 비워 둔다
         [SerializeField] internal Transform model;
         // 오른손이 쥐는 자리
         [SerializeField] internal Transform grip;
@@ -26,15 +26,16 @@ public sealed class GardenTools : MonoBehaviour
     [SerializeField, Min(0f)] private float reach = 2.4f;
     [SerializeField, Min(0f)] private float mowRadius = 0.55f;
 
-    private IReadOnlyList<GardenTarget> targets = Array.Empty<GardenTarget>();
+    private IReadOnlyList<PracticeTarget> targets = Array.Empty<PracticeTarget>();
     private Quaternion[] rests;
-    private GardenTarget aimed;
+    private PracticeTarget aimed;
     private Tool active;
     private float strokeTime;
+    // 잘못된 부품을 고른 뒤에는 단추를 놓아야 다시 작업한다
+    private bool waitingForRelease;
 
     // 화면 가운데 아래에 보여 줄 안내. 대상이 없으면 비어 있다
     internal string Message { get; private set; } = "";
-    internal event Action<EGardenWork> Worked;
 
     private void Awake()
     {
@@ -42,7 +43,7 @@ public sealed class GardenTools : MonoBehaviour
         enabled = false;
     }
 
-    internal void Begin(IReadOnlyList<GardenTarget> _targets)
+    internal void Begin(IReadOnlyList<PracticeTarget> _targets)
     {
         targets = _targets;
         enabled = true;
@@ -50,7 +51,7 @@ public sealed class GardenTools : MonoBehaviour
 
     internal void End()
     {
-        targets = Array.Empty<GardenTarget>();
+        targets = Array.Empty<PracticeTarget>();
         enabled = false;
     }
 
@@ -77,7 +78,7 @@ public sealed class GardenTools : MonoBehaviour
             return;
         }
         Transform eyes = hands.transform;
-        if (Physics.Raycast(eyes.position, eyes.forward, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider.TryGetComponent(out GardenTarget found) && targets.Contains(found))
+        if (Physics.Raycast(eyes.position, eyes.forward, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider.TryGetComponent(out PracticeTarget found) && targets.Contains(found))
         {
             aimed = found;
         }
@@ -91,13 +92,13 @@ public sealed class GardenTools : MonoBehaviour
             Show(null);
             return;
         }
-        if (aimed.MustKeep)
+        if (aimed.Blocked.Length > 0)
         {
-            Message = aimed.KeepReason;
+            Message = aimed.Blocked;
             Show(null);
             return;
         }
-        EGardenWork kind = aimed.NextWork;
+        EPracticeWork kind = aimed.NextWork;
         Tool tool = tools.First(_tool => _tool.work == kind);
         Show(tool);
         if (tool.grip != null)
@@ -105,28 +106,30 @@ public sealed class GardenTools : MonoBehaviour
             hands.Arms.Hold(tool.grip);
         }
         Message = $"좌클릭 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
-        if (!_use)
+        if (!_use || waitingForRelease)
         {
+            waitingForRelease = _use;
             strokeTime = 0f;
             return;
         }
         Swing(tool, _delta);
-        GardenTarget target = aimed;
+        PracticeTarget target = aimed;
+        float before = target.Progress;
         target.Tick(_delta);
-        if (!target.IsDone && target.NextWork == kind)
+        if (target.IsMistake && target.Progress < before)
         {
+            waitingForRelease = true;
             return;
         }
-        if (kind == EGardenWork.Mow)
+        if (kind == EPracticeWork.Mow && target.IsDone)
         {
             MowAround(target.transform.position);
         }
-        Worked?.Invoke(kind);
     }
 
     private void MowAround(Vector3 _center)
     {
-        foreach (GardenTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == EGardenWork.Mow && Vector3.Distance(_target.transform.position, _center) <= mowRadius).ToArray())
+        foreach (PracticeTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == EPracticeWork.Mow && Vector3.Distance(_target.transform.position, _center) <= mowRadius).ToArray())
         {
             other.CompleteWork();
         }
@@ -157,7 +160,10 @@ public sealed class GardenTools : MonoBehaviour
         strokeTime += _delta;
         if (_tool.model == null)
         {
-            hands.Arms.Pull(aimed.Progress);
+            if (_tool.work != EPracticeWork.Inspect)
+            {
+                hands.Arms.Pull(aimed.Progress);
+            }
             return;
         }
         float swing = Mathf.Sin(strokeTime / _tool.strokeSeconds * Mathf.PI * 2f);

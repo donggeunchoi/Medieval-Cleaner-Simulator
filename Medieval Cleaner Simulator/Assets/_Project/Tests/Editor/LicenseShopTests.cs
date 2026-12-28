@@ -17,6 +17,7 @@ public sealed class LicenseShopTests
     private const string Managers = "Assets/_Project/Prefabs/Managers/EconomyManagers.prefab";
     private const string Manager = "LC-01";
     private const string Gardener = "LC-02";
+    private const string Wheelwright = "LC-03";
     private const float Limit = 10f;
 
     private GameObject root;
@@ -392,10 +393,11 @@ public sealed class LicenseShopTests
         var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
         Assert.AreEqual("잡초  0/10     잔디  0%     가지  0/9     모종  0/3", progress.text);
 
+        AssertOutlinesAreDrawable();
         // 서서 조준하면 다른 것에 가리지 않는다
         Physics.SyncTransforms();
-        GardenTarget[] all = Running().GetComponentsInChildren<GardenTarget>();
-        foreach (GardenTarget target in all)
+        PracticeTarget[] all = Running().GetComponentsInChildren<PracticeTarget>();
+        foreach (PracticeTarget target in all)
         {
             Vector3 center = target.GetComponent<Collider>().bounds.center;
             Vector3 eye = new Vector3(center.x, Running().transform.position.y + 1.6f, center.z - 1f);
@@ -406,9 +408,9 @@ public sealed class LicenseShopTests
         }
 
         // 남겨 둘 식물은 안내만 하고 진행되지 않는다
-        var tools = Object.FindAnyObjectByType<GardenTools>();
-        var aimed = typeof(GardenTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic);
-        GardenTarget lavender = FindTarget("Lavender 1");
+        var tools = Object.FindAnyObjectByType<PracticeTools>();
+        var aimed = typeof(PracticeTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic);
+        PracticeTarget lavender = FindTarget("Lavender 1");
         tools.enabled = false;
         aimed.SetValue(tools, lavender);
         Call(tools, "Work", true, 5f);
@@ -425,7 +427,7 @@ public sealed class LicenseShopTests
         Assert.AreEqual(1, member.TrainedSteps(Gardener));
 
         // 정원 문으로 나가면 상점으로 돌아오고, 이어하면 뽑은 잡초는 없다
-        Call(entrance, "BeginCrossing", (Transform)new SerializedObject(entrance).FindProperty("gardenGate").objectReferenceValue);
+        Call(entrance, "BeginCrossing", ExitOf(entrance, 0));
         yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", PlaceName(entrance));
         Assert.IsFalse(training.Running);
@@ -463,7 +465,7 @@ public sealed class LicenseShopTests
         // 모종은 심고 물을 줘야 한다
         for (int i = 1; i <= 3; i++)
         {
-            GardenTarget spot = FindTarget("Plant spot " + i);
+            PracticeTarget spot = FindTarget("Plant spot " + i);
             aimed.SetValue(tools, spot);
             Call(tools, "Work", true, 5f);
             Assert.IsFalse(Read<bool>(spot, "IsDone"), "물을 주기 전");
@@ -479,9 +481,182 @@ public sealed class LicenseShopTests
         yield return new ExitPlayMode();
     }
 
-    private static GardenTarget FindTarget(string _name)
+    // 조준한 대상에 시간을 넉넉히 주어 작업 하나를 마친다
+    private static void WorkOn(PracticeTools _tools, string _target)
     {
-        return Running().GetComponentsInChildren<GardenTarget>().Single(_target => _target.name == _name);
+        typeof(PracticeTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(_tools, FindTarget(_target));
+        Call(_tools, "Work", true, 5f);
+        Call(_tools, "Work", false, 0f);
+    }
+
+    // 플레이어가 설 수 있는 곳에서 가리지 않고 조준할 수 있는지 확인한다
+    private static void AssertReachable(string _target, Vector3 _stand)
+    {
+        Physics.SyncTransforms();
+        PracticeTarget target = FindTarget(_target);
+        Transform course = Running().transform;
+        Vector3 center = target.GetComponent<Collider>().bounds.center;
+        Vector3 eye = course.TransformPoint(new Vector3(_stand.x, 1.6f, _stand.z));
+        Assert.IsFalse(Physics.CheckCapsule(eye + Vector3.down * 1.2f, eye, 0.25f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore), _target + " 앞에 설 자리가 없다");
+        Assert.IsTrue(Physics.Raycast(eye, center - eye, out RaycastHit hit, 2.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide), _target);
+        Assert.AreEqual(_target, hit.collider.name);
+    }
+
+    // 조준 테두리는 게임 창에 포커스가 있을 때만 그린다. 배치 검사에서도 오류가 드러나도록 대상마다 직접 그려 본다
+    private static void AssertOutlinesAreDrawable()
+    {
+        var hands = Object.FindAnyObjectByType<PlayerHands>();
+        var camera = hands.GetComponent<Camera>();
+        var aimed = typeof(PlayerHands).GetField("mess", BindingFlags.Instance | BindingFlags.NonPublic);
+        var parts = typeof(PracticeTarget).GetField("parts", BindingFlags.Instance | BindingFlags.NonPublic);
+        var picture = new RenderTexture(64, 64, 24);
+        camera.targetTexture = picture;
+        foreach (PracticeTarget target in Running().GetComponentsInChildren<PracticeTarget>(true).Where(_target => !Read<bool>(_target, "MustKeep")))
+        {
+            var renderers = (Renderer[])parts.GetValue(target);
+            Assert.IsNotEmpty(renderers, target.name + ": 테두리를 그릴 모습이 없다");
+            Assert.Less(Vector3.Distance(renderers[0].bounds.center, target.transform.position), 1.3f, target.name);
+            aimed.SetValue(hands, target);
+            camera.Render();
+        }
+        aimed.SetValue(hands, null);
+        camera.targetTexture = null;
+        Object.Destroy(picture);
+    }
+
+    // 순서를 지켜 마차를 고친다. 잘못된 바퀴를 고르면 장착 단계만 처음부터 다시 한다
+    [UnityTest]
+    public IEnumerator WagonIsRepairedInOrder()
+    {
+        EditorSceneManager.OpenScene(Main);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        yield return WaitForControl(player);
+        var entrance = SkipMorning();
+        yield return null;
+        yield return null;
+        var member = UserManager.Instance;
+        EconomyTest.GrantSilver(member, 800);
+        member.AddReputation(8);
+        Assert.AreEqual(EPurchaseFailReason.Level, StoreManager.Instance.PurchaseLicense(Wheelwright).Reason, "레벨 9");
+        member.AddReputation(1);
+        Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Wheelwright).Ok);
+        Object.FindAnyObjectByType<ShopVisit>().OpenLicense(Wheelwright);
+        yield return null;
+        Click("BuyButton");
+        yield return WaitForControl(player);
+        yield return WaitForControl(player);
+        Assert.AreEqual("마차 정비소", PlaceName(entrance));
+        var training = Object.FindAnyObjectByType<LicenseTraining>();
+        var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
+        var hint = training.transform.Find("Panel/Hint").GetComponent<Text>();
+        var tools = Object.FindAnyObjectByType<PracticeTools>();
+        tools.enabled = false;
+        Assert.AreEqual("찾기  0/2     세척  0%     분리  0/2     차축  0/1     장착  0/4", progress.text);
+
+        AssertOutlinesAreDrawable();
+        // 멀쩡한 부품은 안내만 하고, 뒤 단계의 대상은 아직 조준되지 않는다
+        AssertReachable("Front wheel", new Vector3(0.78f, 0f, -2f));
+        WorkOn(tools, "Front wheel");
+        StringAssert.Contains("멀쩡합니다", Read<string>(tools, "Message"));
+        Assert.IsFalse(FindTarget("Mud 1").GetComponent<Collider>().enabled);
+        AssertReachable("Find wheel", new Vector3(-0.78f, 0f, -2f));
+        AssertReachable("Find board", new Vector3(0.1f, 0f, -1.7f));
+        WorkOn(tools, "Find wheel");
+        WorkOn(tools, "Find board");
+        Assert.AreEqual(1, member.TrainedSteps(Wheelwright));
+
+        // 진흙은 90%만 닦으면 된다
+        for (int i = 1; i <= 10; i++)
+        {
+            float side = i <= 6 ? 0f : i <= 8 ? -1f : 1f;
+            Vector3 mud = Running().transform.InverseTransformPoint(FindTarget("Mud " + i).transform.position);
+            AssertReachable("Mud " + i, side == 0f ? new Vector3(mud.x, 0f, -1.75f) : new Vector3(side * 2.45f, 0f, side > 0f ? -0.95f : mud.z));
+        }
+        for (int i = 1; i <= 9; i++)
+        {
+            WorkOn(tools, "Mud " + i);
+        }
+        Assert.AreEqual(2, member.TrainedSteps(Wheelwright));
+
+        // 받침대 없이는 바퀴를 뺄 수 없다
+        AssertReachable("Remove wheel", new Vector3(-0.78f, 0f, -2f));
+        WorkOn(tools, "Remove wheel");
+        StringAssert.Contains("받침대를 먼저", ReadBlocked("Remove wheel"));
+        Assert.IsFalse(Read<bool>(FindTarget("Remove wheel"), "IsDone"));
+        AssertReachable("Place jack", new Vector3(-2.1f, 0f, -2.4f));
+        WorkOn(tools, "Place jack");
+        WorkOn(tools, "Remove wheel");
+        Assert.AreEqual(3, member.TrainedSteps(Wheelwright));
+
+        // 차축은 닦고 나서 윤활유를 바른다
+        AssertReachable("Axle", new Vector3(-0.78f, 0f, -1.8f));
+        WorkOn(tools, "Axle");
+        Assert.IsFalse(Read<bool>(FindTarget("Axle"), "IsDone"));
+        WorkOn(tools, "Axle");
+        Assert.AreEqual(4, member.TrainedSteps(Wheelwright));
+
+        // 바퀴를 끼운 뒤에도 잘못된 바퀴를 고르면 장착을 처음부터 다시 한다
+        AssertReachable("Spare wheel", new Vector3(1.1f, 0f, 2.7f));
+        AssertReachable("Small spare", new Vector3(-1.1f, 0f, 2.7f));
+        AssertReachable("Warped spare", new Vector3(0f, 0f, 2.7f));
+        StringAssert.Contains("맞는 바퀴를 먼저", ReadBlocked("Mount wheel"));
+        WorkOn(tools, "Spare wheel");
+        WorkOn(tools, "Mount wheel");
+        Transform course = Running().transform;
+        Assert.IsTrue(course.Find("Mounted wheel").gameObject.activeSelf);
+        Assert.IsFalse(course.Find("Chosen wheel").gameObject.activeSelf);
+        WorkOn(tools, "Small spare");
+        yield return null;
+        yield return null;
+        StringAssert.Contains("바퀴가 작아", hint.text);
+        Assert.IsFalse(course.Find("Mounted wheel").gameObject.activeSelf);
+        Assert.IsFalse(course.Find("Chosen wheel").gameObject.activeSelf);
+        Assert.IsTrue(course.Find("Spare WheelGood").gameObject.activeSelf, "맞는 바퀴는 걸이로 돌아간다");
+        StringAssert.EndsWith("차축  1/1     장착  0/4", progress.text);
+        Assert.AreEqual(4, member.TrainedSteps(Wheelwright), "앞 단계는 그대로다");
+
+        WorkOn(tools, "Spare wheel");
+        WorkOn(tools, "Mount wheel");
+        WorkOn(tools, "Mount wheel");
+        StringAssert.Contains("모두 고정한 뒤", ReadBlocked("Check wheel"));
+        AssertReachable("Replace board", new Vector3(0.1f, 0f, -1.7f));
+        for (int i = 0; i < 3; i++)
+        {
+            WorkOn(tools, "Replace board");
+        }
+        Assert.IsFalse(member.HasLicense(Wheelwright));
+        AssertReachable("Check wheel", new Vector3(-0.78f, 0f, -2f));
+        WorkOn(tools, "Check wheel");
+        Assert.IsTrue(member.HasLicense(Wheelwright));
+        yield return null;
+        yield return null;
+        Assert.AreEqual("마차 정비사 자격을 얻었습니다", progress.text);
+        AssertExitWorks(entrance);
+        yield return WaitForControl(player);
+        Assert.AreEqual("도구 상점", PlaceName(entrance));
+        yield return new ExitPlayMode();
+    }
+
+    private static string ReadBlocked(string _target)
+    {
+        return Read<string>(FindTarget(_target), "Blocked");
+    }
+
+    private static void AssertExitWorks(HomeEntrance _entrance)
+    {
+        Call(_entrance, "BeginCrossing", ExitOf(_entrance, 1));
+    }
+
+    private static Transform ExitOf(HomeEntrance _entrance, int _ground)
+    {
+        return (Transform)new SerializedObject(_entrance).FindProperty("grounds").GetArrayElementAtIndex(_ground).FindPropertyRelative("exit").objectReferenceValue;
+    }
+
+    private static PracticeTarget FindTarget(string _name)
+    {
+        return Running().GetComponentsInChildren<PracticeTarget>().Single(_target => _target.name == _name);
     }
 
     // 자격이 필요한 의뢰서는 수락 대신 필요한 라이선스를 열고, 자격을 모두 얻으면 수락한다

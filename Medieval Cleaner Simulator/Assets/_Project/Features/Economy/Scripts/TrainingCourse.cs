@@ -18,7 +18,9 @@ public sealed class TrainingCourse : MonoBehaviour
         [SerializeField] internal HandItem[] litter = Array.Empty<HandItem>();
         // 있으면 주운 쓰레기를 여기에 넣어야 센다
         [SerializeField] internal LitterBin bin;
-        [SerializeField] internal GardenTarget[] targets = Array.Empty<GardenTarget>();
+        [SerializeField] internal PracticeTarget[] targets = Array.Empty<PracticeTarget>();
+        // 고르면 이 단계를 처음부터 다시 하는 잘못된 부품
+        [SerializeField] internal PracticeTarget[] wrong = Array.Empty<PracticeTarget>();
         // 잔디처럼 일부만 남아도 마친 것으로 보는 비율
         [SerializeField, Range(0.1f, 1f)] internal float required = 1f;
 
@@ -31,16 +33,20 @@ public sealed class TrainingCourse : MonoBehaviour
     [SerializeField] private string licenseId;
     // 실습하는 장소. 다른 곳에 있으면 먼저 옮긴다
     [SerializeField] private EPlace place = EPlace.Shop;
+    // 앞 단계를 마쳐야 다음 단계의 대상을 고를 수 있다
+    [SerializeField] private bool ordered;
     [SerializeField] private Step[] steps;
-    // 제거하면 안 되는 식물
-    [SerializeField] private GardenTarget[] keepers = Array.Empty<GardenTarget>();
+    // 작업하면 안 되는 식물이나 멀쩡한 부품
+    [SerializeField] private PracticeTarget[] keepers = Array.Empty<PracticeTarget>();
     private bool[] skipped;
 
     public string LicenseId => licenseId;
     public EPlace Place => place;
     internal int StepCount => steps.Length;
-    internal IReadOnlyList<GardenTarget> GardenTargets => steps.SelectMany(_step => _step.targets).Concat(keepers).ToArray();
+    internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets.Concat(_step.wrong)).Concat(keepers).ToArray();
     internal event Action ProgressChanged;
+    // 잘못된 부품을 골라 단계를 되돌렸을 때 이유를 알린다
+    internal event Action<string> Mistaken;
 
     // 이어할 때는 이미 마친 단계의 대상을 치워 둔다
     internal void Begin(Func<int, bool> _isTrained)
@@ -58,7 +64,7 @@ public sealed class TrainingCourse : MonoBehaviour
                 item.gameObject.SetActive(!skipped[i]);
                 item.Changed += OnProgressChanged;
             }
-            foreach (GardenTarget target in steps[i].targets)
+            foreach (PracticeTarget target in steps[i].targets)
             {
                 if (skipped[i])
                 {
@@ -66,12 +72,44 @@ public sealed class TrainingCourse : MonoBehaviour
                 }
                 target.Changed += OnProgressChanged;
             }
+            Step step = steps[i];
+            foreach (PracticeTarget target in step.wrong)
+            {
+                target.Changed += () => Restart(step, target.Mistake);
+            }
             if (steps[i].bin != null)
             {
                 steps[i].bin.Received += OnProgressChanged;
             }
         }
         gameObject.SetActive(true);
+        UpdateAvailable();
+    }
+
+    private void Restart(Step _step, string _reason)
+    {
+        foreach (PracticeTarget target in _step.targets.Concat(_step.wrong))
+        {
+            target.ResetWorks();
+        }
+        OnProgressChanged();
+        Mistaken?.Invoke(_reason);
+    }
+
+    private void UpdateAvailable()
+    {
+        if (!ordered)
+        {
+            return;
+        }
+        int current = Enumerable.Range(0, steps.Length).FirstOrDefault(_index => !IsDone(_index));
+        for (int i = 0; i < steps.Length; i++)
+        {
+            foreach (PracticeTarget target in steps[i].targets.Concat(steps[i].wrong))
+            {
+                target.SetAvailable(i == current && !IsDone(i));
+            }
+        }
     }
 
     internal bool IsDone(int _step)
@@ -112,6 +150,7 @@ public sealed class TrainingCourse : MonoBehaviour
 
     private void OnProgressChanged()
     {
+        UpdateAvailable();
         ProgressChanged?.Invoke();
     }
 }
