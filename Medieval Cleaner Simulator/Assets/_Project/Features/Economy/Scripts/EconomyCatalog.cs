@@ -33,8 +33,10 @@ public sealed class ItemDef
     public EItemKind Kind { get; }
     public bool Starter { get; }
     public string Effect { get; }
+    // 구매에 필요한 라이선스 번호. 비어 있으면 누구나 살 수 있다
+    public string License { get; }
 
-    public ItemDef(string _id, string _name, int _price, EItemKind _kind, string _effect, bool _starter = false, int _silverPrice = 0)
+    public ItemDef(string _id, string _name, int _price, EItemKind _kind, string _effect, bool _starter = false, int _silverPrice = 0, string _license = "")
     {
         Id = _id;
         Name = _name;
@@ -43,6 +45,38 @@ public sealed class ItemDef
         Kind = _kind;
         Effect = _effect;
         Starter = _starter;
+        License = _license;
+    }
+}
+
+public sealed class LicenseDef
+{
+    public string Id { get; }
+    public string Name { get; }
+    public int Level { get; }
+    public int SilverPrice { get; }
+    public string Grade { get; }
+    public int Minutes { get; }
+    public string Work { get; }
+    public string Tools { get; }
+    public IReadOnlyList<string> Steps { get; }
+    public string Quests { get; }
+    // 실습이 게임에 준비된 라이선스만 살 수 있다
+    public bool Ready { get; }
+
+    public LicenseDef(string _id, string _name, int _level, int _silverPrice, string _grade, int _minutes, string _work, string _tools, string[] _steps, string _quests, bool _ready)
+    {
+        Id = _id;
+        Name = _name;
+        Level = _level;
+        SilverPrice = _silverPrice;
+        Grade = _grade;
+        Minutes = _minutes;
+        Work = _work;
+        Tools = _tools;
+        Steps = _steps;
+        Quests = _quests;
+        Ready = _ready;
     }
 }
 
@@ -134,10 +168,41 @@ public static class EconomyCatalog
     public static ItemDef[] ItemList { get; private set; } = Array.Empty<ItemDef>();
     public static Dictionary<string, ItemDef> Items { get; private set; } = new Dictionary<string, ItemDef>();
 
+    public static LicenseDef[] LicenseList { get; private set; } = Array.Empty<LicenseDef>();
+    public static Dictionary<string, LicenseDef> Licenses { get; private set; } = new Dictionary<string, LicenseDef>();
+
+    // 상품이 라이선스 번호를 참조하므로 LoadShop보다 먼저 읽는다
+    internal static void LoadLicenses(string _csv)
+    {
+        List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
+        string[] header = { "id", "name", "level", "priceSilver", "grade", "minutes", "work", "tools", "steps", "quests", "ready" };
+        if (rows.Count < 2 || !rows[0].SequenceEqual(header))
+        {
+            throw new FormatException("LicenseData.csv 열 이름 또는 라이선스 목록 오류");
+        }
+
+        List<LicenseDef> licenses = new List<LicenseDef>();
+        HashSet<string> ids = new HashSet<string>();
+        for (int i = 1; i < rows.Count; i++)
+        {
+            string[] row = rows[i];
+            if (row.Length != header.Length || string.IsNullOrWhiteSpace(row[0]) || string.IsNullOrWhiteSpace(row[1]) || !ids.Add(row[0]) ||
+                !int.TryParse(row[2], out int level) || level < 1 || !int.TryParse(row[3], out int silver) || silver < 0 ||
+                !int.TryParse(row[5], out int minutes) || minutes < 1 || string.IsNullOrWhiteSpace(row[8]) || !bool.TryParse(row[10], out bool ready))
+            {
+                throw new FormatException($"LicenseData.csv {i + 1}행의 번호, 이름, 레벨, 가격 또는 실습 오류");
+            }
+            licenses.Add(new LicenseDef(row[0], row[1], level, silver, row[4], minutes, row[6], row[7], row[8].Split('|'), row[9], ready));
+        }
+
+        LicenseList = licenses.ToArray();
+        Licenses = LicenseList.ToDictionary(_license => _license.Id);
+    }
+
     internal static void LoadShop(string _csv)
     {
         List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
-        string[] header = { "id", "name", "kind", "priceGold", "priceSilver", "effect" };
+        string[] header = { "id", "name", "kind", "priceGold", "priceSilver", "effect", "license" };
         if (rows.Count < 2 || !rows[0].SequenceEqual(header))
         {
             throw new FormatException("ShopData.csv 열 이름 또는 상품 목록 오류");
@@ -158,7 +223,11 @@ public static class EconomyCatalog
             {
                 throw new FormatException($"ShopData.csv {i + 1}행의 상품 번호, 이름, 분류 또는 가격 오류");
             }
-            items.Add(new ItemDef(row[0], row[1], gold, kind, row[5], false, silver));
+            if (row[6] != "" && !Licenses.ContainsKey(row[6]))
+            {
+                throw new FormatException($"ShopData.csv {i + 1}행의 라이선스 번호 오류");
+            }
+            items.Add(new ItemDef(row[0], row[1], gold, kind, row[5], false, silver, row[6]));
         }
 
         ItemList = items.ToArray();
