@@ -18,6 +18,8 @@ Play 전에 Canvas 또는 UI 프리팹을 열어 패널·버튼의 위치와 앵
 
 ### 물건 배치 안내
 
+PlayerHands.cs의 중앙 조작 안내는 화면 높이에 맞춰 확대하고 문구 길이에 맞춰 배경 폭을 조절한다. [4K 화면 재현과 검증](../troubleshooting/interaction-hint-scale.md)
+
 PlayerHands.cs와 Player_Test.unity에서 상자를 조준하면 집기 안내, 이동 중에는 배치·회전·복귀 안내를 표시한다.
 
 ### 상호작용 강조

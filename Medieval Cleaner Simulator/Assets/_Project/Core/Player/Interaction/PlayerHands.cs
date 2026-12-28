@@ -33,6 +33,8 @@ public sealed class PlayerHands : MonoBehaviour
     private float holdTime;
     private const float dropNoticeTime = 1.5f;
     private float dropBlockedUntil;
+    private GUIStyle hintStyle;
+    private readonly GUIContent hintContent = new GUIContent();
     private bool valid;
     private InteractionGlow glow;
     private LitterBin bin;
@@ -461,12 +463,27 @@ public sealed class PlayerHands : MonoBehaviour
         bag.Clear();
     }
 
-    private static void DrawHint(string _text, int _row)
+    private void DrawHint(string _text, int _row)
     {
-        const float width = 290f;
-        const float height = 23f;
-        Rect area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f + 22f + _row * height, width, height);
-        GUI.Box(area, _text);
+        // 1080p 기준 30px. 4K 게임 뷰를 1/4로 축소해도 글자 높이를 확보한다.
+        const float referenceHeight = 1080f;
+        const float referenceSize = 30f;
+        int size = Mathf.Max(16, Mathf.RoundToInt(Screen.height * referenceSize / referenceHeight));
+        hintStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            padding = new RectOffset(),
+            wordWrap = false,
+            normal = { textColor = new Color(1f, 0.96f, 0.85f) }
+        };
+        hintStyle.fontSize = size;
+        hintContent.text = _text;
+        float width = Mathf.Min(Screen.width * 0.94f, Mathf.Ceil(hintStyle.CalcSize(hintContent).x + size * 1.6f));
+        float height = Mathf.Ceil(size * 1.6f);
+        float top = Screen.height * 0.5f + size + _row * (height + size * 0.15f);
+        Rect area = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(top), width, height);
+        GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.09f, 0.05f, 0.025f, 0.9f), 0f, size * 0.25f);
+        GUI.Label(area, hintContent, hintStyle);
     }
 
     private void OnGUI()

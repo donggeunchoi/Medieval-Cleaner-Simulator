@@ -27,6 +27,7 @@
 | 플레이어 | Play 중 스크립트 재로드 후 손·창문 참조 오류와 종료 후 렌더링 예외 | [상호작용 상태 복구](player-hands-reload.md) |
 | 플레이어 | 조작 복귀 뒤 회전 시 카메라가 몸 주위를 크게 이동 | [수평 회전 중심](player-look-pivot.md) |
 | 관리인 실습 | HandItem.Collected 컴파일 오류 CS1061 | [수거 이벤트 변경](license-training-item-event.md) |
+| 상호작용 | 4K에서 보따리 운반 등 중앙 안내가 너무 작음 | [중앙 안내 크기](interaction-hint-scale.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
 | 플레이어 | 낮은 천장 밑에서 점프하면 뜬 채로 이동 | [해결 기록](jump-ceiling-float.md) |
 | 플레이어 | 가구에서 점프하면 천장을 뚫고 맵 밖으로 이탈 | [해결 기록](jump-through-ceiling.md) |

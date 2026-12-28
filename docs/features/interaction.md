@@ -8,6 +8,8 @@
 
 PlayerHands.cs는 스크립트 재로드 후 손 자세와 창문 청소 상태 객체를 첫 사용 시 다시 만들고, 비활성화 시 렌더링 구독부터 해제한다. [재로드 및 종료 검증](../troubleshooting/player-hands-reload.md)
 
+보따리 운반, 수레 적재, 물건 배치와 진행률은 PlayerHands.DrawHint에서 같은 크기 기준을 사용한다. [중앙 안내 크기와 검증](../troubleshooting/interaction-hint-scale.md)
+
 ## 검증 방법
 
 폐기물을 집어 지정 구역 밖에 내려놓은 경우와 수거 구역에 인계한 경우의 처리 상태를 비교한다.
