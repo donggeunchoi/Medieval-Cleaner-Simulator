@@ -25,7 +25,9 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField] private HandItem broomItem;
     [SerializeField] private LitterBag bag = new LitterBag();
     private ToolWheel wheelMenu;
-    internal WindowCleaning Window { get; private set; }
+    private WindowCleaning window;
+    // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
+    internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
     private HandItem target;
     private PullAway pull;
     private float holdTime;
@@ -41,7 +43,8 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField] private Transform bareGrip;
     [SerializeField] private Transform leftHand;
     [SerializeField] private Transform rightHand;
-    internal BareArms Arms { get; private set; }
+    private BareArms arms;
+    internal BareArms Arms => arms ??= new BareArms(leftHand, rightHand);
     private Vector3 gripRest;
     private bool CarryingBundle => held != null && held.Kind == HandItem.EKind.Bundle;
     private bool CarryingBody => held != null && held.Kind == HandItem.EKind.Body;
@@ -50,10 +53,8 @@ public sealed class PlayerHands : MonoBehaviour
     private void Awake()
     {
         gripRest = crateGrip.localPosition;
-        Arms = new BareArms(leftHand, rightHand);
         bareGrip.gameObject.SetActive(true);
         wheelMenu = GetComponent<ToolWheel>();
-        Window = new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
     }
 
     private void OnEnable()
@@ -65,10 +66,10 @@ public sealed class PlayerHands : MonoBehaviour
 
     private void OnDisable()
     {
-        wheelMenu.Close();
-        Window.Restore();
-        bareGrip.gameObject.SetActive(false);
         RenderPipelineManager.beginCameraRendering -= DrawGlow;
+        wheelMenu.Close();
+        window?.Restore();
+        bareGrip.gameObject.SetActive(false);
         glow.Dispose();
         outline.Dispose();
     }
