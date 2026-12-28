@@ -35,3 +35,14 @@ Test Runner의 EditMode에서 BorderFortTests를 실행하면 같은 항목을 �
 ## 작업 기록
 
 Unity 6000.4.0f1에서 BorderFortTests 4건이 통과했다. 눈높이 1.62m에서 대상 앞 0.9~1.2m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성과 군기가 걷히는 모습을 확인했다. 실제 마우스 입력으로 다섯 목표를 수행하는 검사는 하지 않았다.
+
+## 국경 요새 탐색 씬과 시신 수습 의뢰
+
+`Assets/_Project/Scenes/TestScenes/BorderFortMap_Test.unity`를 열고 재생한다. 서문 안에서 동쪽 회담장을 바라보고 시작한다. 기존 `BorderFort_Test.unity`의 다섯 가지 청소 동작 검사는 별도로 유지한다. 이 탐색 씬에는 의뢰 수락, 목표 판정이나 수레와 운반 동작이 연결되어 있지 않다.
+
+- `Assets/_Project/Prefabs/Quest/BorderFortMap.prefab`은 성벽 기준 72 × 60 m의 정적인 맵이다. 동쪽 회담장과 서문 밖 인계 공간은 중앙 석재 도로로 이어진다. 성벽 위와 외곽 산지는 배경이다.
+- Blender로 만든 성벽, 탑, 회담장, 도로와 외곽 지형은 `Art/Quests/BorderFortMap`에 있다. 가구와 장비는 프로젝트의 VARCO 3D 제작물인 Watchtower, KnightYard, GateScriptorium 모델을 참조한다.
+- `Quest59Anchors` 아래의 빈 위치 오브젝트는 팀원이 배치에 사용할 기준점이다. CourtyardBody와 HallBody는 각각 북쪽과 남쪽에 한 곳씩 있다. WestCartInner와 WestCartOuter는 서문 밖에 각각 두 곳씩 있다. 나머지는 부러진 화살대, 무기 파편, 핏자국, 창틀 그을음 위치다.
+- 확인할 때는 회담장 양쪽 탁자 사이와 안뜰에서 중앙 도로로 나온 뒤 흰 깃발 아래를 지나 서문 밖 인계 지점까지 이동한다. 실제 시신과 수레를 연결한 뒤에는 운반 중 충돌과 각 수레의 인계 판정을 다시 확인한다.
+
+Unity 6000.4.0f1에서 새 씬을 다시 열고 모델, 재질, 스크립트 누락 여부와 카메라 다섯 곳의 렌더링을 확인했다. 반경 0.61 m의 캡슐로 시신 위치에서 중앙 도로, 서문, 수레 자리까지 연결되는 10개 구간을 검사해 충돌이 없었다. EconomyManagersTests.QuestLetters_ReadFromCsv도 통과했다.
