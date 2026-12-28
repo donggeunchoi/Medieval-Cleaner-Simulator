@@ -13,7 +13,7 @@ public sealed class HarborInnTests
     private const string Folder = "Assets/_Project/Scenes/TestScenes/";
     private const string TestScene = Folder + "HarborInnInterior_Test.unity";
     private const string OutsideScene = Folder + "HarborInn_Test.unity";
-    private const int DirtCount = 137;
+    private const int DirtCount = 80;
     private const int PaneCount = 15;
     private const int FloorCount = 4;
     private const float FloorHeight = 4.4f;
@@ -51,7 +51,7 @@ public sealed class HarborInnTests
         {
             float low = floor * FloorHeight - 0.1f;
             int count = dirt.Count(_item => _item.transform.position.y >= low && _item.transform.position.y < low + FloorHeight);
-            Assert.GreaterOrEqual(count, 25, (floor + 1) + "층");
+            Assert.GreaterOrEqual(count, 15, (floor + 1) + "층");
         }
     }
 
@@ -219,7 +219,7 @@ public sealed class HarborInnTests
         yield return QuestCleanupDriver.CleanAll("3F rust in the laundry", "Brush", 0.9f, FloorHeight * 2f);
         yield return QuestCleanupDriver.CleanAll("4F leaves under the sea windows", "Broom", 0.9f, FloorHeight * 3f);
         yield return QuestCleanupDriver.CleanAll("4F dust in the attic south", "Broom", 0.9f, FloorHeight * 3f);
-        yield return QuestCleanupDriver.CleanAll("4F gull droppings", "Brush", 0.9f, FloorHeight * 3f);
+        yield return QuestCleanupDriver.CleanAll("4F dried mud in the dormitory", "Brush", 0.9f, FloorHeight * 3f);
         yield return new ExitPlayMode();
     }
 

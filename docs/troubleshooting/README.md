@@ -8,6 +8,7 @@
 | 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |
 | 바닥 오염 | 천장 구석의 거미줄이 보이지만 조준이 닿지 않음 | [손이 닿는 높이에 두기](dirt-out-of-reach.md) |
 | 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
+| 기사 훈련장, 양봉장 | 돌길이 만나는 바닥이 톱니처럼 자글거림 | [겹친 돌판 자르기](paving-slab-flicker.md) |
 | 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
 | 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |

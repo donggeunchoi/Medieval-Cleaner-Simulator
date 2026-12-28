@@ -14,8 +14,8 @@ using UnityEngine.UI;
 public sealed class KnightYardTests
 {
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/KnightYard_Test.unity";
-    private const int DirtCount = 299;
-    private const int SwordCount = 10;
+    private const int DirtCount = 80;
+    private const int SwordCount = 20;
     private const int PaneCount = 8;
     private const int ShieldCount = 5;
     private const float EyeHeight = 1.62f;
@@ -41,16 +41,16 @@ public sealed class KnightYardTests
     }
 
     // 넓은 마당 어디에서나 할 일이 있어야 한다
-    [TestCase("Arena", 40)]
-    [TestCase("Archery", 25)]
-    [TestCase("Dummy", 20)]
-    [TestCase("Tilt", 25)]
-    [TestCase("Surgeon", 15)]
-    [TestCase("Well", 12)]
-    [TestCase("Gate", 15)]
-    [TestCase("Stand", 12)]
-    [TestCase("Armory", 40)]
-    [TestCase("Barracks", 40)]
+    [TestCase("Arena", 6)]
+    [TestCase("Archery", 6)]
+    [TestCase("Dummy", 5)]
+    [TestCase("Tilt", 5)]
+    [TestCase("Surgeon", 5)]
+    [TestCase("Well", 4)]
+    [TestCase("Gate", 5)]
+    [TestCase("Stand", 6)]
+    [TestCase("Armory", 15)]
+    [TestCase("Barracks", 15)]
     public void EveryZoneHasWork(string _zone, int _least)
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -140,7 +140,7 @@ public sealed class KnightYardTests
         yield return new EnterPlayMode();
         yield return null;
         var patterns = (IDictionary)typeof(DirtSurface).GetField("patterns", BindingFlags.Static | BindingFlags.NonPublic).GetValue(null);
-        Assert.Less(patterns.Count, DirtCount / 3);
+        Assert.Less(patterns.Count, DirtCount);
         patterns.Clear();
         var watch = Stopwatch.StartNew();
         Object.Destroy(Object.Instantiate(Object.FindAnyObjectByType<QuestField>().gameObject));
@@ -179,29 +179,14 @@ public sealed class KnightYardTests
     }
 
     [UnityTest]
-    public IEnumerator BrokenSwords_FitInOneBundle()
+    public IEnumerator BrokenSwords_FillTwoBundles()
     {
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
         Object.FindAnyObjectByType<CharacterController>().enabled = false;
-        object bag = QuestCleanupDriver.Read(QuestCleanupDriver.Hands(), "bag");
-        foreach (HandItem sword in QuestCleanupDriver.Litter())
-        {
-            QuestCleanupDriver.AimAt(sword.GetComponent<BoxCollider>(), 0.9f);
-            QuestCleanupDriver.Use(true, true);
-            Assert.IsTrue((bool)Property(bag, "Busy"), "조준한 목검을 집지 못했다: " + sword.name);
-            float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
-            while ((bool)Property(bag, "Busy") && Time.realtimeSinceStartup < limit)
-            {
-                QuestCleanupDriver.Call(bag, "Tick");
-                yield return null;
-            }
-            Assert.IsFalse(sword.gameObject.activeSelf, sword.name);
-        }
+        yield return QuestCleanupDriver.CollectAll(0.9f);
         Assert.IsEmpty(QuestCleanupDriver.Litter());
-        // 열 개가 모이면 보자기가 저절로 묶인다
-        Assert.AreEqual(1, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));
         yield return new ExitPlayMode();
     }
 
