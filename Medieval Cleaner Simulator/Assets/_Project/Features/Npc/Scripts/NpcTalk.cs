@@ -7,12 +7,15 @@ public sealed class NpcTalk : MonoBehaviour
     [SerializeField] private string speakerName;
     [SerializeField] private string greeting;
     [SerializeField] private string[] lines;
+    // 대사 대신 상점 화면을 여는 상인
+    [SerializeField] private bool keepsShop;
 
     private const int None = -1;
     private bool greeted;
     private int last = None;
 
     public string SpeakerName => speakerName;
+    public bool KeepsShop => keepsShop;
 
     public string NextLine()
     {

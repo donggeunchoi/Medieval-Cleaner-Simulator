@@ -46,6 +46,14 @@ public sealed class HomeEntrance : MonoBehaviour
     private bool crossing;
     private bool moved;
 
+    internal bool InShop => place == EPlace.Shop;
+
+    // 간판을 조준하지 않고도 상점 안으로 옮긴다
+    internal void EnterShop()
+    {
+        BeginCrossing(shopSign);
+    }
+
     private void Start()
     {
         villageName = placeName.text;

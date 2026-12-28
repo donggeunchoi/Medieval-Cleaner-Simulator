@@ -8,7 +8,7 @@ using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-// Main의 집에서 E 입력으로 상점에 가서 상인에게 말을 걸고 집으로 돌아온다.
+// Main의 집에서 E 입력으로 상점에 가서 상인과 거래하고 집으로 돌아온다.
 public sealed class ShopVisitTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
@@ -106,8 +106,11 @@ public sealed class ShopVisitTests
         StandBefore(player, spot.position + Vector3.back * 1.8f, spot.position + Vector3.up * 1.4f);
         yield return Frames();
         yield return PressE();
-        var talk = Object.FindAnyObjectByType<NpcTalkView>().transform;
-        Assert.IsTrue(talk.Find("Subtitle").gameObject.activeSelf, "상인이 대답한다");
+        var screen = Object.FindAnyObjectByType<ShopScreen>();
+        Assert.IsTrue(screen.IsOpen, "대사 없이 상점 화면이 열린다");
+        Assert.IsFalse(Object.FindAnyObjectByType<NpcTalkView>().transform.Find("Subtitle").gameObject.activeSelf);
+        screen.Close();
+        yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", place.text);
 
         StandBefore(player, door.position - door.forward * 1.3f, door.position);

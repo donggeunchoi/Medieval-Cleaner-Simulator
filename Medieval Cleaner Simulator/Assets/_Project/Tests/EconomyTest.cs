@@ -44,6 +44,13 @@ public sealed class EconomyTest : MonoBehaviour
         }
     }
 
+    // 구매를 시험할 은화를 준다. 의뢰 보상과 같은 경로를 쓴다.
+    public static void GrantSilver(UserManager _user, int _amount)
+    {
+        _user.ApplyQuestReward(new QuestLetter { Id = "test", RewardSilver = _amount });
+        _user.NotifyChanged();
+    }
+
     public static void Complete(StoreManager _store, UserManager _user, string _contractId)
     {
         ContractDef contract = EconomyCatalog.ContractById[_contractId];

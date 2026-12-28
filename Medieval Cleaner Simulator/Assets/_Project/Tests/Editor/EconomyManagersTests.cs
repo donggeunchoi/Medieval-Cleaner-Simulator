@@ -14,6 +14,10 @@ public sealed class EconomyManagersTests
 {
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/Economy_Test.unity";
 
+    // 기획서의 금화 검산은 판매 가격과 별도로 고정한 표로 확인한다
+    private const string GoldShopCsv = "Assets/_Project/Tests/Data/GoldShopData.csv";
+    private const string ShopCsv = "Assets/_Project/Data/Shop/ShopData.csv";
+
     private const string QuestLetterCsv = "Assets/_Project/Data/QuestLetters.csv";
 
     private GameObject root;
@@ -30,7 +34,7 @@ public sealed class EconomyManagersTests
         root = Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Managers/EconomyManagers.prefab"));
         user = root.GetComponent<UserManager>();
         store = root.GetComponent<StoreManager>();
-        store.StartNewGame();
+        UseShop(GoldShopCsv);
     }
 
     [TearDown]
@@ -40,6 +44,14 @@ public sealed class EconomyManagersTests
         {
             Object.DestroyImmediate(root);
         }
+    }
+
+    private void UseShop(string _path)
+    {
+        SerializedObject settings = new SerializedObject(store);
+        settings.FindProperty("shopData").objectReferenceValue = AssetDatabase.LoadAssetAtPath<TextAsset>(_path);
+        settings.ApplyModifiedPropertiesWithoutUndo();
+        store.StartNewGame();
     }
 
     // 시작 조건을 만들 때만 쓴다. 게임 코드에는 값을 직접 바꾸는 경로가 없다.
@@ -589,9 +601,14 @@ public sealed class EconomyManagersTests
         SerializedObject settings = new SerializedObject(store);
         SerializedProperty source = settings.FindProperty("shopData");
         TextAsset original = (TextAsset)source.objectReferenceValue;
-        Assert.AreEqual("Assets/_Project/Data/Shop/ShopData.csv", AssetDatabase.GetAssetPath(original));
+        GameObject managers = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Managers/EconomyManagers.prefab");
+        Assert.AreEqual(ShopCsv, AssetDatabase.GetAssetPath(new SerializedObject(managers.GetComponent<StoreManager>()).FindProperty("shopData").objectReferenceValue));
+        string[] goldItems = EconomyCatalog.ItemList.Select(_item => _item.Id + _item.Price).ToArray();
+        UseShop(ShopCsv);
+        settings.Update();
         Assert.AreEqual(16, EconomyCatalog.ItemList.Count(_item => !_item.Starter));
-        Assert.IsTrue(EconomyCatalog.ItemList.All(_item => _item.SilverPrice == 0));
+        Assert.IsTrue(EconomyCatalog.ItemList.All(_item => _item.Price == 0), "의뢰 보상인 은화로만 판매한다");
+        CollectionAssert.AreEqual(goldItems, EconomyCatalog.ItemList.Select(_item => _item.Id + _item.SilverPrice), "검산용 표와 가격 숫자가 같다");
         string data = original.text.Replace("\"60\",\"0\"", "\"37\",\"4\"").Replace("넓은 빗자루", "시험 빗자루");
         TextAsset sample = new TextAsset(data);
         try

@@ -74,6 +74,8 @@ internal sealed class LitterBag
             Object.Destroy(item.gameObject);
         }
         bundles.Clear();
+        // 담는 중이던 쓰레기도 놓아야 다음에 손을 쓸 때 지워진 물건을 옮기지 않는다
+        incoming = null;
         Count = 0;
         contents.localPosition = Vector3.down * 0.15f;
     }
