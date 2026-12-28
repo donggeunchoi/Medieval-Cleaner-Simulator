@@ -70,3 +70,5 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 2026-12-24 개발자 결정: 바닥 진흙을 닦기 전에는 집 게시판에 의뢰서가 없고, 닦으면 13번 마구간 한 장이 나타난다. 의뢰서를 정리하는 VillageInteractionView가 청소 뒤에 켜지므로, Main의 `Home quest papers` 아래 의뢰서 10장을 씬에서 꺼 두었다. 배치를 편집할 때는 해당 의뢰서를 잠시 켰다가 다시 끈다. WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 청소 전 0장, 청소 후 13번 한 장을 확인했다.
 
 2026-12-24 게시판을 가리던 물통과 빗자루 2개를 현관 동쪽 구석으로 옮겼다. 한 메시로 합쳐진 `Sweeping kit`을 `Art/House/CottageInterior`의 `HomeBroomTall`, `HomeBroomShort`, `HomeBucket`, `HomeBucketWindow`로 나누고 FirstMorning.prefab의 `Home/Cleaning corner`에 따로 배치했다. Main과 Tutorial_Test에 함께 적용된다. 원래의 `Sweeping kit`은 이 프리팹에서 꺼 두었다.
+
+Main과 Tutorial_Test가 공유하는 FirstMorning.prefab에서 Wall quilt의 로컬 Z를 1.68로 조정했다. Main에서 기상 후 침대 쪽을 돌아봤을 때 목재가 천을 가리지 않는 것을 확인했다. [침대 옆 벽걸이 겹침 해결](../troubleshooting/first-morning-quilt.md)

@@ -19,6 +19,7 @@
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
 | Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |
 | 의뢰 보상 | 은화만 지급되고 경험치 0 유지 | [경험치 지급 연결](quest-reward-xp.md) |
+| 첫 아침 | 침대 옆 목재가 벽걸이 천을 관통함 | [벽걸이 위치 조정](first-morning-quilt.md) |
 | 첫 아침 | 실내 게시판과 창문이 겹침 | [창문과 게시판 배치](first-morning-board.md) |
 | 집 게시판 | 첫 청소 전에 64번 자수방 의뢰서 노출 | [의뢰서 초기 상태](home-board-before-cleaning.md) |
 | 수도원 종탑 | 최상층에서 내려올 때 계단참에서 머리가 걸림 | [계단 위 공간 확보](belfry-stair-clearance.md) |
@@ -35,6 +36,7 @@
 | 관리인 실습 | HandItem.Collected 컴파일 오류 CS1061 | [수거 이벤트 변경](license-training-item-event.md) |
 | 상호작용 | 4K에서 보따리 운반 등 중앙 안내가 너무 작음 | [중앙 안내 크기](interaction-hint-scale.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
+| 플레이어 | 남문 마구간 물통 모서리 착지 후 이동 불가 제보 | [예방 조정 및 검증 한계](stable-trough-corner.md) |
 | 플레이어 | 낮은 천장 밑에서 점프하면 뜬 채로 이동 | [해결 기록](jump-ceiling-float.md) |
 | 플레이어 | 가구에서 점프하면 천장을 뚫고 맵 밖으로 이탈 | [해결 기록](jump-through-ceiling.md) |
 | 씬 통합 | Lobby의 경제·UI 및 Player_Test의 HUD·오염 추가 후 병합 충돌 | [양쪽 오브젝트 보존](lobby-economy-ui-merge.md) |
