@@ -59,6 +59,11 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void SetCursorLocked(bool _locked)
     {
+        if (_locked)
+        {
+            // 연출 뒤 남은 수평 오프셋으로 시점이 몸 주위를 돌지 않도록 눈높이만 유지한다.
+            view.localPosition = new Vector3(standingView.x, view.localPosition.y, standingView.z);
+        }
         Cursor.lockState = _locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !_locked;
         waitingForRelease = !_locked;
@@ -143,6 +148,11 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void ApplyLook(Vector2 _look)
     {
+        if (_look == Vector2.zero)
+        {
+            return;
+        }
+
         transform.Rotate(Vector3.up, _look.x * sensitivity);
         pitch = Mathf.Clamp(pitch - _look.y * sensitivity, -pitchLimit, pitchLimit);
         view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
