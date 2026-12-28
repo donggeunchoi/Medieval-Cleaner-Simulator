@@ -17,6 +17,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private SurfaceProgressView progress;
     [SerializeField] private Image fade;
     [SerializeField] private QuestLoadingView loading;
+    [SerializeField] private GameObject abandonHint;
+    [SerializeField] private GameObject abandonConfirmation;
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
@@ -24,18 +26,15 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Text resultEnding;
     [SerializeField] private Text resultObjective;
     [SerializeField] private Text resultReward;
-    [SerializeField] private Text placeName;
-    [SerializeField] private Text areaName;
+    [SerializeField] private RectTransform villageLocation;
+    [SerializeField] private Text fieldName;
     [SerializeField] private FieldHudView map;
     // 지도 프레임은 유지하고 마을 도면만 숨긴다.
     [SerializeField] private GameObject[] villageOnly;
 
-    private const string FieldArea = "의뢰 현장";
     private const float FadeDuration = 0.4f;
     private QuestManager quest;
     private QuestField field;
-    private string villageName;
-    private string villageArea;
     private float elapsed;
     private bool crossing;
     private bool moved;
@@ -46,15 +45,14 @@ public sealed class WorkCycle : MonoBehaviour
     private void Start()
     {
         quest = QuestManager.Instance;
-        villageName = placeName.text;
-        villageArea = areaName.text;
         quest.SetFields(fields.Select(_field => _field.LetterId));
         quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
     }
 
     private void OnQuestChanged()
     {
-        finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready);
+        abandonHint.SetActive(quest.CanAbandon && !abandonConfirmation.activeSelf);
+        finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !abandonConfirmation.activeSelf);
         if (quest.Phase == EQuestPhase.Traveling)
         {
             BeginCrossing();
@@ -68,17 +66,63 @@ public sealed class WorkCycle : MonoBehaviour
             Cross(Time.deltaTime);
             return;
         }
-        if (!Application.isFocused || Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
+        Keyboard keys = Keyboard.current;
+        if (!Application.isFocused || keys == null)
         {
             return;
         }
-        if (quest.Phase == EQuestPhase.Ready && Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen)
+        bool use = keys.eKey.wasPressedThisFrame;
+        bool escape = keys.escapeKey.wasPressedThisFrame;
+        bool quit = keys.qKey.wasPressedThisFrame;
+        if (!use && !escape && !quit)
+        {
+            return;
+        }
+        // 팝업은 에디터가 Esc로 마우스 잠금을 먼저 풀어도 닫혀야 한다.
+        if (Cursor.lockState == CursorLockMode.Locked || abandonConfirmation.activeSelf || quest.Phase == EQuestPhase.Result)
+        {
+            HandleInput(use, escape, quit);
+        }
+    }
+
+    private void HandleInput(bool _use, bool _escape, bool _quit)
+    {
+        if (quest.Phase == EQuestPhase.Result)
+        {
+            if (_use || _escape)
+            {
+                CloseResult();
+            }
+            return;
+        }
+        if (abandonConfirmation.activeSelf)
+        {
+            if (_escape)
+            {
+                abandonConfirmation.SetActive(false);
+                SetControls(true);
+                OnQuestChanged();
+            }
+            else if (_use)
+            {
+                abandonConfirmation.SetActive(false);
+                BeginCrossing();
+            }
+            return;
+        }
+        if (!quest.CanAbandon || wheel.IsOpen || hands.Window.Active)
+        {
+            return;
+        }
+        if (_quit)
+        {
+            SetControls(false);
+            abandonConfirmation.SetActive(true);
+            OnQuestChanged();
+        }
+        else if (_use && quest.Phase == EQuestPhase.Ready)
         {
             Finish();
-        }
-        else if (quest.Phase == EQuestPhase.Result)
-        {
-            CloseResult();
         }
     }
 
@@ -146,7 +190,14 @@ public sealed class WorkCycle : MonoBehaviour
         }
         crossing = false;
         SetControls(true);
-        quest.ReturnToBoard();
+        if (quest.Phase == EQuestPhase.Result)
+        {
+            quest.ReturnToBoard();
+        }
+        else
+        {
+            quest.Abandon();
+        }
     }
 
     private void ActivateField()
@@ -167,8 +218,9 @@ public sealed class WorkCycle : MonoBehaviour
             item.SetActive(!_toField);
         }
         map.ShowField(_toField ? field : null);
-        placeName.text = _toField ? quest.Current.Place : villageName;
-        areaName.text = _toField ? FieldArea : villageArea;
+        villageLocation.gameObject.SetActive(!_toField);
+        fieldName.gameObject.SetActive(_toField);
+        fieldName.text = _toField ? quest.Current.Place : string.Empty;
         Transform destination = _toField ? field.Entry : boardReturn;
         body.enabled = false;
         body.transform.SetPositionAndRotation(destination.position, destination.rotation);

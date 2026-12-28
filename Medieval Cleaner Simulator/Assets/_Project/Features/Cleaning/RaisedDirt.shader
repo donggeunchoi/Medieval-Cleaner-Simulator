@@ -3,6 +3,8 @@ Shader "Medieval/RaisedDirt"
     Properties
     {
         _MainTex ("Surface", 2D) = "white" {}
+        [NoScaleOffset] _DirtNormal ("Dirt Normal", 2D) = "bump" {}
+        _NormalStrength ("Normal Strength", Range(0,2)) = 1
         _Opacity ("Opacity", Range(0,1)) = 1
         _Gloss ("Gloss", Range(0,1)) = 0
         _LampLight ("Lamp Light", Range(0,1)) = 0
@@ -24,6 +26,9 @@ Shader "Medieval/RaisedDirt"
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
             TEXTURE2D(_MainTex);
             SAMPLER(sampler_MainTex);
+            TEXTURE2D(_DirtNormal);
+            SAMPLER(sampler_DirtNormal);
+            half _NormalStrength;
             half _Opacity;
             half _Gloss;
             half _LampLight;
@@ -71,7 +76,20 @@ Shader "Medieval/RaisedDirt"
             half4 frag(Varyings input) : SV_Target
             {
                 half4 color = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, input.uv);
-                half3 normal = normalize(input.normal);
+                // 접선이 없는 메시도 표면 UV 방향으로 요철을 적용한다.
+                half3 baseNormal = normalize(input.normal);
+                half3 detail = SAMPLE_TEXTURE2D(_DirtNormal, sampler_DirtNormal, input.uv).xyz * 2.0h - 1.0h;
+                float3 dx = ddx(input.world);
+                float3 dy = ddy(input.world);
+                float2 du = ddx(input.uv);
+                float2 dv = ddy(input.uv);
+                float3 perpendicularX = cross(dy, baseNormal);
+                float3 perpendicularY = cross(baseNormal, dx);
+                float3 tangent = perpendicularX * du.x + perpendicularY * dv.x;
+                float3 bitangent = perpendicularX * du.y + perpendicularY * dv.y;
+                float strength = rsqrt(max(1e-20, max(dot(tangent, tangent), dot(bitangent, bitangent))));
+                float3 slope = (tangent * detail.x + bitangent * detail.y) * strength;
+                half3 normal = normalize(baseNormal * max(0.2h, detail.z) + slope * (_NormalStrength * _Opacity));
                 Light light = GetMainLight(TransformWorldToShadowCoord(input.world));
                 half3 lit = light.color * saturate(dot(normal, light.direction)) * light.shadowAttenuation + SampleSH(normal) + LampLight(input, normal);
                 // 잉크와 비늘처럼 젖거나 반들거리는 표면만 반사광을 더한다.

@@ -104,3 +104,9 @@ FloorDirt.cs에 빗자루로 걷는 공통 오염 Cobweb을 추가했다. 처음
 칠 조각(PaintChips), 녹물(RustWater), 황동 때(BrassTarnish)는 [별 3개 의뢰 문서](three-star-quests.md)에 정리했다.
 
 조준한 오염은 [빨간 테두리](ui.md)로 표시한다. 새 오염은 DirtSurface를 상속하면 따로 설정하지 않아도 표시된다.
+
+## 오염 표면의 노멀맵
+
+- `DirtSurface.cs`가 각 무늬의 192×192 색상·불투명도에서 높이를 계산하고 상하좌우 높이 차이로 선형 노멀맵을 만든다. 같은 무늬의 표면은 밉맵이 있는 노멀맵 한 장을 공유하며 마지막 사용자가 사라지면 해제한다. 닦기용 색상·알파 텍스처는 표면마다 별도로 유지한다.
+- `WindowGlass.shader`는 평면 오염의 명암을 반영하고 유리 고유 알파까지 닦인 부분에서는 요철을 가린다. `RaisedDirt.shader`는 입체 오염에 UV를 따라 노멀을 적용하고 기존 조명과 광택 계산에 사용한다. 두 셰이더 모두 청소 진행에 따라 강도를 줄인다. 충돌체와 청소 범위는 유지한다.
+- Unity 6000.4.0f1에서 WorkCycle_Test의 32번을 열고 부엌 음식 오염의 동일 시점에서 강도 0과 1을 비교했다. 오염 80곳에 노멀맵 29장을 공유하며 누락은 없었다. `FerrymanCottageTests.DirtSharesLinearNormalsButKeepsIndependentWipeMasks`가 노멀맵 공유와 개별 닦기 텍스처를 검사한다.

@@ -127,6 +127,10 @@ public sealed class FerrymanCottageTests
         yield return null;
         Object.FindAnyObjectByType<FirstPersonPlayer>().enabled = false;
         CharacterController body = Object.FindAnyObjectByType<CharacterController>();
+        // 찬장 옆 쓰레기까지 걸어간 뒤 다시 나와 두 훈제 걸이 사이를 통과한다.
+        Walk(body, new Vector3(-9.6f, 0f, 3.32f), new Vector3(-13.2f, 0f, 3.62f));
+        Walk(body, body.transform.position, new Vector3(-9.6f, 0f, 3.32f));
+        Walk(body, new Vector3(-9.6f, 0f, 5.5f), new Vector3(-13.2f, 0f, 5.5f));
         Transform map = Object.FindAnyObjectByType<FieldHudView>().transform.Find("MapFrame");
         yield return CheckFloor(map, 1);
         Walk(body, new Vector3(-13.05f, 0f, -9.3f), new Vector3(-13.05f, 0f, -1.4f));
@@ -175,7 +179,8 @@ public sealed class FerrymanCottageTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
-        // 시험은 카메라만 옮기므로 입구에 남은 몸통이 조준을 가리지 않게 끈다
+        // 카메라만 옮기는 동안 꺼진 컨트롤러에 이동 입력을 보내지 않는다.
+        Object.FindAnyObjectByType<FirstPersonPlayer>().enabled = false;
         Object.FindAnyObjectByType<CharacterController>().enabled = false;
         yield return QuestCleanupDriver.CleanAll("Kitchen mud past the rug", "Mop", 0.9f);
         yield return QuestCleanupDriver.CleanAll("Kitchen ash by the rocking chair", "Broom", 0.9f);
@@ -190,6 +195,32 @@ public sealed class FerrymanCottageTests
         yield return QuestCleanupDriver.CleanAll("Loft damp moss", "Brush", 0.9f, FloorHeight);
         yield return QuestCleanupDriver.CleanAll("Bedroom spilled milk", "Mop", 0.9f, FloorHeight);
         yield return new ExitPlayMode();
+    }
+
+    [Test]
+    public void DirtSharesLinearNormalsButKeepsIndependentWipeMasks()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        var block = new MaterialPropertyBlock();
+        var maps = new HashSet<Texture>();
+        var masks = new HashSet<Texture>();
+        foreach (DirtSurface surface in Object.FindObjectsByType<DirtSurface>())
+        {
+            var renderer = surface.GetComponent<MeshRenderer>();
+            Assert.IsTrue(renderer.sharedMaterial.HasProperty("_DirtNormal"), surface.name);
+            renderer.GetPropertyBlock(block);
+            var normal = (Texture2D)block.GetTexture("_DirtNormal");
+            Texture mask = block.GetTexture("_MainTex");
+            Assert.IsNotNull(normal, surface.name);
+            Assert.IsFalse(normal.isDataSRGB);
+            Assert.Greater(normal.mipmapCount, 1);
+            Assert.AreEqual(mask.width, normal.width);
+            Assert.AreEqual(mask.height, normal.height);
+            Assert.IsTrue(masks.Add(mask), surface.name);
+            maps.Add(normal);
+        }
+        Assert.AreEqual(DirtCount, masks.Count);
+        Assert.Less(maps.Count, masks.Count);
     }
 
     // 그을음은 강을 보는 북쪽 창의 안쪽 면에만 있고, 창마다 갈대 솜이 함께 쌓여 있어야 한다

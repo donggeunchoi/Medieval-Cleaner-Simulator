@@ -133,6 +133,11 @@ public sealed class WorkCycleTests
             helper.FillMesh(mesh);
         }
         var vertices = mesh.vertices;
+        if (vertices.Length > 0)
+        {
+            var colors = mesh.colors32;
+            Assert.IsTrue(Enumerable.Range(0, colors.Length / 4).Any(_i => !colors[4 * _i].Equals(colors[4 * _i + 1]) || !colors[4 * _i].Equals(colors[4 * _i + 3])), "오염 표식 명암 누락");
+        }
         Object.DestroyImmediate(mesh);
         var area = ((RectTransform)view.transform).rect;
         Assert.IsTrue(vertices.All(_vertex => area.Contains(_vertex)), "도면 밖에 그린 표식");
@@ -295,6 +300,49 @@ public sealed class WorkCycleTests
     }
 
     [UnityTest]
+    public IEnumerator AbandonKeepsLetterAndRestartsFieldWithoutRewards()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        var quest = QuestManager.Instance;
+        var user = UserManager.Instance;
+        var cycle = Object.FindAnyObjectByType<WorkCycle>();
+        int rows = StoreManager.Instance.Ledger.Count;
+        int silver = user.Silver;
+        double xp = user.GetEXP();
+        Assert.IsTrue(quest.Accept("13").Ok);
+        yield return WaitFor(EQuestPhase.Working);
+        var field = Object.FindAnyObjectByType<QuestField>();
+        yield return Collect(field.GetComponentsInChildren<HandItem>().First());
+        Mop(field.GetComponentsInChildren<FloorDirt>().First(), 1f);
+        Assert.AreEqual(14, Call(field, "get_Remaining"));
+        Call(cycle, "HandleInput", false, false, true);
+        Assert.IsTrue(cycle.transform.Find("Abandon confirmation").gameObject.activeSelf);
+        Call(cycle, "HandleInput", false, true, false);
+        Assert.AreEqual(14, Call(field, "get_Remaining"));
+        Assert.IsTrue(user.HasQuestLetter("13"));
+        Call(cycle, "HandleInput", false, false, true);
+        Call(cycle, "HandleInput", true, false, false);
+        yield return WaitFor(EQuestPhase.Board);
+        Assert.IsTrue(field == null);
+        Assert.IsNull(quest.Current);
+        Assert.IsFalse(user.HasQuestLetter("13"));
+        Assert.IsFalse(quest.IsCompleted("13"));
+        Assert.AreEqual("13", Posted());
+        Assert.AreEqual(0, BagCount());
+        Assert.IsFalse(quest.Settle().Ok);
+        Assert.AreEqual(rows, StoreManager.Instance.Ledger.Count);
+        Assert.AreEqual(silver, user.Silver);
+        Assert.AreEqual(xp, user.GetEXP());
+        Assert.IsTrue(quest.Accept("13").Ok);
+        yield return WaitFor(EQuestPhase.Working);
+        Assert.AreEqual(16, Call(Object.FindAnyObjectByType<QuestField>(), "get_Remaining"));
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator LettersRunFromBoardToNextLetterAndPayOnce()
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -345,7 +393,10 @@ public sealed class WorkCycleTests
             yield return Collect(item);
         }
         Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "남문 마구간"));
-        Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "의뢰 현장"));
+        Assert.IsFalse(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "의뢰 현장"));
+        var title = map.transform.Find("Field name").GetComponent<Text>();
+        Assert.AreEqual("남문 마구간", title.text);
+        Assert.GreaterOrEqual(title.rectTransform.anchoredPosition.y, title.rectTransform.rect.height / 2f);
 
         var dirt = field.GetComponentsInChildren<FloorDirt>();
         Assert.AreEqual(6, dirt.Length);
@@ -384,7 +435,7 @@ public sealed class WorkCycleTests
         Assert.IsFalse(player.enabled);
 
         Equip("Mop");
-        Call(cycle, "CloseResult");
+        Call(cycle, "HandleInput", false, true, false);
         yield return WaitFor(EQuestPhase.Board);
         Assert.IsTrue(IsBareHanded(), "대걸레를 넣고 맨손으로 돌아온다");
         Assert.IsTrue(player.enabled);

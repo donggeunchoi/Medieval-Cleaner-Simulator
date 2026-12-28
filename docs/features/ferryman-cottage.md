@@ -90,3 +90,7 @@ Test Runner의 EditMode에서 FerrymanCottageTests와 WorkCycleTests를 실행�
 2026-12-24 최신 main(#54까지 병합된 6d1a9f7)에서 시작했다. Unity 6000.4.0f1에서 EditMode 테스트 275건이 모두 통과했다. 273건은 배치 모드, 화면 포커스가 필요한 도구 구매와 상인 대화 2건은 창 모드로 돌렸다. 걸어서 갈 수 있는 자리 검사를 두 층 모두에 적용했고, 그 과정에서 통발에 막힌 다락 거미줄과 갈대 묶음 뒤 이끼의 자리를 정리했다. 마우스와 키보드로 처음부터 끝까지 플레이한 확인, 183곳을 모두 치우는 시간, 프레임률은 아직 재지 않았다.
 
 같은 날 진행 중이던 64번 [골목 끝 자수방](embroidery-workshop.md) 브랜치(560dd1b)를 합쳤다. 두 현장을 Main과 WorkCycle_Test에 함께 연결해 현장은 열 곳, 게시판 의뢰서는 11장이다. 합친 버전에서 EditMode 테스트 283건이 모두 통과했다. 281건은 배치 모드, 2건은 창 모드로 돌렸다.
+
+### 생선 창고 통로와 부엌 양탄자
+
+`FerrymanCottageInterior.prefab`의 훈제 걸이 A와 B를 충돌체와 함께 옮겼다. `FerrymanCottageField.prefab`의 쏟은 음식은 양탄자 오른쪽 마룻바닥으로 옮겼다. `FerrymanCottageTests`에서 찬장 옆 쓰레기까지 왕복하고 두 걸이 사이를 통과한다. [통로 및 양탄자 검사](../troubleshooting/ferryman-aisles-and-rug.md)
