@@ -15,6 +15,7 @@ public sealed class ShopItemCard : MonoBehaviour
     [SerializeField] private Image icon;
     [SerializeField] private Text nameText;
     [SerializeField] private Text stateText;
+    [SerializeField] private GameObject newBadge;
     [SerializeField] private Sprite normalFrame;
     [SerializeField] private Sprite selectedFrame;
 
@@ -27,6 +28,11 @@ public sealed class ShopItemCard : MonoBehaviour
         frame.sprite = _selected ? selectedFrame : normalFrame;
     }
 
+    internal void SetNew(bool _new)
+    {
+        newBadge.SetActive(_new);
+    }
+
     internal static string PriceLabel(int _gold, int _silver)
     {
         if (_silver == 0)
@@ -36,12 +42,27 @@ public sealed class ShopItemCard : MonoBehaviour
         return _gold == 0 ? $"{_silver} 은화" : $"{_gold} 금화 · {_silver} 은화";
     }
 
+    // 라이선스처럼 상품 목록에 없는 칸은 화면이 글자를 정한다
+    internal void Show(string _name, string _state, bool _highlighted)
+    {
+        nameText.text = _name;
+        stateText.text = _state;
+        stateText.color = _highlighted ? AffordableColor : BlockedColor;
+    }
+
     public void Refresh(StoreManager _store)
     {
         ItemDef item = EconomyCatalog.Items[itemId];
         PurchaseResult check = _store.CheckPurchase(itemId);
-        nameText.text = item.Name;
-        stateText.text = check.Reason == EPurchaseFailReason.Limit ? "보유 중" : PriceLabel(item.Price, item.SilverPrice);
-        stateText.color = check.Ok ? AffordableColor : BlockedColor;
+        string state = PriceLabel(item.Price, item.SilverPrice);
+        if (check.Reason == EPurchaseFailReason.Limit)
+        {
+            state = "보유 중";
+        }
+        else if (check.Reason == EPurchaseFailReason.License)
+        {
+            state = "자격 필요";
+        }
+        Show(item.Name, state, check.Ok);
     }
 }

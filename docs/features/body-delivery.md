@@ -14,7 +14,32 @@ Player_Test.unity에서 시작 위치 오른쪽 뒤의 Body에 접근한다. 빈
 
 ### 수레에 싣기
 
-시체 뒤쪽의 임시 Cart를 4m 안에서 조준하고 좌클릭한다. 빈 수레 한 대에 한 구만 받는다. 운반하던 시체를 숨기고 수레에 미리 배치한 WrappedBody를 표시하므로 반복 생성이나 화면 밖 갱신은 없다. 정식 마차에는 Cart 유형과 감싼 모습 참조를 연결한다.
+시체 뒤쪽의 임시 Cart를 4m 안에서 조준하고 좌클릭한다. 수레는 HandItem의 Wrapped Bodies에 연결한 개수만큼 받는다. 임시 Cart는 한 구, [중세 수레](#중세-수레-varco)는 두 구다. 운반하던 시체를 숨기고 수레에 미리 배치한 감싼 시체를 하나씩 표시하므로 반복 생성이나 화면 밖 갱신은 없다. 실은 시신은 `IsCollected`가 되어 의뢰의 남은 수에서 빠진다.
+
+### 쓰러진 자세
+
+[59번 국경 요새](border-fort.md#의뢰-현장-연결)의 네 구는 팔다리와 몸이 꺾인 자세가 저마다 다르다. 현장에는 Corpse_Soldier_Slumped(우물), Corpse_Knight_FallenA(안뜰), Corpse_Knight_Slumped(의자), Corpse_Soldier_FallenB(회담장 바닥)를 쓴다. 프리팹은 Prefabs/Art/Corpse에 있고, 기존 Corpse_Soldier와 Corpse_Knight의 변형이라 재질과 어깨에 메는 메시를 그대로 쓴다. 똑바로 누운 원래 프리팹은 Player_Test에 남아 있다.
+
+| 프리팹 | 자세 | 크기(m) |
+|---|---|---|
+| Corpse_Soldier_FallenA | 한쪽 무릎을 접고 두 팔을 벌려 누움 | 1.73×0.32×1.29 |
+| Corpse_Soldier_FallenB | 하체를 옆으로 틀고 두 무릎을 접음 | 1.63×0.39×1.44 |
+| Corpse_Knight_FallenA | 엎드려 고개를 돌리고 한쪽 다리를 벌림 | 2.07×0.37×1.71 |
+| Corpse_Knight_FallenB | 비스듬히 누워 한쪽 다리를 접어 넣음 | 1.82×0.39×1.44 |
+| Corpse_Soldier_Slumped | 벽에 등을 기대고 앉아 고개를 떨굼 | 1.14×0.85×0.78 |
+| Corpse_Knight_Slumped | 높이 0.52m 의자에 등과 한쪽 팔을 걸치고 앉음 | 1.35×0.81×1.16 |
+
+- 제작: Blender 5.2에서 _Carried 메시의 떨어진 팔을 원래 자리로 되돌린 뒤 관절을 굽히고 팔다리를 바닥에 붙였다. 팔이 떨어진 자리는 단면을 따라 만든 안감으로 메웠다. 구마다 약 27,000삼각형이며 VARCO 비용은 들지 않았다.
+- 충돌: BoxCollider는 몸통과 다리만 감싼다. 뻗은 손발 끝은 빠져 있어 그 위로 지나갈 수 있고, 좁은 곳에 내려놓으면 벽에 살짝 묻힐 수 있다.
+- 누운 시신은 내려놓으면 처음과 같은 자세로 돌아온다. 기댄 시신(Slumped)은 등이 닿는 곳이 원점이며, 한 번 들었다가 내려놓으면 HandItem의 Floor Mesh와 Floor Shape에 넣은 누운 자세(병사 FallenA, 기사 FallenB)로 바뀐다.
+
+### 중세 수레 (VARCO)
+
+`Prefabs/Quest/BodyCart.prefab`은 [59번 국경 요새](border-fort.md#의뢰-현장-연결)의 두 바퀴 나무 수레다. 시체 두 구를 나란히 싣고, 바퀴 위로 뻗은 옆 선반에 [쓰레기 자루](litter-bag.md)를 한 줄에 다섯 개씩 올린다. 수레의 어디를 조준해도 들고 있는 것에 맞는 자리에 놓인다.
+
+- 제작: 시안 2장(100포인트) 중 하나를 Generate 3D(삼각형 25,000, PBR 2048, 200포인트)로 변환했다. 작업 ID는 `2e3b0929-1da9-461f-9daa-46270ca59c49`다.
+- 보정: Blender 5.2에서 떠 있던 앞다리를 바닥까지 늘렸다. 옆 선반과 버팀목은 같은 모델의 짐칸과 손잡이를 잘라 만들어 재질을 함께 쓴다.
+- 규격: 손잡이까지 3.65×1.30×2.14m, 약 39,000삼각형, 재질 1개. 짐칸 안쪽은 2.1×0.93m, 바닥 높이는 0.74m다. 파일은 Art/Corpse의 SM_BodyCart.fbx, M_BodyCart.mat, T_BodyCart_BaseColor/Normal.png다.
 
 ## 검증
 

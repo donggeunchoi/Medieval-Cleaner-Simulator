@@ -12,16 +12,21 @@ public sealed class QuestDetails : MonoBehaviour
     [SerializeField] private Text reward;
     [SerializeField] private Text status;
     [SerializeField] private Button accept;
+    [SerializeField] private Text acceptLabel;
     [SerializeField] private Button decline;
     [SerializeField] private Text declineLabel;
 
+    private string acceptText;
+
     internal void Bind(UnityEngine.Events.UnityAction _accept, UnityEngine.Events.UnityAction _decline)
     {
+        acceptText = acceptLabel.text;
         accept.onClick.AddListener(_accept);
         decline.onClick.AddListener(_decline);
     }
 
-    internal void Show(QuestLetter _letter, string _reason)
+    // 자격만 부족하면 수락 단추가 필요한 라이선스를 여는 단추로 바뀐다
+    internal void Show(QuestLetter _letter, string _reason, bool _opensLicense = false)
     {
         heading.text = $"버들나루    /    의뢰서  {_letter.Id}     {new string('★', _letter.Level)}";
         title.text = _letter.Title;
@@ -30,8 +35,10 @@ public sealed class QuestDetails : MonoBehaviour
         tasks.text = string.Join("\n", _letter.Objectives.Select(_item => "◆  " + _item.Description + "   /   " + string.Join(" · ", _item.Tools)));
         reward.text = "보상    " + UIManager.RewardLabel(_letter);
         status.text = string.IsNullOrEmpty(_reason) ? _letter.Warning : _reason;
-        accept.interactable = string.IsNullOrEmpty(_reason);
-        declineLabel.text = accept.interactable ? "거절   [Esc]" : "닫기   [Esc]";
+        bool acceptable = string.IsNullOrEmpty(_reason);
+        accept.interactable = acceptable || _opensLicense;
+        acceptLabel.text = _opensLicense ? "필요 자격   [E]" : acceptText;
+        declineLabel.text = acceptable ? "거절   [Esc]" : "닫기   [Esc]";
         gameObject.SetActive(true);
     }
 }

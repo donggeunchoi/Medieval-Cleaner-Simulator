@@ -16,10 +16,14 @@ public sealed class HandItem : MonoBehaviour, IMess
     }
 
     [SerializeField] private EKind kind;
-    [SerializeField] private GameObject wrappedBody;
+    // 수레에 미리 놓아 둔 천에 감싼 시신. 개수가 실을 수 있는 수다.
+    [SerializeField] private GameObject[] wrappedBodies = { };
     [SerializeField] private Transform cargo;
     // 어깨에 걸쳐 늘어진 모양. 드는 동안에만 누운 모양과 바꾼다.
     [SerializeField] private Mesh carriedMesh;
+    // 벽이나 의자에 기댄 시신을 바닥에 내려놓을 때의 모양과 충돌 범위. 처음부터 누워 있으면 비워 둔다.
+    [SerializeField] private Mesh floorMesh;
+    [SerializeField] private Bounds floorShape;
     internal bool IsCargo => kind == EKind.Body || kind == EKind.Bundle;
     public EKind Kind => kind;
     internal bool UsesPlacement => kind == EKind.Crate || kind == EKind.Furniture;
@@ -28,11 +32,12 @@ public sealed class HandItem : MonoBehaviour, IMess
     bool IMess.NeedsCleaning => kind == EKind.Litter && !IsCollected;
     bool IMess.IsPainted => false;
     float IMess.Gap => 0.05f;
-    // 보자기에 담긴 쓰레기. 다시 꺼내지 않는다.
+    // 보자기에 담긴 쓰레기나 수레에 실은 시신. 다시 꺼내지 않는다.
     internal bool IsCollected { get; private set; }
-    internal event System.Action Collected;
     // 던져서 아직 멈추지 않은 물건은 집지 않는다.
     internal bool InFlight { get; private set; }
+    // 담기거나 실렸을 때, 시신이나 보따리를 다른 자리에 내려놓았을 때 알린다
+    internal event System.Action Changed;
 
     private const float clearance = 0.002f;
     private const float dropDepth = 3f;
@@ -53,6 +58,11 @@ public sealed class HandItem : MonoBehaviour, IMess
     private void Awake()
     {
         Parts = GetComponentsInChildren<Renderer>(true);
+        MeasureFootprint();
+    }
+
+    private void MeasureFootprint()
+    {
         // 상판의 피벗이 아니라 모든 다리의 최하단을 바닥에 맞춘다.
         BoxCollider[] boxes = GetComponents<BoxCollider>();
         footprint = new Bounds(boxes[0].center, boxes[0].size);
@@ -66,7 +76,7 @@ public sealed class HandItem : MonoBehaviour, IMess
     {
         gameObject.SetActive(false);
         IsCollected = true;
-        Collected?.Invoke();
+        Changed?.Invoke();
     }
 
     public void Hold(Transform _holder)
@@ -129,7 +139,12 @@ public sealed class HandItem : MonoBehaviour, IMess
         {
             return cargo != null;
         }
-        return _item.Kind == EKind.Body && wrappedBody != null && !wrappedBody.activeSelf;
+        return _item.Kind == EKind.Body && FreeSlot() != null;
+    }
+
+    private GameObject FreeSlot()
+    {
+        return System.Array.Find(wrappedBodies, _body => !_body.activeSelf);
     }
 
     internal bool TryDeliverTo(HandItem _cart)
@@ -152,7 +167,9 @@ public sealed class HandItem : MonoBehaviour, IMess
 
         Restore();
         gameObject.SetActive(false);
-        _cart.wrappedBody.SetActive(true);
+        _cart.FreeSlot().SetActive(true);
+        IsCollected = true;
+        Changed?.Invoke();
         return true;
     }
 
@@ -238,9 +255,25 @@ public sealed class HandItem : MonoBehaviour, IMess
         return true;
     }
 
+    // 기댈 곳이 없는 바닥에서는 앉은 모양 대신 누운 모양으로 자리를 찾는다.
+    private void LieDown()
+    {
+        if (floorMesh == null)
+        {
+            return;
+        }
+        restMesh = floorMesh;
+        floorMesh = null;
+        BoxCollider box = GetComponent<BoxCollider>();
+        box.center = floorShape.center;
+        box.size = floorShape.size;
+        MeasureFootprint();
+    }
+
     // 바라보는 쪽 바닥부터 빈자리를 찾아 눕힌다. 벽 너머에는 놓지 않는다.
     internal bool TryDrop(Transform _view)
     {
+        LieDown();
         Vector3 forward = Vector3.ProjectOnPlane(_view.forward, Vector3.up);
         if (forward.sqrMagnitude < 0.0001f)
         {
@@ -262,6 +295,7 @@ public sealed class HandItem : MonoBehaviour, IMess
                 Vector3 above = _view.position + direction * distance;
                 if (Physics.Raycast(above, Vector3.down, out RaycastHit hit, dropDepth, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && HasFloor(hit, rotation) && TryPlace(hit, rotation))
                 {
+                    Changed?.Invoke();
                     return true;
                 }
             }

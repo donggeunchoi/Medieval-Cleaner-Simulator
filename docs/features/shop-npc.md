@@ -4,13 +4,14 @@
 
 ## 범위
 
-Main 도구 상점과 Shopkeeper_Test에 상인을 배치한다. 상인과의 대화는 상품 구매와 분리한다.
+Main 도구 상점과 Shopkeeper_Test에 상인을 배치한다. Main에서는 상인에게 E를 누르면 대사 없이 [상점 화면](license.md)을 연다. 상점 화면이 없는 Shopkeeper_Test에서는 아래 대사로 대답한다.
 
 ## 대화
 
 - 2.2m 안에서 상인을 조준하면 `[E] 말 걸기`가 보이고, E를 누르면 화면 아래에 대사 한 줄이 3초간 나온다. 이동과 시점은 막지 않으며 음성은 없다.
 - 첫마디는 항상 인사다. 이후에는 나머지 대사에서 무작위로 고르되 직전 대사는 제외한다. 표시 중에 다시 말을 걸면 3초를 새로 센다.
 - 도구 휠, 창문 닦기, 의뢰서 읽기처럼 이동이나 손이 잠긴 동안에는 안내와 입력을 막는다.
+- `NpcTalk`의 `keepsShop`이 켜져 있고 `NpcTalkView`의 `shop`이 연결된 씬에서만 상점 화면을 연다. 안내는 `[E] 거래하기`다.
 - 대사 수정: `Shopkeeper.prefab`의 `NpcTalk` Inspector에서 Greeting과 Lines를 고친다. 한 줄에 20자 안팎을 권장한다.
 - 다른 씬에 놓을 때: `NpcTalkUI.prefab`을 배치하고 Eyes, Movement, Hands, Wheel에 그 씬의 플레이어를 할당한다. UI 하나로 여러 NPC를 처리한다.
 

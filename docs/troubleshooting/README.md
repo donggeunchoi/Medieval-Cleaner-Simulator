@@ -26,6 +26,9 @@
 | 대걸레 | 걸레 머리가 잘림 | [해결 기록](mop-visibility.md) |
 | 도구 휠 | 하단 UI 겹침 제보 | [휠 위치 조정](tool-wheel-offset.md) |
 | 플레이어 | Play 중 스크립트 재로드 후 손·창문 참조 오류와 종료 후 렌더링 예외 | [상호작용 상태 복구](player-hands-reload.md) |
+| 플레이어 | 조작 복귀 뒤 회전 시 카메라가 몸 주위를 크게 이동 | [수평 회전 중심](player-look-pivot.md) |
+| 관리인 실습 | HandItem.Collected 컴파일 오류 CS1061 | [수거 이벤트 변경](license-training-item-event.md) |
+| 상호작용 | 4K에서 보따리 운반 등 중앙 안내가 너무 작음 | [중앙 안내 크기](interaction-hint-scale.md) |
 | 플레이어 | 높은 프레임률에서 이동이 끊김 | [해결 기록](player-high-fps.md) |
 | 플레이어 | 낮은 천장 밑에서 점프하면 뜬 채로 이동 | [해결 기록](jump-ceiling-float.md) |
 | 플레이어 | 가구에서 점프하면 천장을 뚫고 맵 밖으로 이탈 | [해결 기록](jump-through-ceiling.md) |
@@ -34,6 +37,7 @@
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
 | 플레이어 | 벽이나 물체 앞에서 손과 도구가 뚫고 들어가 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
+| 현장 청소 검사 | 로딩이 끝나는 순간 조준이 풀려 오염이 남음 | [몸과 카메라 함께 옮기기](cleanup-test-aim-reset.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
 | 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임, 천장 가장자리의 흰 줄 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |

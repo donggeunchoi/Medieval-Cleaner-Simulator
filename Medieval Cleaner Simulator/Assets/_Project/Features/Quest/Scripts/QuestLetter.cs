@@ -15,6 +15,8 @@ public sealed class QuestLetter
     public string Warning { get; internal set; }
     public string Ending { get; internal set; }
     public IReadOnlyList<QuestObjective> Objectives { get; internal set; }
+    // 수락에 필요한 라이선스 번호. 비어 있으면 누구나 맡고, 여럿이면 모두 필요하다
+    public IReadOnlyList<string> Licenses { get; internal set; } = System.Array.Empty<string>();
 
     // 목표가 여럿이어도 한 줄로 표시한다
     public string ObjectiveSummary => Objectives[0].Description + (Objectives.Count > 1 ? $" 외 {Objectives.Count - 1}건" : "");

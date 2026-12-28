@@ -13,8 +13,11 @@ public sealed class StoreManager : MonoBehaviour
 
     [SerializeField] private UserManager user;
     [SerializeField] private TextAsset shopData;
+    [SerializeField] private TextAsset licenseData;
     [SerializeField] private QuestManager quest;
 
+    // 판매가는 구매가의 절반이고 소수점은 버린다
+    private const int SaleDivisor = 2;
     private readonly List<LedgerRow> ledger = new List<LedgerRow>();
     private readonly Dictionary<int, SettleResult> settled = new Dictionary<int, SettleResult>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
@@ -22,6 +25,7 @@ public sealed class StoreManager : MonoBehaviour
     private readonly Subject<SettleResult> settlements = new Subject<SettleResult>();
     private int nextRunId;
     private int nextPurchaseId;
+    private int nextSaleId;
     private int nextQuestId;
 
     public int Day { get; private set; }
@@ -61,11 +65,13 @@ public sealed class StoreManager : MonoBehaviour
 
     public void StartNewGame()
     {
+        EconomyCatalog.LoadLicenses(licenseData.text);
         EconomyCatalog.LoadShop(shopData.text);
         ledger.Clear();
         settled.Clear();
         nextRunId = 1;
         nextPurchaseId = 1;
+        nextSaleId = 1;
         nextQuestId = 1;
         Day = 0;
         Arrears = 0;
@@ -78,7 +84,7 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 상점 ----------
 
-    // 검사 순서: 장소, 소유 한도, 보관 칸, 금화, 은화
+    // 검사 순서: 장소, 소유 한도, 자격, 보관 칸, 금화, 은화
     public PurchaseResult CheckPurchase(string _itemId)
     {
         ItemDef item = EconomyCatalog.Items[_itemId];
@@ -91,6 +97,10 @@ public sealed class StoreManager : MonoBehaviour
         if (item.Starter || atLimit)
         {
             return Reject(EPurchaseFailReason.Limit, "이미 보유 한도입니다 (최대 " + limit + ")");
+        }
+        if (item.License != "" && !user.HasLicense(item.License))
+        {
+            return Reject(EPurchaseFailReason.License, EconomyCatalog.Licenses[item.License].Name + " 자격 필요");
         }
         bool usesDepot = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
         if (usesDepot && user.CountOf(_itemId) == 0 && user.DepotUsed >= user.DepotCapacity)
@@ -140,6 +150,96 @@ public sealed class StoreManager : MonoBehaviour
         nextPurchaseId++;
         NotifyChanged();
         purchased.OnNext(_itemId);
+        return result;
+    }
+
+    // 보유한 장비와 소모품만 되판다. 기본 지급품, 확장, 가구는 팔 수 없다.
+    public bool CanSell(string _itemId)
+    {
+        ItemDef item = EconomyCatalog.Items[_itemId];
+        bool sellable = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
+        return Phase == EContractPhase.Base && sellable && !item.Starter && user.CountOf(_itemId) > 0;
+    }
+
+    public static (int Gold, int Silver) SaleValue(ItemDef _item)
+    {
+        return (_item.Price / SaleDivisor, _item.SilverPrice / SaleDivisor);
+    }
+
+    public bool Sell(string _itemId)
+    {
+        if (!CanSell(_itemId))
+        {
+            return false;
+        }
+        ItemDef item = EconomyCatalog.Items[_itemId];
+        (int gold, int silver) = SaleValue(item);
+        string key = "sell-" + nextSaleId;
+        string note = item.Name + " 판매";
+        if (gold > 0 || silver == 0)
+        {
+            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, user.Gold, gold, 0, Arrears, note));
+        }
+        if (silver > 0)
+        {
+            ledger.Add(CreateRow(key, gold > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, user.Silver, silver, 0, Arrears, note));
+        }
+        user.ApplySale(_itemId, gold, silver);
+        nextSaleId++;
+        NotifyChanged();
+        return true;
+    }
+
+    // ---------- 라이선스 ----------
+
+    // 검사 순서: 장소, 소유, 실습 준비, 레벨, 은화
+    public PurchaseResult CheckLicense(string _licenseId)
+    {
+        LicenseDef license = EconomyCatalog.Licenses[_licenseId];
+        if (Phase != EContractPhase.Base)
+        {
+            return Reject(EPurchaseFailReason.Place, "구매는 거점에서만 가능합니다");
+        }
+        if (user.OwnsLicense(_licenseId))
+        {
+            return Reject(EPurchaseFailReason.Limit, "이미 구매한 라이선스입니다");
+        }
+        if (!license.Ready)
+        {
+            return Reject(EPurchaseFailReason.NotReady, "실습 준비 중 · 아직 구매할 수 없습니다");
+        }
+        if (user.Level < license.Level)
+        {
+            return Reject(EPurchaseFailReason.Level, $"레벨 {license.Level}부터 구매 가능 (현재 {user.Level})");
+        }
+        if (user.Silver < license.SilverPrice)
+        {
+            int shortage = license.SilverPrice - user.Silver;
+            PurchaseResult result = Reject(EPurchaseFailReason.Silver, $"은화 부족 (부족액 {shortage})");
+            result.Shortfall = shortage;
+            return result;
+        }
+        return new PurchaseResult { SilverPrice = license.SilverPrice };
+    }
+
+    // 구매하면 실습이 열린다. 자격은 실습을 마쳐야 얻는다.
+    public PurchaseResult PurchaseLicense(string _licenseId)
+    {
+        PurchaseResult result = CheckLicense(_licenseId);
+        if (!result.Ok)
+        {
+            return result;
+        }
+        int silver = user.Silver;
+        if (!user.TrySpend(0, result.SilverPrice))
+        {
+            return CheckLicense(_licenseId);
+        }
+        user.ApplyLicense(_licenseId);
+        ledger.Add(CreateRow("buy-" + nextPurchaseId, 1, Day, _licenseId, ECurrency.Silver, silver, -result.SilverPrice, 0, Arrears, EconomyCatalog.Licenses[_licenseId].Name + " 라이선스"));
+        nextPurchaseId++;
+        NotifyChanged();
+        purchased.OnNext(_licenseId);
         return result;
     }
 

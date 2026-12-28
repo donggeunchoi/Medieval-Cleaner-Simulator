@@ -33,6 +33,8 @@ public sealed class PlayerHands : MonoBehaviour
     private float holdTime;
     private const float dropNoticeTime = 1.5f;
     private float dropBlockedUntil;
+    private GUIStyle hintStyle;
+    private readonly GUIContent hintContent = new GUIContent();
     private bool valid;
     private const float throwDelay = 0.25f;
     private const float throwChargeTime = 0.9f;
@@ -43,6 +45,7 @@ public sealed class PlayerHands : MonoBehaviour
     // 짧게 누르면 내려놓기라서 잠깐 지난 뒤부터 힘이 모인다.
     private float ThrowPower => charging ? Mathf.Clamp01((chargeTime - throwDelay) / throwChargeTime) : 0f;
     private InteractionGlow glow;
+    private LitterBin bin;
     private MessOutline outline;
     private IMess mess;
     private HandItem held;
@@ -186,6 +189,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void UpdateInteraction()
     {
         pull = null;
+        bin = null;
         if (!Controlling)
         {
             wheelMenu.Close();
@@ -421,6 +425,20 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
+        bin = null;
+        if (hit.collider != null && bag.Count > 0 && hit.collider.TryGetComponent(out bin))
+        {
+            target = null;
+            holdTime = 0f;
+            if (_click || _interact)
+            {
+                bin.Receive(bag.Count);
+                bag.Clear();
+                bin = null;
+            }
+            return;
+        }
+
         HandItem item = null;
         if (hit.collider != null)
         {
@@ -506,6 +524,10 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.EndStroke();
     }
 
+    // 도구도 물건도 들지 않아 실습 도구를 잡을 수 있는 상태
+    internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
+    internal int LitterCount => bag.Count;
+
     // 의뢰를 마치고 현장을 떠날 때 부른다. 쓰던 도구와 보따리를 치우고 맨손으로 돌아간다
     internal void EmptyHands()
     {
@@ -517,12 +539,27 @@ public sealed class PlayerHands : MonoBehaviour
         bag.Clear();
     }
 
-    private static void DrawHint(string _text, int _row)
+    private void DrawHint(string _text, int _row)
     {
-        const float width = 290f;
-        const float height = 23f;
-        Rect area = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.5f + 22f + _row * height, width, height);
-        GUI.Box(area, _text);
+        // 1080p 기준 30px. 4K 게임 뷰를 1/4로 축소해도 글자 높이를 확보한다.
+        const float referenceHeight = 1080f;
+        const float referenceSize = 30f;
+        int size = Mathf.Max(16, Mathf.RoundToInt(Screen.height * referenceSize / referenceHeight));
+        hintStyle ??= new GUIStyle(GUI.skin.label)
+        {
+            alignment = TextAnchor.MiddleCenter,
+            padding = new RectOffset(),
+            wordWrap = false,
+            normal = { textColor = new Color(1f, 0.96f, 0.85f) }
+        };
+        hintStyle.fontSize = size;
+        hintContent.text = _text;
+        float width = Mathf.Min(Screen.width * 0.94f, Mathf.Ceil(hintStyle.CalcSize(hintContent).x + size * 1.6f));
+        float height = Mathf.Ceil(size * 1.6f);
+        float top = Screen.height * 0.5f + size + _row * (height + size * 0.15f);
+        Rect area = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(top), width, height);
+        GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.09f, 0.05f, 0.025f, 0.9f), 0f, size * 0.25f);
+        GUI.Label(area, hintContent, hintStyle);
     }
 
     private void OnGUI()
@@ -542,6 +579,10 @@ public sealed class PlayerHands : MonoBehaviour
         {
             DrawHint("좌클릭 길게   " + pull.Prompt, 0);
             DrawHint($"{Mathf.FloorToInt(pull.Progress * 100f)}%", 1);
+        }
+        else if (bin != null)
+        {
+            DrawHint($"좌클릭   쓰레기 {bag.Count}개 넣기", 0);
         }
         else if (CarryingBundle)
         {

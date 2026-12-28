@@ -1,0 +1,88 @@
+상점에서 직업 라이선스를 비교·구매하고, 상점 안에서 실습해 자격을 얻는 기능을 담당한다.
+
+[기능 목차](README.md) · [경제 · StoreManager](store.md) · [상점 NPC](shop-npc.md) · [라이선스 기획](../../features/License.md) · [상점 기획](../../features/Shop_NPC.md)
+
+## 동작
+
+- 상인을 조준하고 E를 누르면 대사 없이 상점 화면이 열린다. 마을 가판대에서 잠긴 상품을 조준하고 E를 누르면 필요한 라이선스가 바로 열린다. 상인이 없어도 같은 화면을 쓴다.
+- `라이선스` 탭은 5종의 작업, 도구, 요구 레벨, 가격, 실습 난이도와 시간을 비교한다. 구매 전에 확인창에서 잔액과 환불 불가를 알린다.
+- `자격 관리` 탭은 실습 시작, 이어하기, 재교육을 고르고 열리는 장비와 의뢰를 보여 준다.
+- 구매만으로는 자격을 얻지 못한다. 실습 단계를 모두 마치면 자격을 얻는다. 단계의 순서는 자유다.
+- 관리인 실습은 상점 실내 바닥에서, 조경 실습은 울타리를 친 실습 정원에서 한다. 다른 곳에서 고르면 실습 장소로 옮긴다. 장소를 나가면 중단되고 마친 단계는 남는다. 재교육을 중단해도 자격은 유지된다.
+- 처음 쓰는 조작은 실습 안내의 셋째 줄에 보여 준다. 한 번 익힌 조작은 직업이 달라도 다시 안내하지 않는다.
+- 요구 레벨에 처음 도달하면 작업을 멈추지 않는 알림을 한 번 띄운다. 상점 목록의 `신규` 표시는 상세 화면을 열면 사라진다. 실습이 없는 라이선스는 알리지 않는다.
+- 의뢰서에 자격이 필요하면 수락 단추가 `필요 자격`으로 바뀌고, 누르면 아직 얻지 못한 라이선스를 연다.
+
+## 결정 사항 (2026-12-28 개발자 결정)
+
+- 결제: 게시판 의뢰가 은화만 지급하므로 상점 상품과 라이선스를 은화로 판다. 가격 숫자는 기획서와 같다.
+- 레벨: 평판 + 1. 경험치 100마다 1 오른다.
+- 실습: 관리인과 조경을 준비했다. 나머지 3종은 내용만 볼 수 있고 구매를 막는다.
+- 잠금: 갈퀴, 잔디 도구, 전정가위는 조경, 말 전용 솔은 말 조련사 자격이 필요하다. 게시판 의뢰는 기본 의뢰로 두고 잠그지 않는다. 의뢰를 잠그려면 `QuestLetters.csv`의 `license` 열에 번호를 적는다. 복합 의뢰는 `LC-01+LC-02`처럼 `+`로 잇는다.
+- 판매가는 구매가의 절반이며 소수점은 버린다. 장비와 세정제만 팔 수 있다. 기획서에 없는 값이라 조정할 수 있다.
+
+## 구성
+
+| 파일 | 역할 |
+|---|---|
+| `Data/Shop/LicenseData.csv` | 라이선스 5종. `steps`는 `\|`로 나누고 `ready`가 true인 것만 판다 |
+| `Data/Shop/ShopData.csv`의 `license` 열 | 상품 구매에 필요한 라이선스 번호 |
+| `StoreManager` | `CheckLicense`, `PurchaseLicense`, `CanSell`, `Sell` |
+| `UserManager` | `Level`, `OwnsLicense`, `HasLicense`, `CompleteTrainingStep` |
+| `Features/Economy/Scripts/ShopScreen.cs` | 상품, 라이선스, 자격 관리 탭 |
+| `Features/Economy/Scripts/ShopVisit.cs` | 화면을 열고 닫을 때의 조작 잠금, 실습 시작 |
+| `Features/Economy/Scripts/LicenseTraining.cs` | 실습 진행, 단계 기록, 진행 안내 |
+| `Features/Economy/Scripts/TrainingCourse.cs` | 직업별 실습 단계, 완료 비율, 처음 쓰는 조작의 안내 |
+| `Features/Economy/Scripts/GardenTarget.cs`, `GardenTools.cs` | 잡초·잔디·가지·모종과 대여 도구 |
+| `Features/Economy/Scripts/LicenseNotice.cs` | 요구 레벨 도달 알림 |
+| `Features/Cleaning/Scripts/LitterBin.cs` | 쓰레기를 넣는 지정 수거함 |
+| `Prefabs/Economy/ManagerTraining.prefab` | 관리인 실습 배치. 먼지 5, 쓰레기 5와 수거함, 얼룩 3 |
+| `Prefabs/Economy/LandscapeTraining.prefab` | 조경 실습 배치. 잡초 10, 잔디 42포기(90%), 가지 9, 모종 3과 남겨 둘 라벤더 4 |
+| `Prefabs/Art/Training/TrainingGarden.prefab` | 실습 정원의 땅, 울타리, 문, 나무 |
+| `Art/Training/Landscaping` | Blender 5.2로 만든 식물, 삽, 물뿌리개. 낫과 전정가위는 `Art/House/ToolShop`의 모델을 쓴다 |
+
+### 조경 실습
+
+| 단계 | 조작 | 완료 조건 |
+|---|---|---|
+| 잡초 | 맨손으로 노란 꽃 엉겅퀴를 길게 누른다 | 10포기 |
+| 잔디 | 낫이 자동으로 들린다. 주변 0.55m를 함께 벤다 | 90% |
+| 가지 | 전정가위로 빨간 끈이 묶인 가지만 자른다 | 관목 3그루의 가지 9개 |
+| 모종 | 삽으로 심고 이어서 물을 준다 | 3포기 |
+
+- 라벤더와 관목 몸통을 조준하면 이유를 안내하고 진행하지 않는다. 실패나 감점은 없다.
+- 도구는 빈손일 때 대상에 맞춰 들린다. 도구 휠에는 넣지 않았다. Main은 맨손을 숨기므로 도구를 든 동안만 오른손을 켠다.
+
+실습을 추가하려면 `TrainingCourse`가 붙은 배치 프리팹을 만들어 Main의 `Tool shop interior` 아래나 새 실습 장소에 꺼 두고, `LicenseTrainingHud`의 Courses에 연결한 뒤 CSV의 `ready`를 true로 바꾼다.
+
+## 검증 방법
+
+1. Main에서 Play하고 첫 아침 청소를 마친 뒤 의뢰로 300은화를 모은다.
+2. 집의 상점 간판에서 E → 상인을 조준하고 E → 대사 없이 상점 화면이 열린다.
+3. 갈퀴를 고르고 `필요 자격 보기` → 조경 라이선스가 열리고 레벨 5부터 구매할 수 있다고 표시된다.
+4. 관리인을 구매한다 → 은화가 300 줄고 자격 관리 탭으로 바뀐다. `실습 시작` → 상점 바닥에 먼지, 쓰레기, 얼룩이 생기고 위쪽에 진행도와 안내가 나온다. 쓰레기는 주운 뒤 문 옆 나무통에 넣어야 센다.
+5. 먼지만 쓸고 상점을 나갔다가 돌아온다 → `이어하기`로 표시되고 먼지는 5/5다. 나머지를 치우면 자격을 얻는다.
+6. 평판 4(레벨 5)가 되면 화면 위쪽에 알림이 한 번 나오고, 라이선스 탭의 조경에 `신규`가 붙는다.
+7. 조경을 사고 `실습 시작` → 실습 정원으로 이동한다. 네 단계를 마치면 자격을 얻고 갈퀴, 잔디 도구, 전정가위를 살 수 있다. 정원 문에서 E를 누르면 상점으로 돌아온다.
+
+자동 검사는 `LicenseShopTests`다.
+
+TrainingCourse.cs는 실습 쓰레기의 Changed를 구독하고 IsCollected로 수거 수를 센다. [병합 후 컴파일 오류와 16건 검증](../troubleshooting/license-training-item-event.md)
+
+## 작업 기록
+
+### 2026-12-28 · 라이선스와 상점 메뉴 연결
+
+- 추가: 위 표의 새 파일과 `LicenseTrainingHud.prefab`, `Tests/Editor/LicenseShopTests.cs`, 금화 검산용 `Tests/Data/GoldShopData.csv`.
+- 변경: Main에 `ShopScreen`, `Shop visit`, `LicenseTrainingHud`와 실습 배치를 놓았다. `Shopkeeper.prefab`의 `keepsShop`을 켰다. `LitterBag.Clear`는 담는 중이던 쓰레기도 놓는다. 실습 중 상점을 나가면 지워진 쓰레기를 옮기려 할 수 있었다.
+- 검증: Unity 6000.4.0f1 배치 모드의 EditMode 394건 중 390건 통과, 실패 0건, 건너뜀 4건. 건너뛴 검사는 게임 창 포커스가 필요한 E와 R 입력이며 상인에게 E를 눌러 화면을 여는 검사도 포함한다. 화면 7장과 실습 바닥을 캡처해 겹침과 글자 잘림이 없는 것을 확인했다. 개발자가 은화 5,000닢으로 시작하는 확인용 빌드에서 직접 확인을 마쳤다.
+- 승인: 은화 가격, ShopData.csv의 `license` 열, StoreManager와 UserManager의 기능 추가는 개발 리드의 승인을 받았다.
+- 미적용: 파일 저장이 없어 게임을 끄면 라이선스도 사라진다.
+
+### 2026-12-28 · 공통 기능과 조경 실습
+
+- 추가: 조경 실습 정원과 네 단계, 요구 레벨 알림, `신규` 표시, 지정 수거함, 의뢰서의 자격 잠금, 처음 쓰는 조작 안내.
+- 변경: `QuestLetters.csv`에 `license` 열을 더했다. 지금 있는 의뢰는 모두 비어 있어 기존과 같이 열린다. `HomeEntrance`에 실습 정원을 연결하고 `EPlace.Garden`을 더했다. `BareArms`에 도구를 쥐는 자세를 더했다.
+- 검증: main bc09c41 기준 Unity 6000.4.0f1 배치 모드의 EditMode 401건 중 397건 통과, 실패 0건, 건너뜀 4건. 건너뛴 검사는 게임 창 포커스가 필요한 E와 R 입력이다. 실습 대상 전부를 선 자세에서 조준할 수 있는지 검사했다. 개발자가 은화 5,000닢과 레벨 5로 시작하는 확인용 빌드에서 직접 확인을 마쳤다. [현장 검사의 조준 실패 해결](../troubleshooting/cleanup-test-aim-reset.md)
+- 승인: `QuestLetters.csv`의 `license` 열과 공통 코드 변경은 개발 리드의 승인을 받았다.
+- 미적용: 파일 저장, 자격 전용 의뢰와 복합 의뢰의 내용, 씨앗과 묘목 판매(쓸 곳이 없어 보류), 마차 정비사·대장장이·말 조련사 실습.

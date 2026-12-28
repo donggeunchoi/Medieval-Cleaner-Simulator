@@ -27,6 +27,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     [SerializeField] private RectTransform[] papers;
     [SerializeField] private GameObject[] highlights;
     [SerializeField] private NpcTalkView npcTalk;
+    // 상점 화면이 없는 씬에서는 비워 둔다
+    [SerializeField] private ShopVisit shop;
     [SerializeField] private CanvasGroup pollution;
     [SerializeField] private CanvasGroup remaining;
     // 집 안처럼 같은 의뢰서를 붙인 다른 게시판. 순서는 letterIds와 같다.
@@ -136,6 +138,11 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         if (current >= 0 && keys.eKey.wasPressedThisFrame)
         {
+            if (NeedsLicense(itemIds[current]))
+            {
+                shop.OpenLicense(EconomyCatalog.Items[itemIds[current]].License);
+                return;
+            }
             var result = store.Purchase(itemIds[current]);
             action.text = result.Ok ? "구매 완료" : result.Message;
         }
@@ -249,6 +256,11 @@ public sealed class VillageInteractionView : MonoBehaviour
         return Vector3.Dot(_forward, offset.normalized);
     }
 
+    private bool NeedsLicense(string _itemId)
+    {
+        return shop != null && store.CheckPurchase(_itemId).Reason == EPurchaseFailReason.License;
+    }
+
     private void Refresh()
     {
         if (current == None)
@@ -273,7 +285,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         heading.text = $"도구 상점   ·   보유 {user.CountOf(item.Id)}";
         title.text = item.Name;
         detail.text = $"{ShopItemCard.PriceLabel(item.Price, item.SilverPrice)}\n{item.Effect}";
-        action.text = check.Ok ? "[E] 구매" : check.Message;
+        action.text = check.Ok ? "[E] 구매" : NeedsLicense(item.Id) ? $"{check.Message}   ·   [E] 자격 보기" : check.Message;
     }
 
     // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서 가운데 펼친 장이다.
@@ -366,7 +378,14 @@ public sealed class VillageInteractionView : MonoBehaviour
         panel.SetActive(false);
         movement.enabled = false;
         hands.enabled = false;
-        popup.Show(letter, string.Join(" · ", quest.CheckAccept(letter.Id).Errors));
+        popup.Show(letter, string.Join(" · ", quest.CheckAccept(letter.Id).Errors), LicenseToShow(letter.Id) != null);
+    }
+
+    // 자격 말고도 막힌 이유가 있으면 그 이유를 먼저 보여 준다
+    private string LicenseToShow(string _letterId)
+    {
+        bool posted = quest.Phase == EQuestPhase.Board && quest.BoardLetters().Any(_letter => _letter.Id == _letterId);
+        return shop != null && posted ? quest.MissingLicense(_letterId) : null;
     }
 
     private void CloseLetter()
@@ -380,6 +399,13 @@ public sealed class VillageInteractionView : MonoBehaviour
     private void AcceptLetter()
     {
         var letter = letters[page];
+        string license = LicenseToShow(letter.Id);
+        if (license != null)
+        {
+            CloseLetter();
+            shop.OpenLicense(license);
+            return;
+        }
         if (!quest.CheckAccept(letter.Id).Ok)
         {
             return;

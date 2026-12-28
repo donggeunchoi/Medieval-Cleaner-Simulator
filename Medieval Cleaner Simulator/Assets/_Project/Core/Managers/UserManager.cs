@@ -14,6 +14,12 @@ public sealed class UserManager : MonoBehaviour
     private readonly Dictionary<string, int> items = new Dictionary<string, int>();
     // 값이 null이면 보유했지만 집에 놓지 않은 가구
     private readonly Dictionary<string, int?> furniture = new Dictionary<string, int?>();
+    // 구매한 라이선스별로 마친 실습 단계
+    private readonly Dictionary<string, HashSet<int>> trainings = new Dictionary<string, HashSet<int>>();
+    // 실습을 모두 마친 라이선스. 재교육 중에도 유지한다
+    private readonly HashSet<string> licenses = new HashSet<string>();
+    // 실습에서 익힌 조작. 직업이 달라도 같은 조작은 다시 안내하지 않는다
+    private readonly HashSet<string> controls = new HashSet<string>();
     private readonly List<QuestLetter> questLetters = new List<QuestLetter>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
     private double experience;
@@ -24,6 +30,8 @@ public sealed class UserManager : MonoBehaviour
     public int Gold { get; private set; }
     public int Silver { get; private set; }
     public int Reputation { get; private set; }
+    // 라이선스의 요구 레벨. 평판 0이 레벨 1이다
+    public int Level => Reputation + 1;
     public int HomeTier { get; private set; }
     public int DepotLevel { get; private set; }
     public bool HasCart { get; private set; }
@@ -155,6 +163,53 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
+    public bool OwnsLicense(string _licenseId)
+    {
+        return trainings.ContainsKey(_licenseId);
+    }
+
+    // 구매만 하고 실습을 마치지 않은 라이선스는 거짓이다
+    public bool HasLicense(string _licenseId)
+    {
+        return licenses.Contains(_licenseId);
+    }
+
+    public int TrainedSteps(string _licenseId)
+    {
+        return trainings.TryGetValue(_licenseId, out HashSet<int> steps) ? steps.Count : 0;
+    }
+
+    public bool IsStepTrained(string _licenseId, int _step)
+    {
+        return trainings.TryGetValue(_licenseId, out HashSet<int> steps) && steps.Contains(_step);
+    }
+
+    // 실습 단계를 기록하고, 모든 단계를 마치면 자격을 준다. 재교육처럼 이미 마친 단계는 바꾸지 않는다.
+    public bool CompleteTrainingStep(string _licenseId, int _step)
+    {
+        int count = EconomyCatalog.Licenses[_licenseId].Steps.Count;
+        if (!OwnsLicense(_licenseId) || _step < 0 || _step >= count || !trainings[_licenseId].Add(_step))
+        {
+            return false;
+        }
+        if (trainings[_licenseId].Count == count)
+        {
+            licenses.Add(_licenseId);
+        }
+        NotifyChanged();
+        return true;
+    }
+
+    public bool KnowsControl(string _control)
+    {
+        return controls.Contains(_control);
+    }
+
+    public void LearnControl(string _control)
+    {
+        controls.Add(_control);
+    }
+
     public bool HasQuestLetter(string _letterId)
     {
         return questLetters.Any(_letter => _letter.Id == _letterId);
@@ -221,6 +276,9 @@ public sealed class UserManager : MonoBehaviour
         HomeTier = 0;
         DepotLevel = 0;
         HasCart = false;
+        trainings.Clear();
+        licenses.Clear();
+        controls.Clear();
         questLetters.Clear();
         items.Clear();
         furniture.Clear();
@@ -263,6 +321,18 @@ public sealed class UserManager : MonoBehaviour
                 break;
             }
         }
+    }
+
+    internal void ApplyLicense(string _licenseId)
+    {
+        trainings.Add(_licenseId, new HashSet<int>());
+    }
+
+    internal void ApplySale(string _itemId, int _gold, int _silver)
+    {
+        items[_itemId] = CountOf(_itemId) - 1;
+        Gold += _gold;
+        Silver += _silver;
     }
 
     internal void ApplySettlement(int _gold, int _reputation, int _cleanerUsed)

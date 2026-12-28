@@ -80,17 +80,17 @@ public sealed class ToolShopTests
             }
         }
 
-        // 마구간 의뢰를 마친 100금화로 시작한다
+        // 의뢰 보상 100은화로 시작한다
         var user = UserManager.Instance;
         var store = StoreManager.Instance;
-        int gold = user.Gold;
-        Assert.AreEqual(100, gold);
+        int silver = user.Silver;
+        Assert.AreEqual(100, silver);
         Assert.IsTrue(store.Purchase("BR-02").Ok);
         Assert.IsTrue(user.Has("BR-02"));
-        Assert.AreEqual(gold - EconomyCatalog.Items["BR-02"].Price, user.Gold);
+        Assert.AreEqual(silver - EconomyCatalog.Items["BR-02"].SilverPrice, user.Silver);
         Assert.IsTrue(store.Purchase("SB-01").Ok);
         Assert.IsTrue(user.Has("SB-01"));
-        Assert.AreEqual(15, user.Gold);
+        Assert.AreEqual(15, user.Silver);
         Assert.IsFalse(store.Purchase("LT-01").Ok);
         yield return new ExitPlayMode();
     }
@@ -127,7 +127,7 @@ public sealed class ToolShopTests
         Keyboard keyboard = InputSystem.AddDevice<Keyboard>();
         Cursor.lockState = CursorLockMode.Locked;
         yield return null;
-        int gold = UserManager.Instance.Gold;
+        int silver = UserManager.Instance.Silver;
         var view = Object.FindAnyObjectByType<VillageInteractionView>();
         var data = new SerializedObject(view);
         var mop = (Transform)data.FindProperty("mopDisplay").objectReferenceValue;
@@ -141,7 +141,7 @@ public sealed class ToolShopTests
         InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.E));
         yield return null;
         yield return null;
-        Assert.AreEqual(gold, UserManager.Instance.Gold);
+        Assert.AreEqual(silver, UserManager.Instance.Silver);
         InputSystem.QueueStateEvent(keyboard, new KeyboardState());
         player.transform.position = stand;
         eyes.position = stand + Vector3.up * eyeHeight;
@@ -152,12 +152,12 @@ public sealed class ToolShopTests
         yield return null;
         yield return null;
         bool bought = UserManager.Instance.Has("BR-02");
-        int spent = gold - UserManager.Instance.Gold;
+        int spent = silver - UserManager.Instance.Silver;
         InputSystem.RemoveDevice(keyboard);
         input.editorInputBehaviorInPlayMode = editorBehavior;
         input.backgroundBehavior = backgroundBehavior;
         Assert.IsTrue(bought);
-        Assert.AreEqual(EconomyCatalog.Items["BR-02"].Price, spent);
+        Assert.AreEqual(EconomyCatalog.Items["BR-02"].SilverPrice, spent);
         yield return new ExitPlayMode();
     }
 

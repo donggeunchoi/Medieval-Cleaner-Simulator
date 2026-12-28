@@ -70,6 +70,12 @@ public sealed class QuestManager : MonoBehaviour
         return posted.Select(_id => Letters.First(_letter => _letter.Id == _id)).ToList();
     }
 
+    // 의뢰에 필요한데 아직 얻지 못한 첫 라이선스. 모두 얻었으면 null
+    public string MissingLicense(string _letterId)
+    {
+        return Letters.First(_letter => _letter.Id == _letterId).Licenses.FirstOrDefault(_id => !user.HasLicense(_id));
+    }
+
     public ActionResult CheckAccept(string _letterId)
     {
         ActionResult result = new ActionResult();
@@ -84,6 +90,11 @@ public sealed class QuestManager : MonoBehaviour
         else if (BoardLetters().All(_letter => _letter.Id != _letterId))
         {
             result.Errors.Add(IsCompleted(_letterId) ? "다른 의뢰를 완료한 뒤 다시 수락 가능" : "마구간 의뢰 완료 후 수락 가능");
+        }
+        else if (MissingLicense(_letterId) != null)
+        {
+            IEnumerable<string> missing = Letters.First(_letter => _letter.Id == _letterId).Licenses.Where(_id => !user.HasLicense(_id)).Select(_id => EconomyCatalog.Licenses[_id].Name);
+            result.Errors.Add(string.Join(" · ", missing) + " 자격 필요");
         }
         return result;
     }
