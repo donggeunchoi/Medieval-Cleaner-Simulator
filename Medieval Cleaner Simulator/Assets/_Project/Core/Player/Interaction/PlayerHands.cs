@@ -35,6 +35,7 @@ public sealed class PlayerHands : MonoBehaviour
     private float dropBlockedUntil;
     private bool valid;
     private InteractionGlow glow;
+    private LitterBin bin;
     private MessOutline outline;
     private IMess mess;
     private HandItem held;
@@ -172,6 +173,7 @@ public sealed class PlayerHands : MonoBehaviour
     private void UpdateInteraction()
     {
         pull = null;
+        bin = null;
         if (!Controlling)
         {
             wheelMenu.Close();
@@ -346,6 +348,20 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
+        bin = null;
+        if (hit.collider != null && bag.Count > 0 && hit.collider.TryGetComponent(out bin))
+        {
+            target = null;
+            holdTime = 0f;
+            if (_click || _interact)
+            {
+                bin.Receive(bag.Count);
+                bag.Clear();
+                bin = null;
+            }
+            return;
+        }
+
         HandItem item = null;
         if (hit.collider != null)
         {
@@ -430,6 +446,10 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.EndStroke();
     }
 
+    // 도구도 물건도 들지 않아 실습 도구를 잡을 수 있는 상태
+    internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
+    internal int LitterCount => bag.Count;
+
     // 의뢰를 마치고 현장을 떠날 때 부른다. 쓰던 도구와 보따리를 치우고 맨손으로 돌아간다
     internal void EmptyHands()
     {
@@ -466,6 +486,10 @@ public sealed class PlayerHands : MonoBehaviour
         {
             DrawHint("좌클릭 길게   " + pull.Prompt, 0);
             DrawHint($"{Mathf.FloorToInt(pull.Progress * 100f)}%", 1);
+        }
+        else if (bin != null)
+        {
+            DrawHint($"좌클릭   쓰레기 {bag.Count}개 넣기", 0);
         }
         else if (CarryingBundle)
         {

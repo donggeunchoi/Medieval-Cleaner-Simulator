@@ -15,6 +15,7 @@ public sealed class ShopItemCard : MonoBehaviour
     [SerializeField] private Image icon;
     [SerializeField] private Text nameText;
     [SerializeField] private Text stateText;
+    [SerializeField] private GameObject newBadge;
     [SerializeField] private Sprite normalFrame;
     [SerializeField] private Sprite selectedFrame;
 
@@ -25,6 +26,11 @@ public sealed class ShopItemCard : MonoBehaviour
     public void SetSelected(bool _selected)
     {
         frame.sprite = _selected ? selectedFrame : normalFrame;
+    }
+
+    internal void SetNew(bool _new)
+    {
+        newBadge.SetActive(_new);
     }
 
     internal static string PriceLabel(int _gold, int _silver)

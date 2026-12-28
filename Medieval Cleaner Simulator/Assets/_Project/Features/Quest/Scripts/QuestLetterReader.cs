@@ -6,7 +6,8 @@ public static class QuestLetterReader
 {
     private const int FirstObjectiveColumn = 9;
     private const int RewardXpColumn = 19;
-    private const int ColumnCount = RewardXpColumn + 1;
+    private const int LicenseColumn = RewardXpColumn + 1;
+    private const int ColumnCount = LicenseColumn + 1;
 
     public static List<QuestLetter> Read(string _csv)
     {
@@ -47,6 +48,7 @@ public static class QuestLetterReader
             Warning = _row[7],
             Ending = _row[8],
             Objectives = objectives,
+            Licenses = _row[LicenseColumn].Split(new[] { '+' }, StringSplitOptions.RemoveEmptyEntries),
         };
     }
 }

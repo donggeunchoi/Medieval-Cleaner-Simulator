@@ -18,6 +18,8 @@ public sealed class UserManager : MonoBehaviour
     private readonly Dictionary<string, HashSet<int>> trainings = new Dictionary<string, HashSet<int>>();
     // 실습을 모두 마친 라이선스. 재교육 중에도 유지한다
     private readonly HashSet<string> licenses = new HashSet<string>();
+    // 실습에서 익힌 조작. 직업이 달라도 같은 조작은 다시 안내하지 않는다
+    private readonly HashSet<string> controls = new HashSet<string>();
     private readonly List<QuestLetter> questLetters = new List<QuestLetter>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
     private double experience;
@@ -198,6 +200,16 @@ public sealed class UserManager : MonoBehaviour
         return true;
     }
 
+    public bool KnowsControl(string _control)
+    {
+        return controls.Contains(_control);
+    }
+
+    public void LearnControl(string _control)
+    {
+        controls.Add(_control);
+    }
+
     public bool HasQuestLetter(string _letterId)
     {
         return questLetters.Any(_letter => _letter.Id == _letterId);
@@ -266,6 +278,7 @@ public sealed class UserManager : MonoBehaviour
         HasCart = false;
         trainings.Clear();
         licenses.Clear();
+        controls.Clear();
         questLetters.Clear();
         items.Clear();
         furniture.Clear();

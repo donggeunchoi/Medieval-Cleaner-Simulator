@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UniRx;
 using UnityEngine;
@@ -75,6 +76,8 @@ public sealed class ShopScreen : MonoBehaviour
     private UserManager user;
     private ShopItemCard selected;
     private Tab current;
+    // 상세 화면을 열어 본 라이선스. 요구 레벨에 도달한 뒤에 본 것만 기록한다
+    private readonly HashSet<string> viewed = new HashSet<string>();
 
     public bool IsOpen => content.activeSelf;
     public IObservable<Unit> Closed => closed;
@@ -101,6 +104,7 @@ public sealed class ShopScreen : MonoBehaviour
         UIManager.BindReward(user, () => reputationText.text = "평판  " + user.GetReputation()).AddTo(this);
         // 구매와 정산은 물론 실습 기록까지 모두 알린다
         user.Changed.Subscribe(_ => Refresh()).AddTo(this);
+        user.GameReset.Subscribe(_ => viewed.Clear()).AddTo(this);
         ShowTab(tabs[0]);
     }
 
@@ -255,8 +259,18 @@ public sealed class ShopScreen : MonoBehaviour
         }
     }
 
+    // 요구 레벨에 도달했지만 아직 상세 화면을 열지 않은 라이선스
+    private bool IsNew(LicenseDef _license)
+    {
+        return _license.Ready && user.Level >= _license.Level && !user.OwnsLicense(_license.Id) && !viewed.Contains(_license.Id);
+    }
+
     private void Refresh()
     {
+        if (IsOpen && current.Kind == EShopPage.LicenseShop && IsNew(EconomyCatalog.Licenses[selected.ItemId]))
+        {
+            viewed.Add(selected.ItemId);
+        }
         goldText.text = "금화  " + user.Gold;
         silverText.text = "은화  " + user.Silver;
         dayText.text = "작업일  " + store.Day + "일";
@@ -297,6 +311,7 @@ public sealed class ShopScreen : MonoBehaviour
             return;
         }
         LicenseDef license = EconomyCatalog.Licenses[_card.ItemId];
+        _card.SetNew(_page == EShopPage.LicenseShop && IsNew(license));
         if (_page == EShopPage.LicenseShop && !user.OwnsLicense(license.Id))
         {
             _card.Show(license.Name, $"Lv.{license.Level} · {license.SilverPrice} 은화", store.CheckLicense(license.Id).Ok);
