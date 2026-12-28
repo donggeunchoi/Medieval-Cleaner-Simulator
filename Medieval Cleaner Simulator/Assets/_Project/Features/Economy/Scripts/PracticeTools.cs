@@ -19,12 +19,13 @@ public sealed class PracticeTools : MonoBehaviour
         // 한 번 휘두르는 시간과 각도
         [SerializeField, Min(0.1f)] internal float strokeSeconds = 0.6f;
         [SerializeField] internal Vector3 stroke;
+        // 낫이나 철솔처럼 한 번에 주변까지 작업하는 거리. 하나씩 하면 0
+        [SerializeField, Min(0f)] internal float radius;
     }
 
     [SerializeField] private PlayerHands hands;
     [SerializeField] private Tool[] tools;
     [SerializeField, Min(0f)] private float reach = 2.4f;
-    [SerializeField, Min(0f)] private float mowRadius = 0.55f;
 
     private IReadOnlyList<PracticeTarget> targets = Array.Empty<PracticeTarget>();
     private Quaternion[] rests;
@@ -105,31 +106,30 @@ public sealed class PracticeTools : MonoBehaviour
         {
             hands.Arms.Hold(tool.grip);
         }
-        Message = $"좌클릭 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
+        Message = aimed.IsHeating ? $"좌클릭 유지   {tool.hint}   ·   적정 온도에서 놓기" : $"좌클릭 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
         if (!_use || waitingForRelease)
         {
+            aimed.Release();
             waitingForRelease = _use;
             strokeTime = 0f;
             return;
         }
         Swing(tool, _delta);
         PracticeTarget target = aimed;
-        float before = target.Progress;
-        target.Tick(_delta);
-        if (target.IsMistake && target.Progress < before)
+        if (target.Tick(_delta))
         {
             waitingForRelease = true;
             return;
         }
-        if (kind == EPracticeWork.Mow && target.IsDone)
+        if (tool.radius > 0f && target.IsDone)
         {
-            MowAround(target.transform.position);
+            WorkAround(target.transform.position, tool);
         }
     }
 
-    private void MowAround(Vector3 _center)
+    private void WorkAround(Vector3 _center, Tool _tool)
     {
-        foreach (PracticeTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == EPracticeWork.Mow && Vector3.Distance(_target.transform.position, _center) <= mowRadius).ToArray())
+        foreach (PracticeTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == _tool.work && Vector3.Distance(_target.transform.position, _center) <= _tool.radius).ToArray())
         {
             other.CompleteWork();
         }

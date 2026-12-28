@@ -23,9 +23,12 @@ public sealed class TrainingCourse : MonoBehaviour
         [SerializeField] internal PracticeTarget[] wrong = Array.Empty<PracticeTarget>();
         // 잔디처럼 일부만 남아도 마친 것으로 보는 비율
         [SerializeField, Range(0.1f, 1f)] internal float required = 1f;
+        // 단계 중에 다시 쓰는 대상. 수에 넣지 않고 마치면 바로 처음 상태로 돌린다
+        [SerializeField] internal PracticeTarget[] helpers = Array.Empty<PracticeTarget>();
+        [SerializeField] internal bool showsHeat;
 
         internal int Total => surfaces.Length + litter.Length + targets.Length;
-        internal int Needed => Mathf.CeilToInt(Total * required);
+        internal float Share => (surfaces.Count(_surface => _surface.Progress >= 1f) + LitterDone + targets.Sum(_target => _target.Share)) / Total;
         private int LitterDone => bin == null ? litter.Count(_item => _item.IsCollected) : Mathf.Min(bin.Count, litter.Length);
         internal int Done => surfaces.Count(_surface => _surface.Progress >= 1f) + LitterDone + targets.Count(_target => _target.IsDone);
     }
@@ -38,12 +41,18 @@ public sealed class TrainingCourse : MonoBehaviour
     [SerializeField] private Step[] steps;
     // 작업하면 안 되는 식물이나 멀쩡한 부품
     [SerializeField] private PracticeTarget[] keepers = Array.Empty<PracticeTarget>();
+    // 온도를 맞추는 실습에만 연결한다
+    [SerializeField] private HeatedPiece piece;
+    private const float ShareTolerance = 0.0001f;
     private bool[] skipped;
 
     public string LicenseId => licenseId;
     public EPlace Place => place;
     internal int StepCount => steps.Length;
-    internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets.Concat(_step.wrong)).Concat(keepers).ToArray();
+    internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets.Concat(_step.wrong).Concat(_step.helpers)).Concat(keepers).ToArray();
+    // 지금 단계에서 보여 줄 온도. 없으면 null
+    internal HeatedPiece ShownHeat => Enumerable.Range(0, steps.Length).Any(_index => !IsDone(_index)) && steps[CurrentStep].showsHeat ? piece : null;
+    private int CurrentStep => Enumerable.Range(0, steps.Length).FirstOrDefault(_index => !IsDone(_index));
     internal event Action ProgressChanged;
     // 잘못된 부품을 골라 단계를 되돌렸을 때 이유를 알린다
     internal event Action<string> Mistaken;
@@ -71,8 +80,14 @@ public sealed class TrainingCourse : MonoBehaviour
                     target.Finish();
                 }
                 target.Changed += OnProgressChanged;
+                target.Failed += _reason => Mistaken?.Invoke(_reason);
             }
             Step step = steps[i];
+            foreach (PracticeTarget helper in step.helpers)
+            {
+                helper.Changed += () => RestartHelper(helper);
+                helper.Failed += _reason => Mistaken?.Invoke(_reason);
+            }
             foreach (PracticeTarget target in step.wrong)
             {
                 target.Changed += () => Restart(step, target.Mistake);
@@ -96,16 +111,25 @@ public sealed class TrainingCourse : MonoBehaviour
         Mistaken?.Invoke(_reason);
     }
 
+    private void RestartHelper(PracticeTarget _helper)
+    {
+        if (_helper.IsDone)
+        {
+            _helper.ResetWorks();
+        }
+        UpdateAvailable();
+    }
+
     private void UpdateAvailable()
     {
         if (!ordered)
         {
             return;
         }
-        int current = Enumerable.Range(0, steps.Length).FirstOrDefault(_index => !IsDone(_index));
+        int current = CurrentStep;
         for (int i = 0; i < steps.Length; i++)
         {
-            foreach (PracticeTarget target in steps[i].targets.Concat(steps[i].wrong))
+            foreach (PracticeTarget target in steps[i].targets.Concat(steps[i].wrong).Concat(steps[i].helpers))
             {
                 target.SetAvailable(i == current && !IsDone(i));
             }
@@ -114,7 +138,7 @@ public sealed class TrainingCourse : MonoBehaviour
 
     internal bool IsDone(int _step)
     {
-        return skipped[_step] || steps[_step].Done >= steps[_step].Needed;
+        return skipped[_step] || steps[_step].Share >= steps[_step].required - ShareTolerance;
     }
 
     internal string Label(int _step)
@@ -122,7 +146,7 @@ public sealed class TrainingCourse : MonoBehaviour
         Step step = steps[_step];
         if (step.required < 1f)
         {
-            int percent = skipped[_step] ? 100 : Mathf.FloorToInt(step.Done * 100f / step.Total);
+            int percent = skipped[_step] ? 100 : Mathf.FloorToInt((step.Share + ShareTolerance) * 100f);
             return $"{step.label}  {percent}%";
         }
         return $"{step.label}  {(skipped[_step] ? step.Total : step.Done)}/{step.Total}";
