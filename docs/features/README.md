@@ -74,6 +74,7 @@
 - 경제와 성장
   - [경제 · StoreManager](store.md)
   - [상점 NPC](shop-npc.md)
+  - [직업 라이선스와 실습](license.md)
   - [경제 · ECO-01 웹 시제품](economy.md)
 - 사용자와 화면
   - [사용자 정보 · UserManager](user.md)

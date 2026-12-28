@@ -48,19 +48,19 @@ public sealed class ShopScreenTests
         Assert.AreEqual("은화  0", TextOf("Silver"));
         Assert.AreEqual("넓은 빗자루", TextOf("DetailName"));
         Assert.IsFalse(Find("BuyButton").GetComponent<Button>().interactable);
-        Assert.AreEqual("금화 부족 (부족액 60)", TextOf("Message"));
+        Assert.AreEqual("은화 부족 (부족액 60)", TextOf("Message"));
 
         Click("EarnButton");
-        Assert.AreEqual("금화  100", TextOf("Gold"));
-        Assert.AreEqual("40 금화", TextOf("Balance"));
+        Assert.AreEqual("은화  100", TextOf("Silver"));
+        Assert.AreEqual("40 은화", TextOf("Balance"));
         Click("BuyButton");
         Assert.IsTrue(user.Has("BR-02"));
-        Assert.AreEqual(40, user.Gold);
+        Assert.AreEqual(40, user.Silver);
         Assert.AreEqual("넓은 빗자루 구매 완료", TextOf("Message"));
         Assert.AreEqual("3 / 6칸", TextOf("Depot"));
         Assert.IsFalse(Find("BuyButton").GetComponent<Button>().interactable);
         Click("BuyButton");
-        Assert.AreEqual(40, user.Gold);
+        Assert.AreEqual(40, user.Silver);
 
         Click("Card-CL-01");
         Click("BuyButton");
@@ -73,11 +73,11 @@ public sealed class ShopScreenTests
         Click("Card-CHAIR");
         Click("BuyButton");
         Assert.IsTrue(user.Has("CHAIR"));
-        Assert.AreEqual(0, user.Gold);
+        Assert.AreEqual(0, user.Silver);
 
         Click("Tab-확장");
         yield return null;
-        Assert.AreEqual("금화 부족 (부족액 180)", TextOf("Message"));
+        Assert.AreEqual("은화 부족 (부족액 180)", TextOf("Message"));
 
         Click("CloseButton");
         Assert.IsFalse(Object.FindAnyObjectByType<ShopScreen>().IsOpen);
@@ -109,6 +109,11 @@ public sealed class ShopScreenTests
         ShopItemCard[] cards = Object.FindObjectsByType<ShopItemCard>(FindObjectsInactive.Include);
         Object.FindAnyObjectByType<StoreManager>().StartNewGame();
         IEnumerable<string> forSale = EconomyCatalog.ItemList.Where(_item => !_item.Starter).Select(_item => _item.Id);
-        CollectionAssert.AreEquivalent(forSale, cards.Select(_card => _card.ItemId));
+        CollectionAssert.AreEquivalent(forSale, cards.Select(_card => _card.ItemId).Where(EconomyCatalog.Items.ContainsKey));
+        foreach (IGrouping<string, string> license in cards.Select(_card => _card.ItemId).Where(EconomyCatalog.Licenses.ContainsKey).GroupBy(_id => _id))
+        {
+            Assert.AreEqual(2, license.Count(), "구매와 관리 탭에 한 장씩 있다: " + license.Key);
+        }
+        Assert.AreEqual(EconomyCatalog.LicenseList.Length * 2, cards.Count(_card => EconomyCatalog.Licenses.ContainsKey(_card.ItemId)));
     }
 }

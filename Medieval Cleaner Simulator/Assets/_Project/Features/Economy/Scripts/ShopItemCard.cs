@@ -36,12 +36,27 @@ public sealed class ShopItemCard : MonoBehaviour
         return _gold == 0 ? $"{_silver} 은화" : $"{_gold} 금화 · {_silver} 은화";
     }
 
+    // 라이선스처럼 상품 목록에 없는 칸은 화면이 글자를 정한다
+    internal void Show(string _name, string _state, bool _highlighted)
+    {
+        nameText.text = _name;
+        stateText.text = _state;
+        stateText.color = _highlighted ? AffordableColor : BlockedColor;
+    }
+
     public void Refresh(StoreManager _store)
     {
         ItemDef item = EconomyCatalog.Items[itemId];
         PurchaseResult check = _store.CheckPurchase(itemId);
-        nameText.text = item.Name;
-        stateText.text = check.Reason == EPurchaseFailReason.Limit ? "보유 중" : PriceLabel(item.Price, item.SilverPrice);
-        stateText.color = check.Ok ? AffordableColor : BlockedColor;
+        string state = PriceLabel(item.Price, item.SilverPrice);
+        if (check.Reason == EPurchaseFailReason.Limit)
+        {
+            state = "보유 중";
+        }
+        else if (check.Reason == EPurchaseFailReason.License)
+        {
+            state = "자격 필요";
+        }
+        Show(item.Name, state, check.Ok);
     }
 }
