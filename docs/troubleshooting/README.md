@@ -7,6 +7,7 @@
 | 금화 계약 | 새 게임에서 이전 계약 요청이 새 계약에 적용됨 | [해결 기록](contract-run-reset.md) |
 | 의뢰 수락 | 은화 의뢰 중 금화 계약 동시 수락 | [해결 기록](contract-overlap.md) |
 | 판매 | 판매 대금이 잔액 상한을 넘으면 음수로 표시 | [해결 기록](sale-balance-overflow.md) |
+| 사용자 저장 | 편집 모드 재시작 검사에서 파일 잠금이 남고 경험치가 0으로 표시 | [테스트 파일 잠금 해제](user-progress-test-lock.md) |
 | 사용자 레벨 | 최대 평판에서 레벨이 음수로 표시 | [해결 기록](level-overflow.md) |
 | 쓰레기 보자기 | 4K에서 보자기 수량 식별 곤란 | [해결 기록](litter-count-size.md) |
 | 바닥 오염 | 브랜치를 합친 뒤 프리팹의 오염 종류가 다른 것으로 바뀜 | [오염 종류 번호 맞추기](residue-number-shift.md) |

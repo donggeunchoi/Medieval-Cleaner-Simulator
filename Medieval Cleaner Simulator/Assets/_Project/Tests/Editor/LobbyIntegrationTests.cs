@@ -29,6 +29,7 @@ public sealed class LobbyIntegrationTests
     [TearDown]
     public void TearDown()
     {
+        UserProgressTests.ReleaseTestDirectory();
         foreach (string key in new[] { "Lobby.Master", "Lobby.Music", "Lobby.Effects", "Lobby.Language" })
         {
             if (SessionState.GetBool(PreferenceBackup + key + ".Exists", false))
@@ -132,6 +133,7 @@ public sealed class LobbyIntegrationTests
     [UnityTest]
     public IEnumerator LobbySettingsAndStartPreserveEconomy()
     {
+        UserProgressTests.UseTestDirectory();
         EditorSceneManager.OpenScene(LobbyScene);
         yield return new EnterPlayMode();
         yield return null;

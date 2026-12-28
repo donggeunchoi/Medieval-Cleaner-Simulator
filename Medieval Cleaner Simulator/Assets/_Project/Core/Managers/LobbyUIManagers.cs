@@ -94,6 +94,29 @@ namespace Core.Managers
             soundtrack.Play();
         }
 
+        // 모든 매니저의 Awake(기본 지급품과 의뢰 카탈로그 초기화)가 끝난 뒤 한 번만 복원한다.
+        private void Start()
+        {
+            string directory = Application.persistentDataPath;
+#if UNITY_EDITOR
+            directory = UnityEditor.SessionState.GetString("MedievalCleaner.TestSaveDirectory", directory);
+#endif
+            UserManager.Instance.OpenProgress(directory, QuestManager.Instance.Letters);
+            RefreshSaveNotice();
+        }
+
+        private bool resetConfirmed;
+
+        private void RefreshSaveNotice()
+        {
+            UserProgressFile file = UserManager.Instance?.ProgressFile;
+            if (file?.Notice != null)
+            {
+                labels[0].text = file.Notice;
+                startButton.interactable = !file.Blocked;
+            }
+        }
+
         private readonly InputAction cancel = new InputAction(binding: "<Keyboard>/escape");
 
         private void OnEnable()
@@ -205,6 +228,7 @@ namespace Core.Managers
             popupHeading.text = words[1];
             creditsHeading.font = popupHeading.font;
             creditsHeading.text = words[9];
+            RefreshSaveNotice();
         }
 
         private void SaveSettings()
@@ -223,6 +247,30 @@ namespace Core.Managers
                 return;
             }
 
+            UserProgressFile file = UserManager.Instance.ProgressFile;
+            if (file == null || file.Blocked)
+            {
+                return;
+            }
+            if (file.NeedsReset)
+            {
+                if (!resetConfirmed)
+                {
+                    resetConfirmed = true;
+                    labels[0].text = "다시 눌러 새 게임 확인";
+                    return;
+                }
+                try
+                {
+                    file.ConfirmReset();
+                    StoreManager.Instance.StartNewGame();
+                }
+                catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException)
+                {
+                    labels[0].text = "새 게임 준비 실패 · " + error.Message;
+                    return;
+                }
+            }
             loading = true;
             menu.interactable = false;
             tap.Play();

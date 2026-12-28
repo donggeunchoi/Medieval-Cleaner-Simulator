@@ -40,6 +40,7 @@ public sealed class EconomyManagersTests
     [TearDown]
     public void TearDown()
     {
+        UserProgressTests.ReleaseTestDirectory();
         if (root != null)
         {
             Object.DestroyImmediate(root);
@@ -648,6 +649,7 @@ public sealed class EconomyManagersTests
     [UnityTest]
     public IEnumerator PlayMode_LobbyStartsManagers_ForMain()
     {
+        UserProgressTests.UseTestDirectory();
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/Lobby.unity");
         yield return new EnterPlayMode();
         yield return null;
