@@ -9,7 +9,7 @@ public sealed class QuestField : MonoBehaviour
     [SerializeField] private string letterId;
     [SerializeField] private Transform entry;
     [SerializeField] private DirtSurface[] surfaces;
-    // 보자기에 주워 담아야 하는 쓰레기
+    // 보자기에 주워 담을 쓰레기와 수레에 실을 시신
     [SerializeField] private HandItem[] litter;
     // 맨손으로 걷어야 하는 천막과 꽃줄. 없으면 비워 둔다
     [SerializeField] private PullAway[] pulls = Array.Empty<PullAway>();
@@ -32,7 +32,7 @@ public sealed class QuestField : MonoBehaviour
         }
         foreach (HandItem item in litter)
         {
-            item.Collected += OnProgressChanged;
+            item.Changed += OnProgressChanged;
         }
         foreach (PullAway pull in pulls)
         {
@@ -48,7 +48,7 @@ public sealed class QuestField : MonoBehaviour
         }
         foreach (HandItem item in litter)
         {
-            item.Collected -= OnProgressChanged;
+            item.Changed -= OnProgressChanged;
         }
         foreach (PullAway pull in pulls)
         {
@@ -56,7 +56,7 @@ public sealed class QuestField : MonoBehaviour
         }
     }
 
-    // 사본을 치운다. 보자기에 담긴 쓰레기는 현장 밖으로 옮겨져 있어 따로 지운다
+    // 사본을 치운다. 보자기에 담긴 쓰레기와 바닥에 내려놓았던 시신은 현장 밖으로 옮겨져 있어 따로 지운다
     internal void Discard()
     {
         foreach (HandItem item in litter)

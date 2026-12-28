@@ -28,7 +28,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
         }
         foreach (HandItem item in litter)
         {
-            item.Collected += Refresh;
+            item.Changed += Refresh;
         }
         foreach (PullAway target in pullTargets)
         {
@@ -58,7 +58,7 @@ public sealed class SurfaceProgressView : MonoBehaviour
         }
         foreach (HandItem item in litter)
         {
-            item.Collected -= Refresh;
+            item.Changed -= Refresh;
         }
         foreach (PullAway target in pullTargets)
         {

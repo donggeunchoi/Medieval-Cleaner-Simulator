@@ -38,7 +38,7 @@ Unity 6000.4.0f1에서 BorderFortTests 4건이 통과했다. 눈높이 1.62m에�
 
 ## 국경 요새 탐색 씬과 시신 수습 의뢰
 
-`Assets/_Project/Scenes/TestScenes/BorderFortMap_Test.unity`를 열고 재생한다. 서문 안에서 동쪽 회담장을 바라보고 시작한다. 기존 `BorderFort_Test.unity`의 다섯 가지 청소 동작 검사는 별도로 유지한다. 이 탐색 씬에는 의뢰 수락, 목표 판정이나 수레와 운반 동작이 연결되어 있지 않다.
+`Assets/_Project/Scenes/TestScenes/BorderFortMap_Test.unity`를 열고 재생한다. 서문 안에서 동쪽 회담장을 바라보고 시작한다. 기존 `BorderFort_Test.unity`의 다섯 가지 청소 동작 검사는 별도로 유지한다. 이 탐색 씬에는 의뢰 수락, 목표 판정이나 수레와 운반 동작이 연결되어 있지 않으며, 의뢰는 [아래 현장 프리팹](#의뢰-현장-연결)으로 진행한다.
 
 - `Assets/_Project/Prefabs/Quest/BorderFortMap.prefab`은 성벽 기준 72 × 60 m의 정적인 맵이다. 동쪽 회담장과 서문 밖 인계 공간은 중앙 석재 도로로 이어진다. 성벽 위와 외곽 산지는 배경이다.
 - Blender로 만든 성벽, 탑, 회담장, 도로와 외곽 지형은 `Art/Quests/BorderFortMap`에 있다. 가구와 장비는 프로젝트의 VARCO 3D 제작물인 Watchtower, KnightYard, GateScriptorium 모델을 참조한다.
@@ -46,3 +46,24 @@ Unity 6000.4.0f1에서 BorderFortTests 4건이 통과했다. 눈높이 1.62m에�
 - 확인할 때는 회담장 양쪽 탁자 사이와 안뜰에서 중앙 도로로 나온 뒤 흰 깃발 아래를 지나 서문 밖 인계 지점까지 이동한다. 실제 시신과 수레를 연결한 뒤에는 운반 중 충돌과 각 수레의 인계 판정을 다시 확인한다.
 
 Unity 6000.4.0f1에서 새 씬을 다시 열고 모델, 재질, 스크립트 누락 여부와 카메라 다섯 곳의 렌더링을 확인했다. 반경 0.61 m의 캡슐로 시신 위치에서 중앙 도로, 서문, 수레 자리까지 연결되는 10개 구간을 검사해 충돌이 없었다. EconomyManagersTests.QuestLetters_ReadFromCsv도 통과했다.
+
+## 의뢰 현장 연결
+
+`Prefabs/Quest/BorderFortField.prefab`은 BorderFortMap에 59번 의뢰의 대상과 조명, 하늘을 더한 현장이다. 게시판과 보상은 [작업 사이클](work-cycle.md#59번-국경-요새-연결)에서 연결한다.
+
+| 청소 목표 | 배치 | 조작 |
+|---|---|---|
+| 부러진 화살대 | 서문 통로 5개. Arrowhead 프리팹을 2.2배로 키웠다 | 맨손 |
+| 무기 파편과 쓰레기 | 안뜰 17개, 회담장 8개. 부러진 칼, 쇳조각, 찢긴 천, 깨진 그릇 등 기존 쓰레기 프리팹이다. 칼날은 쇠 재질로 바꿨다 | 맨손 |
+| 시신 네 구 | 안뜰 2구, 회담장 2구. 안뜰 병사는 우물 벽에, 회담장 기사는 의자에 기대어 있고 나머지는 바닥에 쓰러져 있다. 두 곳 모두 병사와 기사가 한 구씩이고 [쓰러진 자세](body-delivery.md#쓰러진-자세)가 모두 다르다 | 맨손으로 들어 수레 한 대에 두 구씩 싣기 |
+| 핏자국 | 회담장 돌바닥 12곳과 시신 곁 4곳, FreshBlood | 대걸레 |
+| 굳은 피 | 시신 주변 바닥 5곳과 우물 벽 1곳, DriedBlood | 작은 솔 |
+| 창틀의 그을음 | 양쪽 벽의 창 옆 네 곳, WindowSoot | 작은 천 |
+
+- 서문 밖에 [바르코로 만든 중세 수레](body-delivery.md#중세-수레-varco) 두 대가 나란히 서 있다. 기준점 WestCartInner 자리에서 바깥으로 0.3m씩 벌려 바퀴 사이로 지나갈 수 있다. WestCartOuter 기준점은 비워 두었다.
+- 화살대와 쓰레기는 모두 30개다. 10개마다 자루로 묶여 남김없이 자루 셋이 된다. 개수를 바꿀 때는 10의 배수로 맞춘다. 자루는 수레 옆 선반에 올린다. 완료 조건에는 넣지 않았다.
+- 대상을 모두 미리 배치하므로 풀을 두지 않는다. 자루만 줍는 도중에 세 개 만들어진다.
+- 개수와 위치는 연결하면서 정한 값이라 난이도 조정 대상이다.
+- 도면은 `Features/UI/ForgeTests/Meshes/BorderFort-Plan.asset`(1m에 3.75px, 중심 x -5), 이동 화면은 `Features/UI/QuestLoading/BorderFortA.jpg`와 `BorderFortB.jpg`다.
+
+검증: `BorderFortFieldTests`가 목표별 개수와, 서문 안에서 걸어서 모든 대상과 수레에 손이 닿고 요새 밖으로 나갈 수 없는지 검사한다. 수레의 시신 두 구가 짐칸 안에 겹치지 않고 들어가는지도 확인한다. Unity 6000.4.0f1에서 3건이 통과했다.
