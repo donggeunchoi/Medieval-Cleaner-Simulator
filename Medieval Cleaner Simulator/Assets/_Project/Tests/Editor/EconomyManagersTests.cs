@@ -351,6 +351,13 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        QuestLetter fort = letters.Single(_letter => _letter.Id == "59");
+        Assert.AreEqual(5, fort.Objectives.Count);
+        Assert.AreEqual(5, fort.Level);
+        Assert.AreEqual(50, fort.RewardXp);
+        StringAssert.Contains("시신 2구", fort.Objectives[2].Description);
+        StringAssert.Contains("서문 수레 4대", fort.Objectives[2].Description);
+        letters.Remove(fort);
         QuestLetter apiary = letters.Single(_letter => _letter.Id == "40");
         Assert.AreEqual(3, apiary.Objectives.Count);
         Assert.AreEqual(3, apiary.Level);
