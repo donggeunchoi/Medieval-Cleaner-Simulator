@@ -45,7 +45,7 @@ public sealed class FieldMixTests
         Assert.IsEmpty(floating, "바닥에서 떠 있다: " + string.Join(", ", floating));
     }
 
-    private static List<Vector3> WalkableSpots(Vector3 _start)
+    internal static List<Vector3> WalkableSpots(Vector3 _start)
     {
         var spots = new List<Vector3>();
         var seen = new HashSet<Vector3Int>();
@@ -77,7 +77,7 @@ public sealed class FieldMixTests
         return spots;
     }
 
-    private static bool CanAim(Vector3 _eye, Collider _target)
+    internal static bool CanAim(Vector3 _eye, Collider _target)
     {
         Vector3 way = _target.bounds.center - _eye;
         return way.sqrMagnitude < Reach * Reach && Physics.Raycast(_eye, way, out RaycastHit hit, Reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide) && hit.collider == _target;

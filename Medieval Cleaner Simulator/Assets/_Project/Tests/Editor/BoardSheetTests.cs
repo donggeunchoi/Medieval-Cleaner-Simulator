@@ -14,7 +14,7 @@ public sealed class BoardSheetTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
     private const string FirstSheet = "03,04,13,16,18,19,21,22,32,64,65,66";
-    private const string SecondSheet = "07,09,11,12,40,59";
+    private const string SecondSheet = "07,09,11,12,40,53,59";
     private const float Limit = 15f;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -42,7 +42,7 @@ public sealed class BoardSheetTests
     }
 
     [UnityTest]
-    public IEnumerator PressR_TurnsTheSheetOnBothBoards()
+    public IEnumerator PressR_TurnsTheSheetOnTheHomeBoard()
     {
         if (Application.isBatchMode)
         {
@@ -83,7 +83,7 @@ public sealed class BoardSheetTests
         Cursor.lockState = CursorLockMode.Locked;
         var eyes = player.GetComponentInChildren<Camera>().transform;
         var popup = Object.FindAnyObjectByType<QuestDetails>(FindObjectsInactive.Include).gameObject;
-        foreach (string name in new[] { "Home quest papers", "QuestPapers" })
+        foreach (string name in new[] { "Home quest papers" })
         {
             Transform board = GameObject.Find(name).transform;
             eyes.position = board.position - board.forward * 1.4f;
@@ -101,8 +101,9 @@ public sealed class BoardSheetTests
             Assert.AreEqual(SecondSheet, Visible(board), name + ": 상세보기 중에는 넘어가지 않는다");
             yield return Press(keyboard, Key.Escape);
             Assert.IsFalse(popup.activeSelf);
-            // 상세보기를 닫으면 조작이 돌아오므로 시점을 직접 정하도록 다시 끈다
+            // 상세보기를 닫으면 조작이 돌아오며 카메라도 몸 위치로 돌아가므로, 다시 끄고 게시판 앞에 세운다
             player.enabled = false;
+            eyes.position = board.position - board.forward * 1.4f;
             Cursor.lockState = CursorLockMode.Locked;
             yield return Frames();
 

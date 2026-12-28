@@ -21,7 +21,7 @@
 ## 5안 안내와 마을 전환
 
 - FirstMorning.prefab의 Morning UI에 기존 5안 Tool, Tasks, ActionPrompt, ProgressFill과 아이콘을 유지한다. CanvasScaler는 1280×720 기준 Expand다. 집 안 청소와 마구간 실습에서는 청결도와 진행 막대를 표시한다.
-- Main에서는 마을 복귀가 끝날 때 FirstMorning.onFinished가 Forge HUD를 활성화한다. 미니맵, 잔액, 상점과 야외 게시판이 이때부터 동작한다. 빵집 문 열기와 시점 연출 건너뛰기 안내도 유지한다. [마을 UI 검증](ui.md#main-마을-ui)
+- Main에서는 마을 복귀가 끝날 때 FirstMorning.onFinished가 Forge HUD를 활성화한다. 미니맵, 잔액, 상점이 이때부터 동작한다. 빵집 문 열기와 시점 연출 건너뛰기 안내도 유지한다. [마을 UI 검증](ui.md#main-마을-ui)
 - Tutorial_Test의 실내 연습은 QuestManager의 완료 이력과 잔액을 변경하지 않는다. Main에서는 집 게시판의 13번이 [정식 의뢰와 은화 정산](work-cycle.md)이다.
 
 ## 검증 결과
@@ -59,7 +59,7 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 3. 의뢰를 마치면 집 게시판 앞으로 돌아온다. [공개 순서](work-cycle.md#게시판-공개-순서)에 따라 다음 의뢰서가 나타난다.
 4. 현관문을 조준하고 E를 누르면 마을로 나간다. 마을 쪽 현관문에서 다시 E를 누르면 집으로 들어온다.
 
-`Features/Environment/HomeEntrance.cs`가 현관문 이동과 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 `otherBoards`에 연결했다.
+`Features/Environment/HomeEntrance.cs`가 현관문 이동과 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 Board에 연결했다.
 
 2026-12-23 WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 바닥 청소, 13·16·19·21·18·22번 수락과 완료, 집 복귀, 현관문 왕복을 확인했다. 청소와 문 이동은 메서드를 직접 호출했고 실제 마우스·키보드 입력은 검사하지 않았다.
 

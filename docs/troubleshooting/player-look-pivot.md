@@ -15,3 +15,5 @@ Play 중 FirstPersonPlayer를 잠시 끄고 Main Camera의 로컬 위치에 X 1m
 세 씬의 Play 모드에서 Input System에 X축 90픽셀 이동을 10회 전달했다. 기본 자세, 위 오프셋을 준 뒤 조작 복귀, 앉기 각각 90° 회전 시 수평 이동 0m였다. 눈높이는 서서 1.6m, 앉아서 0.9m였다. 임시 검증 코드는 제거했다.
 
 [오류 해결 기록 목차](README.md)
+
+2026-12-28 이 수정 뒤 BoardSheetTests의 PressR_TurnsTheSheetOnTheHomeBoard(당시 이름 PressR_TurnsTheSheetOnBothBoards)가 “마지막 장 다음은 첫 장이다”에서 실패했다. 상세보기를 닫을 때 카메라가 몸 위치로 돌아가 게시판에서 멀어졌기 때문이다. 게임 동작은 정상이라 검사에서 카메라를 게시판 앞에 다시 세우도록 고쳤고, 창 모드에서 통과했다.
