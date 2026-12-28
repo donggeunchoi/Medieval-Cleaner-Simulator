@@ -99,7 +99,7 @@ public sealed class HeldItemClearance : MonoBehaviour
         rests.Clear();
     }
 
-    // 눈에서 손과 도구의 긴 모서리 전체까지 막힌 곳이 없도록 하는 가장 큰 배율
+    // 눈에서 손과 도구의 전체까지 막힌 곳이 없도록 하는 가장 큰 배율
     private float FreeScale()
     {
         float scale = 1f;
@@ -114,20 +114,18 @@ public sealed class HeldItemClearance : MonoBehaviour
 
             Bounds bounds = part.localBounds;
             Matrix4x4 matrix = part.localToWorldMatrix;
-            // 끝점만 보면 긴 자루의 가운데가 기둥이나 탁자에 묻히므로 가장 긴 방향을 나눠 확인한다.
+            // 각 구간을 감싼 구로 검사해 모서리 사이의 얇은 기둥과 굽은 표면도 잡는다.
             Vector3 size = Vector3.Scale(bounds.size, part.transform.lossyScale);
+            size.Set(Mathf.Abs(size.x), Mathf.Abs(size.y), Mathf.Abs(size.z));
             int length = size.x >= size.y && size.x >= size.z ? 0 : size.y >= size.z ? 1 : 2;
-            int steps = Mathf.Max(1, Mathf.CeilToInt(Mathf.Abs(size[length]) / SampleGap));
-            for (int i = 0; i < 4; i++)
+            int steps = Mathf.Max(1, Mathf.CeilToInt(size[length] / SampleGap));
+            size[length] /= steps;
+            float radius = size.magnitude * 0.5f;
+            Vector3 center = bounds.center;
+            for (int step = 0; step < steps; step++)
             {
-                Vector3 side = Vector3.zero;
-                side[(length + 1) % 3] = (i & 1) == 0 ? -1f : 1f;
-                side[(length + 2) % 3] = (i & 2) == 0 ? -1f : 1f;
-                for (int step = 0; step <= steps; step++)
-                {
-                    side[length] = 2f * step / steps - 1f;
-                    scale = Mathf.Min(scale, FreeScale(matrix.MultiplyPoint3x4(bounds.center + Vector3.Scale(bounds.extents, side))));
-                }
+                center[length] = bounds.min[length] + bounds.size[length] * ((step + 0.5f) / steps);
+                scale = Mathf.Min(scale, FreeScale(matrix.MultiplyPoint3x4(center), radius));
             }
         }
         scale = Mathf.Min(scale, FreeScale(arms.Left));
@@ -148,11 +146,20 @@ public sealed class HeldItemClearance : MonoBehaviour
         return Mathf.Min(knuckles, FreeScale(hand + transform.forward * length));
     }
 
-    private float FreeScale(Vector3 _point)
+    private float FreeScale(Vector3 _point, float _radius = 0f)
     {
         Vector3 offset = _point - transform.position;
         float distance = offset.magnitude;
-        if (distance <= WallGap || !Physics.Raycast(transform.position, offset, out RaycastHit hit, distance + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        if (distance <= WallGap)
+        {
+            return 1f;
+        }
+
+        Ray ray = new Ray(transform.position, offset);
+        bool blocked = _radius > 0f
+            ? Physics.SphereCast(ray, _radius, out RaycastHit hit, distance + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            : Physics.Raycast(ray, out hit, distance + WallGap, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        if (!blocked)
         {
             return 1f;
         }
