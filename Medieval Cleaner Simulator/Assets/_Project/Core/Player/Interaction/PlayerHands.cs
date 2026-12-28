@@ -25,6 +25,7 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField] private HandItem broomItem;
     [SerializeField] private LitterBag bag = new LitterBag();
     private ToolWheel wheelMenu;
+    internal float PracticeReach { get; set; }
     private WindowCleaning window;
     // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
     internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
@@ -266,7 +267,8 @@ public sealed class PlayerHands : MonoBehaviour
         {
             return null;
         }
-        return found is DirtSurface || hit.distance <= reach ? Unfinished(found) : null;
+        float limit = found is PracticeTarget ? PracticeReach : reach;
+        return found is DirtSurface || hit.distance <= limit ? Unfinished(found) : null;
     }
 
     private static IMess Unfinished(IMess _mess)

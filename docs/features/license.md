@@ -1,5 +1,9 @@
 상점에서 직업 라이선스를 비교·구매하고, 상점 안에서 실습해 자격을 얻는 기능을 담당한다.
 
+- 실습 도구의 조준 거리 안에서는 작업 대상의 테두리도 보여야 한다. 일반 청소 거리는 그대로 둔다.
+- 잘못된 부품을 고른 뒤에는 어디서든 좌클릭을 놓으면 다음 작업이 가능해야 한다. 누른 채 다른 부품으로 옮기면 작업하지 않는다.
+- 순서가 있는 마차 실습은 진흙 9개를 닦으면 다음 단계로 넘어가며, 이어하기에서도 세척 90%를 표시한다.
+
 [기능 목차](README.md) · [경제 · StoreManager](store.md) · [상점 NPC](shop-npc.md) · [라이선스 기획](../../features/License.md) · [상점 기획](../../features/Shop_NPC.md)
 
 ## 동작
@@ -118,3 +122,11 @@ TrainingCourse.cs는 실습 쓰레기의 Changed를 구독하고 IsCollected로 
 - 검증: Unity 6000.4.0f1 배치 모드의 EditMode 402건 중 398건 통과, 실패 0건, 건너뜀 4건. 건너뛴 검사는 게임 창 포커스가 필요한 E와 R 입력이다. 개발자가 은화 5,000닢과 레벨 10으로 시작하는 확인용 빌드에서 다섯 단계를 직접 확인했다. 확인 도중 찾은 [조준 테두리 오류](../troubleshooting/practice-target-outline.md)를 고친 빌드다.
 - 승인: `HomeEntrance`의 실습 장소 목록과 `EPlace` 추가는 개발 리드의 승인을 받았다.
 - 미적용: 교체 부품 판매와 마차 전용 의뢰.
+
+## 마차 실습 회귀 검사
+
+[오답 후 허공에서 버튼을 놓아도 다음 클릭 무시](../troubleshooting/practice-release.md) · [작업 가능한 바퀴의 빨간 테두리 누락](../troubleshooting/practice-reach.md) · [이어하기에서 세척 90%가 100%로 변경](../troubleshooting/practice-resume.md)
+
+- 변경 파일은 PlayerHands.cs, PracticeTools.cs, TrainingCourse.cs, LicenseShopTests.cs다. 마차 실습 검사에서 2m 밖 조준, 오답 직후 버튼 유지와 해제, 세척 후 이어하기를 확인한다.
+- 최초 실행에서 상점 카드와 구매 버튼의 클릭 대상이 간헐적으로 비었다. 검사에서 대상이 없을 때만 최대 1초 기다린다. 다른 UI가 가린 경우 즉시 실패한다.
+- Unity 6000.4.0f1에서 라이선스 8건, 상점 화면 2건, 임시 예외 상황 검사 1건 통과. Main 플레이 모드에서 마우스 입력 시뮬레이션으로 오답 후 허공에서 버튼을 놓고 다시 누른 채 정상 부품을 조준해 작업 완료를 확인했다.

@@ -122,7 +122,9 @@ public sealed class TrainingCourse : MonoBehaviour
         Step step = steps[_step];
         if (step.required < 1f)
         {
-            int percent = skipped[_step] ? 100 : Mathf.FloorToInt(step.Done * 100f / step.Total);
+            // 순서가 있는 실습은 기준에 도달하면 즉시 다음 단계로 넘어간다.
+            int completed = skipped[_step] && ordered ? step.Needed : step.Done;
+            int percent = Mathf.FloorToInt(completed * 100f / step.Total);
             return $"{step.label}  {percent}%";
         }
         return $"{step.label}  {(skipped[_step] ? step.Total : step.Done)}/{step.Total}";

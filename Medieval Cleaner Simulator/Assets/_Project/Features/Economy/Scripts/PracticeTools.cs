@@ -46,17 +46,20 @@ public sealed class PracticeTools : MonoBehaviour
     internal void Begin(IReadOnlyList<PracticeTarget> _targets)
     {
         targets = _targets;
+        hands.PracticeReach = reach;
         enabled = true;
     }
 
     internal void End()
     {
+        hands.PracticeReach = 0f;
         targets = Array.Empty<PracticeTarget>();
         enabled = false;
     }
 
     private void OnDisable()
     {
+        waitingForRelease = false;
         aimed = null;
         Message = "";
         Show(null);
@@ -86,6 +89,12 @@ public sealed class PracticeTools : MonoBehaviour
 
     private void Work(bool _use, float _delta)
     {
+        // 부품 밖에서 단추를 놓아도 다음 클릭을 받을 수 있어야 한다.
+        if (!_use)
+        {
+            waitingForRelease = false;
+            strokeTime = 0f;
+        }
         if (aimed == null || aimed.IsDone)
         {
             Message = "";
@@ -108,8 +117,6 @@ public sealed class PracticeTools : MonoBehaviour
         Message = $"좌클릭 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
         if (!_use || waitingForRelease)
         {
-            waitingForRelease = _use;
-            strokeTime = 0f;
             return;
         }
         Swing(tool, _delta);
