@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
@@ -24,10 +25,18 @@ public sealed class HomeEntrance : MonoBehaviour
     [SerializeField] private Transform shopArrival;
     [SerializeField] private Transform shopDoor;
     [SerializeField] private Transform shopReturn;
-    // 조경 실습장도 안에 있을 때만 켠다. 나가면 상점으로 돌아온다
-    [SerializeField] private GameObject garden;
-    [SerializeField] private Transform gardenArrival;
-    [SerializeField] private Transform gardenGate;
+    // 상점에서 고른 실습을 하는 곳. 안에 있을 때만 켜고, 나가면 상점으로 돌아온다
+    [Serializable]
+    private sealed class PracticeGround
+    {
+        [SerializeField] internal EPlace place;
+        [SerializeField] internal string label;
+        [SerializeField] internal GameObject root;
+        [SerializeField] internal Transform arrival;
+        [SerializeField] internal Transform exit;
+    }
+
+    [SerializeField] private PracticeGround[] grounds;
     [SerializeField] private float reach = 2.35f;
     [SerializeField] private Image fade;
     [SerializeField] private GameObject prompt;
@@ -39,7 +48,6 @@ public sealed class HomeEntrance : MonoBehaviour
     private const string HomeName = "내 집";
     private const string HomeArea = "버들나루";
     private const string ShopName = "도구 상점";
-    private const string GardenName = "조경 실습장";
     private const float FadeDuration = 0.4f;
     private string villageName;
     private string villageArea;
@@ -56,7 +64,13 @@ public sealed class HomeEntrance : MonoBehaviour
     // 간판이나 문을 조준하지 않고도 실습 장소로 옮긴다
     internal void Enter(EPlace _place)
     {
-        CrossTo(_place, _place == EPlace.Garden ? gardenArrival : shopArrival);
+        PracticeGround ground = GroundAt(_place);
+        CrossTo(_place, ground == null ? shopArrival : ground.arrival);
+    }
+
+    private PracticeGround GroundAt(EPlace _place)
+    {
+        return Array.Find(grounds, _ground => _ground.place == _place);
     }
 
     private void Start()
@@ -87,14 +101,16 @@ public sealed class HomeEntrance : MonoBehaviour
     private void ShowPlace()
     {
         shop.SetActive(place == EPlace.Shop);
-        garden.SetActive(place == EPlace.Garden);
+        foreach (PracticeGround ground in grounds)
+        {
+            ground.root.SetActive(place == ground.place);
+        }
         villageMap.SetActive(place == EPlace.Village);
         placeName.text = place switch
         {
             EPlace.Home => HomeName,
             EPlace.Shop => ShopName,
-            EPlace.Garden => GardenName,
-            _ => villageName
+            _ => GroundAt(place)?.label ?? villageName
         };
         areaName.text = place == EPlace.Village ? villageArea : HomeArea;
     }
@@ -134,7 +150,7 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             return IsAimingAt(insideDoor) ? insideDoor : IsAimingAt(shopSign) ? shopSign : null;
         }
-        Transform exit = place == EPlace.Shop ? shopDoor : place == EPlace.Garden ? gardenGate : outsideDoor;
+        Transform exit = place == EPlace.Shop ? shopDoor : GroundAt(place)?.exit ?? outsideDoor;
         return IsAimingAt(exit) ? exit : null;
     }
 
@@ -148,7 +164,7 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             return "[E]  집으로 돌아가기";
         }
-        if (_exit == gardenGate)
+        if (GroundAt(place) != null)
         {
             return "[E]  상점으로 돌아가기";
         }
@@ -169,7 +185,7 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private void BeginCrossing(Transform _exit)
     {
-        if (_exit == shopSign || _exit == gardenGate)
+        if (_exit == shopSign || GroundAt(place) != null)
         {
             CrossTo(EPlace.Shop, shopArrival);
         }
