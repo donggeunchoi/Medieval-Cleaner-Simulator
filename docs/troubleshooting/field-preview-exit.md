@@ -14,4 +14,6 @@ WoodenWhale_Test 플레이에서 로딩을 다시 시작하고 카메라 콜백�
 
 수정 후 Player_CanWalkDownIntoTheCrypt와 Player_CanWalkIntoTheBelly를 다시 실행해 두 건 모두 통과했다.
 
+DrawGlow에서 종료 후 예외가 반복되면 [스크립트 재로드 후 손 상태 복구](player-hands-reload.md)를 확인한다.
+
 [오류 해결 기록 목차](README.md)
