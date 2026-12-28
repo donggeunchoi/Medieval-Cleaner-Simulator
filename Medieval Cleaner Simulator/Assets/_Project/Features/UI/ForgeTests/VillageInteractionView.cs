@@ -378,7 +378,14 @@ public sealed class VillageInteractionView : MonoBehaviour
         panel.SetActive(false);
         movement.enabled = false;
         hands.enabled = false;
-        popup.Show(letter, string.Join(" · ", quest.CheckAccept(letter.Id).Errors));
+        popup.Show(letter, string.Join(" · ", quest.CheckAccept(letter.Id).Errors), LicenseToShow(letter.Id) != null);
+    }
+
+    // 자격 말고도 막힌 이유가 있으면 그 이유를 먼저 보여 준다
+    private string LicenseToShow(string _letterId)
+    {
+        bool posted = quest.Phase == EQuestPhase.Board && quest.BoardLetters().Any(_letter => _letter.Id == _letterId);
+        return shop != null && posted ? quest.MissingLicense(_letterId) : null;
     }
 
     private void CloseLetter()
@@ -392,6 +399,13 @@ public sealed class VillageInteractionView : MonoBehaviour
     private void AcceptLetter()
     {
         var letter = letters[page];
+        string license = LicenseToShow(letter.Id);
+        if (license != null)
+        {
+            CloseLetter();
+            shop.OpenLicense(license);
+            return;
+        }
         if (!quest.CheckAccept(letter.Id).Ok)
         {
             return;

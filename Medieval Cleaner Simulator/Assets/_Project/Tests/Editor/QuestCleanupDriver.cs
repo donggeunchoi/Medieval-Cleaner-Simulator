@@ -35,7 +35,9 @@ internal static class QuestCleanupDriver
     {
         Vector3 point = _target.bounds.center;
         Transform view = Hands().transform;
-        view.position = new Vector3(point.x, _floor + EyeHeight, point.z - _distance);
+        // 조작이 돌아오면 카메라가 몸 위로 복귀하므로 카메라만 옮기지 않고 몸을 함께 옮긴다
+        Transform body = view.GetComponentInParent<FirstPersonPlayer>().transform;
+        body.position += new Vector3(point.x, _floor + EyeHeight, point.z - _distance) - view.position;
         view.LookAt(point);
         Physics.SyncTransforms();
     }

@@ -4,6 +4,8 @@ internal sealed class BareArms
 {
     private readonly Transform left;
     private readonly Transform right;
+    // 씬에 따라 맨손을 숨긴다. 도구를 놓으면 이 상태로 되돌린다
+    private readonly bool rightShown;
     private float phase;
     private float stride;
     private float crouch;
@@ -19,6 +21,7 @@ internal sealed class BareArms
     {
         left = _left;
         right = _right;
+        rightShown = _right.gameObject.activeSelf;
         Pose(left, -1f);
         Pose(right, 1f);
     }
@@ -74,6 +77,19 @@ internal sealed class BareArms
         right.SetLocalPositionAndRotation(new Vector3(0.13f, -0.13f, 0.62f - 0.07f * heave), Quaternion.Euler(-14f, -28f, 16f));
         LeftGrips = true;
         RightGrips = true;
+    }
+
+    // 오른손으로 도구의 손잡이를 쥔다. 왼손은 평소 자세를 유지한다.
+    internal void Hold(Transform _grip)
+    {
+        right.gameObject.SetActive(true);
+        right.SetPositionAndRotation(_grip.position, _grip.rotation);
+        RightGrips = true;
+    }
+
+    internal void Release()
+    {
+        right.gameObject.SetActive(rightShown);
     }
 
     private void Pose(Transform _hand, float _side)

@@ -35,6 +35,7 @@
 | 오염·창문 | Play 전 편집 화면에서 흰 사각형으로 보임 | [해결 기록](dirt-white-in-editor.md) |
 | 플레이어 | 벽이나 물체 앞에서 손과 도구가 뚫고 들어가 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
+| 현장 청소 검사 | 로딩이 끝나는 순간 조준이 풀려 오염이 남음 | [몸과 카메라 함께 옮기기](cleanup-test-aim-reset.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |
 | 빵집 | 둘러볼 때 통로 위 검은 빗금이 깜빡임, 천장 가장자리의 흰 줄 | [들보와 회벽의 면 분리](bakery-ceiling-flicker.md) |

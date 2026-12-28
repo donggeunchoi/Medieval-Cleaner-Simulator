@@ -4,4 +4,6 @@ public enum EPlace
     Home,
     Village,
     Shop,
+    // 조경 실습장
+    Garden,
 }

@@ -243,6 +243,7 @@ public sealed class LicenseShopTests
         var panel = training.transform.Find("Panel");
         Assert.IsTrue(training.Running);
         Assert.IsTrue(panel.gameObject.activeSelf);
+        Assert.AreNotEqual("", panel.Find("Hint").GetComponent<Text>().text, "처음 쓰는 도구를 안내한다");
         string progress = panel.Find("Progress").GetComponent<Text>().text;
         Assert.AreEqual("먼지  0/5     쓰레기  0/5     얼룩  0/3", progress);
         Clean("Dust", "Broom");
@@ -278,6 +279,10 @@ public sealed class LicenseShopTests
                 yield return null;
             }
         }
+        StringAssert.Contains("쓰레기  0/5", panel.Find("Progress").GetComponent<Text>().text, "수거함에 넣어야 센다");
+        Call(Running().GetComponentInChildren<LitterBin>(), "Receive", litter.Length);
+        yield return null;
+        Assert.AreEqual(2, member.TrainedSteps(Manager));
         Assert.IsFalse(member.HasLicense(Manager));
         Clean("Stain", "Mop");
         yield return null;
@@ -306,7 +311,7 @@ public sealed class LicenseShopTests
     public void TrainingTargetsLieOnTheOpenShopFloor()
     {
         var roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
-        var course = roots.SelectMany(_root => _root.GetComponentsInChildren<TrainingCourse>(true)).Single();
+        var course = roots.SelectMany(_root => _root.GetComponentsInChildren<TrainingCourse>(true)).Single(_course => _course.LicenseId == Manager);
         Assert.IsFalse(course.gameObject.activeSelf);
         var steps = new SerializedObject(course).FindProperty("steps");
         CreateManagers();
@@ -319,5 +324,212 @@ public sealed class LicenseShopTests
         {
             Assert.IsFalse(Physics.CheckBox(target.transform.position + Vector3.up, new Vector3(0.3f, 0.9f, 0.3f)), target.name);
         }
+        Assert.IsNotNull(course.GetComponentInChildren<LitterBin>(true));
+    }
+
+    private static HomeEntrance SkipMorning()
+    {
+        Object.FindAnyObjectByType<FirstMorning>().enabled = false;
+        var entrance = Object.FindAnyObjectByType<HomeEntrance>(FindObjectsInactive.Include);
+        entrance.gameObject.SetActive(true);
+        return entrance;
+    }
+
+    private static string PlaceName(HomeEntrance _entrance)
+    {
+        return ((Text)new SerializedObject(_entrance).FindProperty("placeName").objectReferenceValue).text;
+    }
+
+    private static T Read<T>(object _target, string _property)
+    {
+        return (T)_target.GetType().GetProperty(_property, BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public).GetValue(_target);
+    }
+
+    // 요구 레벨에 닿으면 한 번 알리고, 정원에서 네 단계를 마치면 조경 자격을 얻는다
+    [UnityTest]
+    public IEnumerator LandscapingIsTrainedInTheGarden()
+    {
+        EditorSceneManager.OpenScene(Main);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        yield return WaitForControl(player);
+        var entrance = SkipMorning();
+        yield return null;
+        yield return null;
+        var member = UserManager.Instance;
+        var training = Object.FindAnyObjectByType<LicenseTraining>();
+        var notice = training.transform.Find("Notice").gameObject;
+        EconomyTest.GrantSilver(member, 600);
+        member.AddReputation(3);
+        Assert.IsFalse(notice.activeSelf, "레벨 4");
+        member.AddReputation(1);
+        Assert.IsTrue(notice.activeSelf);
+        Assert.AreEqual("레벨 5 · 조경 라이선스를 살 수 있습니다", notice.GetComponentInChildren<Text>().text);
+        notice.SetActive(false);
+        member.AddReputation(1);
+        Assert.IsFalse(notice.activeSelf, "같은 라이선스는 다시 알리지 않는다");
+
+        var visit = Object.FindAnyObjectByType<ShopVisit>();
+        visit.Open();
+        yield return null;
+        Click("Tab-라이선스");
+        yield return null;
+        GameObject badge = Find("Card-LC-02").Find("New").gameObject;
+        Assert.IsTrue(badge.activeSelf, "새로 살 수 있는 라이선스를 표시한다");
+        Click("Card-LC-02");
+        yield return null;
+        Click("Tab-라이선스");
+        Assert.IsFalse(badge.activeSelf, "상세 화면을 열면 표시가 사라진다");
+        Assert.IsTrue(StoreManager.Instance.PurchaseLicense(Gardener).Ok);
+        visit.OpenLicense(Gardener);
+        yield return null;
+        Click("BuyButton");
+        yield return WaitForControl(player);
+        yield return WaitForControl(player);
+        Assert.AreEqual("조경 실습장", PlaceName(entrance));
+        Assert.IsTrue(training.Running);
+        var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
+        Assert.AreEqual("잡초  0/10     잔디  0%     가지  0/9     모종  0/3", progress.text);
+
+        // 서서 조준하면 다른 것에 가리지 않는다
+        Physics.SyncTransforms();
+        GardenTarget[] all = Running().GetComponentsInChildren<GardenTarget>();
+        foreach (GardenTarget target in all)
+        {
+            Vector3 center = target.GetComponent<Collider>().bounds.center;
+            Vector3 eye = new Vector3(center.x, Running().transform.position.y + 1.6f, center.z - 1f);
+            Assert.IsTrue(Physics.Raycast(eye, center - eye, out RaycastHit hit, 2.4f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide), target.name);
+            // 풀 포기는 촘촘해서 앞 포기가 대신 잡혀도 된다
+            string wanted = target.name.StartsWith("Grass") ? "Grass" : target.name;
+            StringAssert.StartsWith(wanted, hit.collider.name);
+        }
+
+        // 남겨 둘 식물은 안내만 하고 진행되지 않는다
+        var tools = Object.FindAnyObjectByType<GardenTools>();
+        var aimed = typeof(GardenTools).GetField("aimed", BindingFlags.Instance | BindingFlags.NonPublic);
+        GardenTarget lavender = FindTarget("Lavender 1");
+        tools.enabled = false;
+        aimed.SetValue(tools, lavender);
+        Call(tools, "Work", true, 5f);
+        StringAssert.Contains("남겨 둡니다", Read<string>(tools, "Message"));
+        Assert.IsTrue(lavender.GetComponentInChildren<Renderer>().enabled);
+
+        for (int i = 1; i <= 10; i++)
+        {
+            aimed.SetValue(tools, FindTarget("Weed " + i));
+            Call(tools, "Work", true, 5f);
+        }
+        yield return null;
+        StringAssert.StartsWith("잡초  10/10", progress.text);
+        Assert.AreEqual(1, member.TrainedSteps(Gardener));
+
+        // 정원 문으로 나가면 상점으로 돌아오고, 이어하면 뽑은 잡초는 없다
+        Call(entrance, "BeginCrossing", (Transform)new SerializedObject(entrance).FindProperty("gardenGate").objectReferenceValue);
+        yield return WaitForControl(player);
+        Assert.AreEqual("도구 상점", PlaceName(entrance));
+        Assert.IsFalse(training.Running);
+        visit.OpenLicense(Gardener);
+        yield return null;
+        Click("BuyButton");
+        yield return WaitForControl(player);
+        yield return WaitForControl(player);
+        Assert.IsTrue(training.Running);
+        StringAssert.StartsWith("잡초  10/10", progress.text);
+        Assert.IsTrue(Read<bool>(FindTarget("Weed 1"), "IsDone"));
+
+        // 낫은 주변도 함께 베고, 90%를 넘으면 단계를 마친다
+        tools.enabled = false;
+        aimed.SetValue(tools, FindTarget("Grass 17"));
+        Call(tools, "Work", true, 5f);
+        int cut = Enumerable.Range(1, 42).Count(_index => Read<bool>(FindTarget("Grass " + _index), "IsDone"));
+        Assert.Greater(cut, 1);
+        for (int i = 1; i <= 42 && member.TrainedSteps(Gardener) < 2; i++)
+        {
+            if (!Read<bool>(FindTarget("Grass " + i), "IsDone"))
+            {
+                Call(FindTarget("Grass " + i), "CompleteWork");
+            }
+        }
+        Assert.AreEqual(2, member.TrainedSteps(Gardener));
+        Assert.IsTrue(Enumerable.Range(1, 42).Any(_index => !Read<bool>(FindTarget("Grass " + _index), "IsDone")), "조금 남아도 마친다");
+        for (int i = 1; i <= 9; i++)
+        {
+            aimed.SetValue(tools, FindTarget("Twig " + i));
+            Call(tools, "Work", true, 5f);
+        }
+        Assert.AreEqual(3, member.TrainedSteps(Gardener));
+
+        // 모종은 심고 물을 줘야 한다
+        for (int i = 1; i <= 3; i++)
+        {
+            GardenTarget spot = FindTarget("Plant spot " + i);
+            aimed.SetValue(tools, spot);
+            Call(tools, "Work", true, 5f);
+            Assert.IsFalse(Read<bool>(spot, "IsDone"), "물을 주기 전");
+            Assert.IsFalse(member.HasLicense(Gardener));
+            Call(tools, "Work", true, 5f);
+        }
+        Assert.IsTrue(member.HasLicense(Gardener));
+        yield return null;
+        yield return null;
+        Assert.IsFalse(training.Running);
+        Assert.AreEqual("조경 자격을 얻었습니다", progress.text);
+        Assert.IsTrue(StoreManager.Instance.Purchase("RK-01").Ok, "조경 장비를 살 수 있다");
+        yield return new ExitPlayMode();
+    }
+
+    private static GardenTarget FindTarget(string _name)
+    {
+        return Running().GetComponentsInChildren<GardenTarget>().Single(_target => _target.name == _name);
+    }
+
+    // 자격이 필요한 의뢰서는 수락 대신 필요한 라이선스를 열고, 자격을 모두 얻으면 수락한다
+    [UnityTest]
+    public IEnumerator LockedLetterOpensItsLicense()
+    {
+        EditorSceneManager.OpenScene(Main);
+        yield return new EnterPlayMode();
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        yield return WaitForControl(player);
+        SkipMorning();
+        yield return null;
+        yield return null;
+        var quest = QuestManager.Instance;
+        var member = UserManager.Instance;
+        Assert.IsTrue(quest.Letters.All(_letter => _letter.Licenses.Count == 0), "지금 있는 의뢰는 모두 기본 의뢰다");
+        QuestLetter letter = quest.Letters.First(_letter => _letter.Id == "13");
+        typeof(QuestLetter).GetProperty("Licenses").GetSetMethod(true).Invoke(letter, new object[] { new[] { Manager, Gardener } });
+        Assert.AreEqual("관리인 · 조경 자격 필요", quest.CheckAccept("13").Errors.Single());
+        Assert.IsFalse(quest.Accept("13").Ok);
+
+        var view = Object.FindAnyObjectByType<VillageInteractionView>();
+        Call(view, "OpenLetter");
+        var popup = Object.FindAnyObjectByType<QuestDetails>();
+        var accept = (Button)new SerializedObject(popup).FindProperty("accept").objectReferenceValue;
+        Assert.IsTrue(accept.interactable);
+        Assert.AreEqual("필요 자격   [E]", accept.GetComponentInChildren<Text>().text);
+        Call(view, "AcceptLetter");
+        Assert.IsFalse(popup.gameObject.activeSelf);
+        Assert.IsTrue(Object.FindAnyObjectByType<ShopScreen>().IsOpen);
+        Assert.AreEqual("관리인 라이선스", TextOf("DetailName"));
+        Object.FindAnyObjectByType<ShopScreen>().Close();
+        yield return WaitForControl(player);
+
+        EconomyTest.GrantSilver(member, 800);
+        member.AddReputation(4);
+        foreach (string id in new[] { Manager, Gardener })
+        {
+            Assert.AreEqual(id, quest.MissingLicense("13"));
+            Assert.IsTrue(StoreManager.Instance.PurchaseLicense(id).Ok);
+            for (int i = 0; i < EconomyCatalog.Licenses[id].Steps.Count; i++)
+            {
+                member.CompleteTrainingStep(id, i);
+            }
+        }
+        Assert.IsNull(quest.MissingLicense("13"));
+        Assert.IsTrue(quest.Accept("13").Ok);
+        yield return new ExitPlayMode();
     }
 }

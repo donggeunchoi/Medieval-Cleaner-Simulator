@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
+// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 상점에서 고른 실습의 실습장으로 옮기며, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
 public sealed class HomeEntrance : MonoBehaviour
 {
     [SerializeField] private CharacterController body;
@@ -24,6 +24,10 @@ public sealed class HomeEntrance : MonoBehaviour
     [SerializeField] private Transform shopArrival;
     [SerializeField] private Transform shopDoor;
     [SerializeField] private Transform shopReturn;
+    // 조경 실습장도 안에 있을 때만 켠다. 나가면 상점으로 돌아온다
+    [SerializeField] private GameObject garden;
+    [SerializeField] private Transform gardenArrival;
+    [SerializeField] private Transform gardenGate;
     [SerializeField] private float reach = 2.35f;
     [SerializeField] private Image fade;
     [SerializeField] private GameObject prompt;
@@ -35,6 +39,7 @@ public sealed class HomeEntrance : MonoBehaviour
     private const string HomeName = "내 집";
     private const string HomeArea = "버들나루";
     private const string ShopName = "도구 상점";
+    private const string GardenName = "조경 실습장";
     private const float FadeDuration = 0.4f;
     private string villageName;
     private string villageArea;
@@ -46,12 +51,12 @@ public sealed class HomeEntrance : MonoBehaviour
     private bool crossing;
     private bool moved;
 
-    internal bool InShop => place == EPlace.Shop;
+    internal EPlace Place => place;
 
-    // 간판을 조준하지 않고도 상점 안으로 옮긴다
-    internal void EnterShop()
+    // 간판이나 문을 조준하지 않고도 실습 장소로 옮긴다
+    internal void Enter(EPlace _place)
     {
-        BeginCrossing(shopSign);
+        CrossTo(_place, _place == EPlace.Garden ? gardenArrival : shopArrival);
     }
 
     private void Start()
@@ -82,8 +87,15 @@ public sealed class HomeEntrance : MonoBehaviour
     private void ShowPlace()
     {
         shop.SetActive(place == EPlace.Shop);
+        garden.SetActive(place == EPlace.Garden);
         villageMap.SetActive(place == EPlace.Village);
-        placeName.text = place == EPlace.Home ? HomeName : place == EPlace.Shop ? ShopName : villageName;
+        placeName.text = place switch
+        {
+            EPlace.Home => HomeName,
+            EPlace.Shop => ShopName,
+            EPlace.Garden => GardenName,
+            _ => villageName
+        };
         areaName.text = place == EPlace.Village ? villageArea : HomeArea;
     }
 
@@ -122,7 +134,7 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             return IsAimingAt(insideDoor) ? insideDoor : IsAimingAt(shopSign) ? shopSign : null;
         }
-        Transform exit = place == EPlace.Shop ? shopDoor : outsideDoor;
+        Transform exit = place == EPlace.Shop ? shopDoor : place == EPlace.Garden ? gardenGate : outsideDoor;
         return IsAimingAt(exit) ? exit : null;
     }
 
@@ -135,6 +147,10 @@ public sealed class HomeEntrance : MonoBehaviour
         if (_exit == shopDoor)
         {
             return "[E]  집으로 돌아가기";
+        }
+        if (_exit == gardenGate)
+        {
+            return "[E]  상점으로 돌아가기";
         }
         return _exit == insideDoor ? "[E]  마을로 나가기" : "[E]  집으로 들어가기";
     }
@@ -153,21 +169,24 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private void BeginCrossing(Transform _exit)
     {
-        if (_exit == shopSign)
+        if (_exit == shopSign || _exit == gardenGate)
         {
-            destination = EPlace.Shop;
-            arrival = shopArrival;
+            CrossTo(EPlace.Shop, shopArrival);
         }
         else if (_exit == insideDoor)
         {
-            destination = EPlace.Village;
-            arrival = outsideArrival;
+            CrossTo(EPlace.Village, outsideArrival);
         }
         else
         {
-            destination = EPlace.Home;
-            arrival = _exit == shopDoor ? shopReturn : insideArrival;
+            CrossTo(EPlace.Home, _exit == shopDoor ? shopReturn : insideArrival);
         }
+    }
+
+    private void CrossTo(EPlace _destination, Transform _arrival)
+    {
+        destination = _destination;
+        arrival = _arrival;
         aimed = null;
         prompt.SetActive(false);
         movement.enabled = false;

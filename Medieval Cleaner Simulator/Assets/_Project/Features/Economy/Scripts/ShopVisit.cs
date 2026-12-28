@@ -1,7 +1,7 @@
 using UniRx;
 using UnityEngine;
 
-// 상인이나 잠긴 상품에서 상점 화면을 열고, 닫으면 조작을 되돌린다. 실습을 고르면 상점 안에서 시작한다.
+// 상인이나 잠긴 상품에서 상점 화면을 열고, 닫으면 조작을 되돌린다. 실습을 고르면 실습 장소로 옮겨 시작한다.
 public sealed class ShopVisit : MonoBehaviour
 {
     [SerializeField] private ShopScreen screen;
@@ -42,16 +42,15 @@ public sealed class ShopVisit : MonoBehaviour
     {
         hands.enabled = true;
         movement.enabled = true;
-        // 마을 가판대에서 골랐다면 상점 안으로 먼저 옮긴다
-        if (pending != null && !entrance.InShop)
+        if (pending != null && entrance.Place != training.PlaceOf(pending))
         {
-            entrance.EnterShop();
+            entrance.Enter(training.PlaceOf(pending));
         }
     }
 
     private void Update()
     {
-        if (pending == null || screen.IsOpen || !movement.enabled || !entrance.InShop)
+        if (pending == null || screen.IsOpen || !movement.enabled || entrance.Place != training.PlaceOf(pending))
         {
             return;
         }
