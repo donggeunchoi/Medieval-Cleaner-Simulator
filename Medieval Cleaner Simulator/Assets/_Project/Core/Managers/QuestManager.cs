@@ -67,6 +67,8 @@ public sealed class QuestManager : MonoBehaviour
             1 => openFields.Where(_id => !IsCompleted(_id)),
             _ => openFields
         };
+        // 재시작한 의뢰는 게시판 해금 단계와 관계없이 해당 현장으로 다시 출발할 수 있다.
+        posted = user.QuestLetters.Select(_letter => _letter.Id).Where(openFields.Contains).Concat(posted).Distinct();
         return posted.Select(_id => Letters.First(_letter => _letter.Id == _id)).ToList();
     }
 
@@ -107,10 +109,14 @@ public sealed class QuestManager : MonoBehaviour
             return result;
         }
         QuestLetter letter = Letters.First(_letter => _letter.Id == _letterId);
-        result = user.AddQuestLetter(letter);
+        QuestLetter accepted = user.QuestLetters.FirstOrDefault(_letter => _letter.Id == _letterId);
+        if (accepted == null)
+        {
+            result = user.AddQuestLetter(letter);
+        }
         if (result.Ok)
         {
-            Current = letter;
+            Current = accepted ?? letter;
             SetPhase(EQuestPhase.Traveling);
         }
         return result;
