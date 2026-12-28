@@ -34,6 +34,8 @@ public sealed class PlayerHands : MonoBehaviour
     private const float dropNoticeTime = 1.5f;
     private float dropBlockedUntil;
     private GUIStyle hintStyle;
+    private int displayedLitterCount = -1;
+    private string litterCountText;
     private readonly GUIContent hintContent = new GUIContent();
     private bool valid;
     private const float throwDelay = 0.25f;
@@ -539,7 +541,7 @@ public sealed class PlayerHands : MonoBehaviour
         bag.Clear();
     }
 
-    private void DrawHint(string _text, int _row)
+    private void DrawHint(string _text, int _row, bool _bottomLeft = false)
     {
         // 1080p 기준 30px. 4K 게임 뷰를 1/4로 축소해도 글자 높이를 확보한다.
         const float referenceHeight = 1080f;
@@ -557,7 +559,13 @@ public sealed class PlayerHands : MonoBehaviour
         float width = Mathf.Min(Screen.width * 0.94f, Mathf.Ceil(hintStyle.CalcSize(hintContent).x + size * 1.6f));
         float height = Mathf.Ceil(size * 1.6f);
         float top = Screen.height * 0.5f + size + _row * (height + size * 0.15f);
-        Rect area = new Rect(Mathf.Round((Screen.width - width) * 0.5f), Mathf.Round(top), width, height);
+        float left = (Screen.width - width) * 0.5f;
+        if (_bottomLeft)
+        {
+            left = size * 0.6f;
+            top = Screen.height - height - left;
+        }
+        Rect area = new Rect(Mathf.Round(left), Mathf.Round(top), width, height);
         GUI.DrawTexture(area, Texture2D.whiteTexture, ScaleMode.StretchToFill, true, 0f, new Color(0.09f, 0.05f, 0.025f, 0.9f), 0f, size * 0.25f);
         GUI.Label(area, hintContent, hintStyle);
     }
@@ -629,7 +637,12 @@ public sealed class PlayerHands : MonoBehaviour
 
         if (held == null && !wheelMenu.HasWipingTool && (bag.Count > 0 || bag.Busy || (target != null && target.Kind == HandItem.EKind.Litter)))
         {
-            GUI.Box(new Rect(18f, Screen.height - 54f, 164f, 28f), $"쓰레기 보자기   {bag.Count} / {LitterBag.Capacity}");
+            if (displayedLitterCount != bag.Count)
+            {
+                displayedLitterCount = bag.Count;
+                litterCountText = $"쓰레기 보자기   {bag.Count} / {LitterBag.Capacity}";
+            }
+            DrawHint(litterCountText, 0, _bottomLeft: true);
         }
 
         const float size = 4f;
