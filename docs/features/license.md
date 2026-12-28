@@ -44,6 +44,8 @@
 
 자동 검사는 `LicenseShopTests`다.
 
+TrainingCourse.cs는 실습 쓰레기의 Changed를 구독하고 IsCollected로 수거 수를 센다. [병합 후 컴파일 오류와 16건 검증](../troubleshooting/license-training-item-event.md)
+
 ## 작업 기록
 
 ### 2026-12-28 · 라이선스와 상점 메뉴 연결

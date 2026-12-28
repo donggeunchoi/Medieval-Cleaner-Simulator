@@ -38,7 +38,7 @@ public sealed class TrainingCourse : MonoBehaviour
             }
             foreach (HandItem item in steps[i].litter)
             {
-                item.Collected += OnProgressChanged;
+                item.Changed += OnProgressChanged;
                 item.gameObject.SetActive(!skipped[i]);
             }
         }

@@ -6,6 +6,8 @@
 
 이동·시점 입력을 기록한다. 대상을 선택한 뒤의 사용 동작은 [상호작용](interaction.md)에 기록한다.
 
+FirstPersonPlayer.cs는 커서를 다시 잠글 때 카메라의 수평 위치를 처음 설정한 위치로 복구한다. 앉은 눈높이를 유지하며 마우스 입력이 없는 프레임에는 회전값을 덮어쓰지 않는다. [회전 중심 재현 및 검증](../troubleshooting/player-look-pivot.md)
+
 ## 검증 방법
 
 1. Unity 6000.4.0f1에서 Assets/_Project/Scenes/TestScenes/Player_Test.unity를 열고 Play를 누른다. 이 씬은 빌드에서 제외한다.
