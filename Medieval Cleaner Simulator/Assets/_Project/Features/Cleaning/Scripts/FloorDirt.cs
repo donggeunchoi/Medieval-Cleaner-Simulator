@@ -149,6 +149,37 @@ public sealed class FloorDirt : DirtSurface
     internal override float Progress => progress;
     private MeshRenderer surfaceRenderer;
     private MaterialPropertyBlock properties;
+    // 쓸리는 더미가 다 줄었을 때의 폭과 높이, 그리고 흐려지기 시작하는 남은 양
+    private const float sweptWidth = 0.5f;
+    private const float sweptHeight = 0.3f;
+    private const float fadeShare = 0.3f;
+    private BoxCollider touch;
+    private Vector3 restScale;
+    private Vector3 restPosition;
+    private Vector3 touchSize;
+    private Vector3 touchCenter;
+    private Vector3 anchor;
+    private int upAxis;
+    // 거미줄은 바닥에 쌓인 것이 아니라 벽에 걸려 있다
+    internal bool IsPile => RequiredTool == ToolWheel.ETool.Broom && residue != EResidue.Cobweb;
+    internal Color Powder => residue switch
+    {
+        EResidue.Ash => new Color32(196, 193, 188, 255),
+        EResidue.Straw => new Color32(214, 190, 134, 255),
+        EResidue.Leaves => new Color32(156, 132, 102, 255),
+        EResidue.Flour => new Color32(244, 240, 230, 255),
+        EResidue.IronFilings => new Color32(140, 140, 144, 255),
+        _ => new Color32(194, 172, 138, 255)
+    };
+
+    // 가루가 아니라 조각이 쓸려 나가는 오염. 값은 SweepBits 메시의 순서다
+    internal bool TryGetBits(out int _mesh, out Color _from, out Color _to)
+    {
+        _mesh = residue == EResidue.Leaves ? 1 : 0;
+        _from = residue == EResidue.Leaves ? new Color32(176, 62, 30, 255) : new Color32(178, 140, 62, 255);
+        _to = residue == EResidue.Leaves ? new Color32(222, 146, 44, 255) : new Color32(236, 204, 116, 255);
+        return residue == EResidue.Straw || residue == EResidue.Leaves;
+    }
 
     private void PrepareSurface()
     {
@@ -157,8 +188,37 @@ public sealed class FloorDirt : DirtSurface
             surfaceRenderer = GetComponent<MeshRenderer>();
             properties = new MaterialPropertyBlock();
             surfaceRenderer.GetPropertyBlock(properties);
+            RememberPile();
         }
 
+    }
+
+    private void RememberPile()
+    {
+        touch = GetComponent<BoxCollider>();
+        restScale = transform.localScale;
+        restPosition = transform.localPosition;
+        touchSize = touch.size;
+        touchCenter = touch.center;
+        // 모델마다 위쪽 축과 원점이 달라 모델이 바닥에 닿는 가운데를 기준으로 줄인다.
+        Vector3 up = transform.InverseTransformDirection(Vector3.up);
+        upAxis = Mathf.Abs(up.y) >= Mathf.Abs(up.x) && Mathf.Abs(up.y) >= Mathf.Abs(up.z) ? 1 : Mathf.Abs(up.z) >= Mathf.Abs(up.x) ? 2 : 0;
+        Bounds shape = surfaceRenderer.localBounds;
+        anchor = shape.center;
+        anchor[upAxis] = up[upAxis] > 0f ? shape.min[upAxis] : shape.max[upAxis];
+    }
+
+    private void ShrinkPile()
+    {
+        Vector3 shrink = Vector3.one * Mathf.Lerp(1f, sweptWidth, progress);
+        shrink[upAxis] = Mathf.Lerp(1f, sweptHeight, progress);
+        Vector3 scale = Vector3.Scale(restScale, shrink);
+        transform.localScale = scale;
+        transform.localPosition = restPosition + transform.localRotation * (Vector3.Scale(restScale, anchor) - Vector3.Scale(scale, anchor));
+        // 조준하던 더미가 작아져 빗나가지 않도록 닿는 범위는 처음 크기로 둔다.
+        Vector3 grow = new Vector3(1f / shrink.x, 1f / shrink.y, 1f / shrink.z);
+        touch.size = Vector3.Scale(touchSize, grow);
+        touch.center = anchor + Vector3.Scale(touchCenter - anchor, grow);
     }
 
     internal bool Clean(ToolWheel.ETool _tool, float _amount)
@@ -171,8 +231,13 @@ public sealed class FloorDirt : DirtSurface
         PrepareSurface();
         // 오염별 진행도를 보존해 버튼을 놓거나 조준을 옮겼을 때 그 자리에서 멈춘다.
         progress = Mathf.Clamp01(progress + _amount);
-        properties.SetFloat(opacity, 1f - progress);
+        // 더미는 줄어드는 모습이 보이도록 거의 다 쓸 때까지 흐려지지 않는다.
+        properties.SetFloat(opacity, IsPile ? Mathf.Clamp01((1f - progress) / fadeShare) : 1f - progress);
         surfaceRenderer.SetPropertyBlock(properties);
+        if (IsPile)
+        {
+            ShrinkPile();
+        }
         NotifyProgressChanged();
         if (progress >= 1f)
         {
@@ -198,7 +263,7 @@ public sealed class FloorDirt : DirtSurface
         {
             return SampleDroppings(point, grain, clump);
         }
-        if (residue >= EResidue.Cobweb)
+        if (residue >= EResidue.Cobweb || residue is EResidue.Dust or EResidue.Ash or EResidue.Straw or EResidue.Leaves)
         {
             return SampleModel(grain, clump);
         }
@@ -226,16 +291,6 @@ public sealed class FloorDirt : DirtSurface
         if (residue == EResidue.Crust || residue == EResidue.DriedBlood)
         {
             return SampleStain(point, grain, clump, fade);
-        }
-
-        if (residue == EResidue.Dust)
-        {
-            float spread = DirtShapes.Dust(point, variation);
-            float specks = Mathf.SmoothStep(0f, 1f, (grain - 0.57f) * 6f) * (variation == 0 ? 1f : Mathf.Clamp01((0.49f - spread) * 14f));
-            float powder = Mathf.Clamp01((clump - spread - 0.12f) * 2f);
-            Color dust = Color.Lerp(new Color32(131, 81, 30, 255), new Color32(224, 176, 93, 255), grain);
-            dust.a = fade * Mathf.Max(powder * 0.85f, specks);
-            return dust;
         }
 
         // 좌우로 엇갈린 발자국에 밑창 홈과 가장자리 튄 진흙을 더한다.
@@ -267,6 +322,11 @@ public sealed class FloorDirt : DirtSurface
     {
         return residue switch
         {
+            // 빗자루로 쓰는 공통 오염은 더미의 높낮이와 낱개의 색을 모델의 정점 색이 정한다.
+            EResidue.Dust => Color.Lerp(new Color32(166, 142, 108, 255), new Color32(212, 190, 152, 255), _grain),
+            EResidue.Ash => Color.Lerp(new Color32(168, 165, 161, 255), new Color32(214, 211, 205, 255), _grain),
+            EResidue.Straw => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
+            EResidue.Leaves => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.Cobweb => Color.Lerp(new Color32(196, 194, 188, 255), new Color32(246, 245, 240, 255), _grain),
             EResidue.ReedFluff => Color.Lerp(new Color32(196, 178, 142, 255), new Color32(236, 224, 196, 255), _grain),
             EResidue.WoodShavings => Color.Lerp(new Color32(186, 126, 66, 255), new Color32(232, 184, 116, 255), _clump * 0.6f + _grain * 0.4f),

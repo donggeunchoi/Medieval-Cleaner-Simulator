@@ -4,7 +4,6 @@ using UnityEngine;
 internal static class DirtShapes
 {
     // 원은 (x, y, 반지름), 발자국은 (x, y, 좌우)다.
-    private static readonly Vector3[] dustClumps = { new Vector3(-0.2f, 0.17f, 0.62f), new Vector3(0.22f, 0.06f, 0.55f), new Vector3(-0.04f, -0.25f, 0.5f) };
     private static readonly Vector3[] crustPatches = { new Vector3(-0.17f, 0.13f, 0.6f), new Vector3(0.16f, 0.2f, 0.36f), new Vector3(0.12f, -0.16f, 0.52f), new Vector3(-0.22f, -0.2f, 0.26f) };
     private static readonly Vector3[][] footprints =
     {
@@ -23,17 +22,6 @@ internal static class DirtShapes
     internal static Vector3[] Footprints(int _variation)
     {
         return footprints[_variation];
-    }
-
-    internal static float Dust(Vector2 _point, int _variation)
-    {
-        return _variation switch
-        {
-            // 빗자루에 밀려 활 모양으로 쌓인 먼지
-            1 => new Vector2(_point.x * 0.95f, (_point.y + 0.8f * _point.x * _point.x - 0.07f) * 2.5f).magnitude,
-            2 => Patches(_point, dustClumps),
-            _ => _point.magnitude
-        };
     }
 
     internal static float Crust(Vector2 _point, int _variation)
