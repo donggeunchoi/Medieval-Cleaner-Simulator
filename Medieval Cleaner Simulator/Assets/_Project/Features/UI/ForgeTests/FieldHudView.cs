@@ -140,7 +140,8 @@ public sealed class FieldHudView : MonoBehaviour
         }
         for (int i = 0; i < percentages.Length; i++)
         {
-            if (counts[i] == 0)
+            // 단독 현장은 해당 도구의 숫자 칸만 배치할 수 있다. 전체 청결도는 별도로 집계한다.
+            if (counts[i] == 0 || !percentages[i])
             {
                 continue;
             }

@@ -48,6 +48,11 @@ public sealed class FieldPreview : MonoBehaviour
 
     private void Awake()
     {
+        StartPreview();
+    }
+
+    private void StartPreview()
+    {
         var letter = ReadLetter();
         details.SetActive(false);
         var eyes = exteriorCamera ? exteriorCamera.transform : hands.transform;
@@ -71,6 +76,12 @@ public sealed class FieldPreview : MonoBehaviour
         }
         transition = Observable.EveryUpdate().Subscribe(_ =>
         {
+            if (loading.Delayed && Application.isFocused && UnityEngine.InputSystem.Keyboard.current?.rKey.wasPressedThisFrame == true)
+            {
+                loading.gameObject.SetActive(false);
+                StartPreview();
+                return;
+            }
             if (loading.Advance(Time.unscaledDeltaTime))
             {
                 Restore();

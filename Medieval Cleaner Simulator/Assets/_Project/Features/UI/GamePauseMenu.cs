@@ -116,7 +116,16 @@ public sealed class GamePauseMenu : MonoBehaviour
         }
         quitting = _quit;
         question.text = _quit ? "게임을 종료하시겠습니까?" : "의뢰를 포기하시겠습니까?";
-        detail.text = _quit ? "현재 플레이가 종료됩니다." : "이번 진행 상황과 보상은 남지 않습니다.\n같은 의뢰를 다시 수락할 수 있습니다.";
+        if (_quit)
+        {
+            detail.text = UserManager.Instance && UserManager.Instance.SavePending
+                ? "저장 실패 · 종료 시 다시 시도합니다.\n최근 진행을 잃을 수 있습니다."
+                : "수락한 의뢰는 처음부터 시작합니다.\n게시판 해금 단계는 초기화됩니다.";
+        }
+        else
+        {
+            detail.text = "이번 진행 상황과 보상은 남지 않습니다.\n같은 의뢰를 다시 수락할 수 있습니다.";
+        }
         action.text = _quit ? "게임 종료" : "의뢰 포기";
         main.SetActive(false);
         confirmation.SetActive(true);

@@ -122,6 +122,16 @@ public sealed class QuestManager : MonoBehaviour
         return result;
     }
 
+    // 로딩 취소는 포기와 달리 기존 수락 기록을 유지한다.
+    internal void CancelTravel()
+    {
+        if (Phase == EQuestPhase.Traveling)
+        {
+            Current = null;
+            SetPhase(EQuestPhase.Board);
+        }
+    }
+
     // 현장에 도착했다
     public bool BeginWork()
     {

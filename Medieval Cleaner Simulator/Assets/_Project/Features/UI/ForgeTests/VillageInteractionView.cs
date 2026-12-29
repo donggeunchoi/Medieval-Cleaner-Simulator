@@ -114,7 +114,14 @@ public sealed class VillageInteractionView : MonoBehaviour
         bool ready = quest.Phase == EQuestPhase.Board && Cursor.lockState == CursorLockMode.Locked && Application.isFocused;
         if (ready && keys != null && keys.rKey.wasPressedThisFrame && IsFacingBoard())
         {
-            TurnSheet();
+            if (keys.shiftKey.isPressed)
+            {
+                MoveSheet(-1);
+            }
+            else
+            {
+                TurnSheet();
+            }
         }
         int next = ready ? FocusedTarget() : None;
         if (current != next)
@@ -217,13 +224,13 @@ public sealed class VillageInteractionView : MonoBehaviour
     }
 
     // 붙일 의뢰서가 있는 다음 장. 마지막 장 다음은 첫 장이고, 넘길 장이 없으면 지금 장이다
-    private int NextSheet()
+    private int NextSheet(int _direction = 1)
     {
         var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
         int count = (letterIds.Length + PapersPerSheet - 1) / PapersPerSheet;
         for (int step = 1; step < count; step++)
         {
-            int next = (sheet + step) % count;
+            int next = (sheet + step * _direction + count) % count;
             if (letterIds.Skip(next * PapersPerSheet).Take(PapersPerSheet).Any(posted.Contains))
             {
                 return next;
@@ -234,7 +241,12 @@ public sealed class VillageInteractionView : MonoBehaviour
 
     private void TurnSheet()
     {
-        int next = NextSheet();
+        MoveSheet(1);
+    }
+
+    private void MoveSheet(int _direction)
+    {
+        int next = NextSheet(_direction);
         if (next == sheet)
         {
             return;
@@ -366,10 +378,12 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         var letter = letters[page];
         Highlight(page);
-        heading.text = $"의뢰 게시판    {letter.Id}번";
+        bool multiple = NextSheet() != sheet;
+        int count = (letterIds.Length + PapersPerSheet - 1) / PapersPerSheet;
+        heading.text = multiple ? $"의뢰 {letter.Id}번    ·    {sheet + 1}/{count}장" : $"의뢰 게시판    {letter.Id}번";
         title.text = letter.Title;
         detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
-        action.text = NextSheet() == sheet ? "[E]  상세보기   ·   좌클릭" : "[E]  상세보기   ·   [R]  다음 장";
+        action.text = multiple ? "[E] 상세   [Shift+R] 이전   [R] 다음" : "[E]  상세보기   ·   좌클릭";
     }
 
     private void OpenLetter()

@@ -100,7 +100,45 @@ public sealed class GateScriptoriumTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
-        yield return QuestCleanupDriver.CleanAll("Ink - ", "Cloth", AimDistance);
+        yield return CleanFromWalkableSpots();
         yield return new ExitPlayMode();
+    }
+
+    // 플레이 모드 전환 후에 조준 콜백과 해당 씬의 참조를 함께 만든다.
+    private static IEnumerator CleanFromWalkableSpots()
+    {
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
+        while (!player.enabled && Time.realtimeSinceStartup < limit)
+        {
+            yield return null;
+        }
+        Assert.IsTrue(player.enabled, "현장 준비 후 조작 복원");
+        var body = player.GetComponent<CharacterController>();
+        List<Vector3> spots;
+        body.enabled = false;
+        try
+        {
+            Physics.SyncTransforms();
+            spots = WalkableSpots(Object.FindAnyObjectByType<QuestField>().Entry.position);
+        }
+        finally
+        {
+            body.enabled = true;
+        }
+        Transform view = QuestCleanupDriver.Hands().transform;
+        // 통과 책상 때문에 고정 방향에서 접근하면 충돌 보정으로 조준이 벗어난다.
+        void AimFromFloor(FloorDirt _dirt)
+        {
+            Vector3 point = _dirt.GetComponent<BoxCollider>().bounds.center;
+            Vector3 preferred = point - Vector3.forward * AimDistance;
+            var reachable = spots.Where(_spot => CanAim(_spot + Vector3.up * EyeHeight, point, _dirt));
+            Vector3 spot = reachable.OrderBy(_spot => (_spot - preferred).sqrMagnitude).First();
+            player.transform.position = spot;
+            view.LookAt(point);
+            Physics.SyncTransforms();
+            Assert.IsTrue(CanAim(view.position, point, _dirt), _dirt.name);
+        }
+        yield return QuestCleanupDriver.CleanAll("Ink - ", "Cloth", AimDistance, _aim: AimFromFloor);
     }
 }

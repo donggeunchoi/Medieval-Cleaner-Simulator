@@ -265,25 +265,29 @@ public sealed class UserManager : MonoBehaviour
 
     // 아래 메서드는 StoreManager 전용이다. 장부까지 반영한 뒤 StoreManager가 NotifyChanged를 부른다.
 
-    internal void ResetToStart()
+    // 새 프로필 기록이 끝난 뒤에만 기존 사용자와 장부를 교체한다.
+    internal UserProgress PrepareNewGame()
     {
-        Gold = 0;
-        Silver = 0;
-        Reputation = 0;
-        progress.Experience = 0d;
-        HomeTier = 0;
-        DepotLevel = 0;
-        HasCart = false;
-        progress.Trainings.Clear();
-        progress.Licenses.Clear();
-        progress.Controls.Clear();
-        progress.QuestLetters.Clear();
-        progress.Items.Clear();
-        progress.Furniture.Clear();
+        UserProgress next = new UserProgress();
         foreach (ItemDef item in EconomyCatalog.ItemList.Where(_item => _item.Starter))
         {
-            progress.Items[item.Id] = 1;
+            next.Items[item.Id] = 1;
         }
+        if (progressFile != null)
+        {
+            if (progressFile.Blocked || progressFile.NeedsReset)
+            {
+                throw new System.IO.IOException("저장 준비가 필요합니다.");
+            }
+            progressFile.Save(next);
+        }
+        return next;
+    }
+
+    internal void ResetToStart(UserProgress _next)
+    {
+        progress = _next;
+        savePending = false;
         gameReset.OnNext(Unit.Default);
     }
 
@@ -391,7 +395,7 @@ public sealed class UserManager : MonoBehaviour
         catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException || error is System.IO.InvalidDataException || error is ArgumentException || error is InvalidOperationException || error is OverflowException)
         {
             savePending = true;
-            Debug.LogError("사용자 진행 저장 실패: " + error.Message);
+            Debug.LogError("사용자 진행 저장 실패 · " + error.GetType().Name);
         }
     }
 

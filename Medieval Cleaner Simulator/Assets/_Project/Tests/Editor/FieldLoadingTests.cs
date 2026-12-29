@@ -10,6 +10,24 @@ public sealed class FieldLoadingTests
     private const string ScenePath = "Assets/_Project/Scenes/TestScenes/Ballroom_Test.unity";
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
+    [Test]
+    public void StalledActivationDoesNotCompleteOrUnlock()
+    {
+        EditorSceneManager.OpenScene(ScenePath);
+        var preview = Object.FindAnyObjectByType<FieldPreview>();
+        var loading = preview.GetComponentInChildren<QuestLoadingView>(true);
+        var letter = typeof(FieldPreview).GetMethod("ReadLetter", Hidden).Invoke(preview, null);
+        System.Func<GameObject> activate = () => null;
+        System.Action position = () => Assert.Fail("준비하지 못한 현장으로 이동");
+        typeof(QuestLoadingView).GetMethod("Begin", Hidden).Invoke(loading, new object[] { letter, preview.transform, activate, position, false });
+        var advance = typeof(QuestLoadingView).GetMethod("Advance", Hidden);
+        Assert.AreEqual(false, advance.Invoke(loading, new object[] { 0.5f }));
+        Assert.AreEqual(false, advance.Invoke(loading, new object[] { 60f }));
+        Assert.AreEqual(true, typeof(QuestLoadingView).GetProperty("Delayed", Hidden).GetValue(loading));
+        Assert.IsTrue(loading.gameObject.activeSelf);
+        loading.gameObject.SetActive(false);
+    }
+
     [UnityTest]
     public IEnumerator DisableDuringEntryRestoresControls()
     {

@@ -22,6 +22,47 @@ public sealed class FieldMixTests
     private const float GroundGap = 0.05f;
     private const float FootRadius = 0.05f;
 
+    [TestCase("05", "Washbank")]
+    [TestCase("06", "ManorCourt")]
+    [TestCase("23", "CheeseVault")]
+    [TestCase("24", "PuppetMarket")]
+    [TestCase("25", "Bathhouse")]
+    [TestCase("26", "HatShop")]
+    [TestCase("27", "FlowerMarket")]
+    [TestCase("28", "KeepPantry")]
+    [TestCase("29", "FruitStore")]
+    [TestCase("30", "BowRange")]
+    [TestCase("31", "PaperMill")]
+    public void ExteriorMatchesAuthoringScene(string _id, string _name)
+    {
+        var scene = EditorSceneManager.OpenScene($"Assets/_Project/Scenes/TestScenes/Q{_id}{_name}_Test.unity");
+        var source = scene.GetRootGameObjects().SelectMany(_root => _root.GetComponentsInChildren<Transform>(true)).Single(_item => _item.name == "Fortifications");
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Folder + _name + "Field.prefab");
+        var instance = prefab.GetComponentsInChildren<Transform>(true).Single(_item => _item.name == "Fortifications");
+        Assert.Greater(source.childCount, 0);
+        Assert.AreEqual(source.childCount, instance.childCount);
+        for (int i = 0; i < source.childCount; i++)
+        {
+            Transform expected = source.GetChild(i);
+            Transform actual = instance.GetChild(i);
+            string part = $"{_id} / {i} / {expected.name}";
+            Assert.AreEqual(expected.name, actual.name, part);
+            Assert.AreEqual(expected.gameObject.activeSelf, actual.gameObject.activeSelf, part);
+            Assert.AreEqual(expected.localPosition, actual.localPosition, part);
+            Assert.AreEqual(expected.localScale, actual.localScale, part);
+            Assert.AreEqual(expected.localRotation, actual.localRotation, part);
+            Mesh mesh = actual.GetComponent<MeshFilter>().sharedMesh;
+            Assert.IsNotNull(mesh, part);
+            Assert.AreEqual(expected.GetComponent<MeshFilter>().sharedMesh, mesh, part);
+            MeshRenderer original = expected.GetComponent<MeshRenderer>();
+            MeshRenderer renderer = actual.GetComponent<MeshRenderer>();
+            Assert.AreEqual(original.shadowCastingMode, renderer.shadowCastingMode, part);
+            Material[] materials = renderer.sharedMaterials;
+            CollectionAssert.AreEqual(original.sharedMaterials, materials, part);
+            Assert.IsTrue(materials.All(_material => _material && _material.shader), part);
+        }
+    }
+
     private static string[] Fields()
     {
         return Directory.GetFiles(Folder, "*Field.prefab").Select(Path.GetFileNameWithoutExtension).ToArray();

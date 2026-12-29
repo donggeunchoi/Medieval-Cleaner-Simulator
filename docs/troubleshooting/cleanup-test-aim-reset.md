@@ -16,4 +16,4 @@ PR #85 병합 뒤 Unity 6000.4.0f1 배치 모드에서 전체 검사를 실행�
 
 새 현장 검사에서 시점을 옮길 때는 카메라의 위치를 직접 바꾸지 말고 `QuestCleanupDriver.AimAt`을 쓴다.
 
-[오류 해결 기록 목차](README.md) · [카메라 회전 중심 복구](player-look-pivot.md)
+[오류 해결 기록 목차](README.md) · [카메라 회전 중심 복구](player-look-pivot.md) · [충돌 보정 후 조준](gate-ink-aim.md)

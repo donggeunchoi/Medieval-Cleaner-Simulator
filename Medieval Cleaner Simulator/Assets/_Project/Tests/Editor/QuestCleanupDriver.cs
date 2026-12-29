@@ -146,13 +146,20 @@ internal static class QuestCleanupDriver
     }
 
     // 다른 도구에는 변하지 않고 지정한 도구로만 사라진다
-    internal static IEnumerator CleanAll(string _name, string _requiredTool, float _distance, float _floor = 0f)
+    internal static IEnumerator CleanAll(string _name, string _requiredTool, float _distance, float _floor = 0f, Action<FloorDirt> _aim = null)
     {
         FloorDirt[] targets = Dirt(_name);
         Assert.IsNotEmpty(targets, _name);
         foreach (FloorDirt dirt in targets)
         {
-            AimAt(dirt.GetComponent<BoxCollider>(), _distance, _floor);
+            if (_aim == null)
+            {
+                AimAt(dirt.GetComponent<BoxCollider>(), _distance, _floor);
+            }
+            else
+            {
+                _aim(dirt);
+            }
             foreach (string tool in tools)
             {
                 if (tool == _requiredTool)

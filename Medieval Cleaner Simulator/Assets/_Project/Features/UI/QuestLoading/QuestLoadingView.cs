@@ -40,6 +40,19 @@ public sealed class QuestLoadingView : MonoBehaviour
     private float elapsed;
     private bool preview;
     private bool rendered;
+    private const float StallSeconds = 45f;
+    private float stalled;
+    internal bool Delayed => stalled >= StallSeconds;
+
+    internal void ReportDelay()
+    {
+        if (Delayed)
+        {
+            return;
+        }
+        stalled = StallSeconds;
+        status.text = preview ? "준비 지연 · R 재시도" : "준비 지연 · Esc 복귀";
+    }
 
     internal void Begin(QuestLetter _letter, Transform _eyes, Func<GameObject> _activate, Action _position, bool _preview = false)
     {
@@ -85,6 +98,18 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     internal bool Advance(float _delta)
     {
+        // 지연은 복구 선택지만 열고, 준비 완료 판정은 그대로 유지한다.
+        if (step != Step.Ready && !Delayed)
+        {
+            if (stalled + _delta >= StallSeconds)
+            {
+                ReportDelay();
+            }
+            else
+            {
+                stalled += _delta;
+            }
+        }
         switch (step)
         {
             case Step.Departing:
@@ -111,7 +136,16 @@ public sealed class QuestLoadingView : MonoBehaviour
             }
             case Step.Preparing:
             {
+                int previous = assets.Prepared;
                 bool ready = assets.Prepare();
+                if (assets.Failed)
+                {
+                    ReportDelay();
+                }
+                else if (!Delayed && assets.Prepared != previous)
+                {
+                    stalled = 0f;
+                }
                 ShowProgress();
                 if (ready)
                 {
@@ -161,6 +195,7 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     private void SetStep(Step _step, string _message)
     {
+        stalled = 0f;
         step = _step;
         status.text = _message;
     }

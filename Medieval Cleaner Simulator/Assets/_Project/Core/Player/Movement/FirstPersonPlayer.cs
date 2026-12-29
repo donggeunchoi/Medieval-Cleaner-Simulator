@@ -123,7 +123,7 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 #endif
         if (hands != null && hands.Window.Active)
         {
-            hands.Window.Tick(look, wipe, escape || openWheel);
+            hands.Window.Tick(look * sensitivity, wipe, escape || openWheel);
             waitingForRelease = true;
             return;
         }

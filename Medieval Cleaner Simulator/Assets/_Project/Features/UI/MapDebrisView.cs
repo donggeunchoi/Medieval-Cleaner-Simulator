@@ -139,6 +139,7 @@ public sealed class MapDebrisView : MaskableGraphic
             return;
         }
         // 한 얼룩의 모든 칸이 같은 광원을 공유해야 격자 경계가 보이지 않는다.
+        int startVertex = _helper.currentVertCount;
         Vector2 gradient = LightGradient(right, up) / Cells;
         for (int y = 0; y < Cells; y++)
         {
@@ -152,6 +153,12 @@ public sealed class MapDebrisView : MaskableGraphic
                 float light = (x - Cells * 0.5f) * gradient.x + (y - Cells * 0.5f) * gradient.y;
                 AddShadedQuad(_helper, corner, right / Cells, up / Cells, tint, light, gradient.x, gradient.y);
             }
+        }
+        // 격자 표본보다 작은 잔여 오염도 실제 완료 전까지 찾을 수 있어야 한다.
+        if (_helper.currentVertCount == startVertex)
+        {
+            Vector2 size = Vector2.one * minimumSize;
+            AddQuad(_helper, middle - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor * color);
         }
     }
 

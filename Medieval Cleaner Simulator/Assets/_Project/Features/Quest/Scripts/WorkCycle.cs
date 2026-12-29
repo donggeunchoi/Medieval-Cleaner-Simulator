@@ -19,6 +19,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private QuestLoadingView loading;
     [SerializeField] private GamePauseMenu pauseMenu;
     [SerializeField] private GameObject finishPrompt;
+    [SerializeField] private Text finishLabel;
+    private string readyLabel;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
     [SerializeField] private Text resultClient;
@@ -38,15 +40,20 @@ public sealed class WorkCycle : MonoBehaviour
     private float elapsed;
     private bool crossing;
     private bool moved;
+    private bool activationFailed;
 
     // 플레이어를 옮긴 직후 알린다. 참이면 의뢰 현장, 거짓이면 복귀 지점이다.
     internal event System.Action<bool> PlayerMoved;
 
     private void Start()
     {
+        readyLabel = finishLabel.text;
         movement.EscapeRequested += OpenMenu;
         quest = QuestManager.Instance;
-        quest.SetFields(fields.Select(_field => _field.LetterId));
+        var known = new System.Collections.Generic.HashSet<string>(quest.Letters.Select(_letter => _letter.Id));
+        quest.SetFields(fields.Where(_field => _field && _field.IsPlayable && known.Contains(_field.LetterId))
+            .Select(_field => _field.LetterId)
+            .Distinct());
         quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
     }
 
@@ -83,6 +90,10 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void OnQuestChanged()
     {
+        if (quest.Phase != EQuestPhase.Ready)
+        {
+            finishLabel.text = readyLabel;
+        }
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
         if (quest.Phase == EQuestPhase.Traveling)
         {
@@ -129,15 +140,22 @@ public sealed class WorkCycle : MonoBehaviour
     private void Finish()
     {
         QuestLetter letter = quest.Current;
-        if (!quest.Settle().Ok)
+        if (letter == null)
         {
+            return;
+        }
+        ActionResult result = quest.Settle();
+        if (!result.Ok)
+        {
+            finishLabel.text = result.Errors[0] + "  [E] 재시도";
             return;
         }
         resultTitle.text = letter.Title;
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
-        resultReward.text = UIManager.RewardLabel(letter) + " 획득";
+        bool pending = UserManager.Instance && UserManager.Instance.SavePending;
+        resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
         SetControls(false);
         resultPanel.SetActive(true);
     }
@@ -154,6 +172,7 @@ public sealed class WorkCycle : MonoBehaviour
         crossing = true;
         if (quest.Phase == EQuestPhase.Traveling)
         {
+            activationFailed = false;
             loading.Begin(quest.Current, eyes, ActivateField, EnterField);
         }
         moved = false;
@@ -165,6 +184,11 @@ public sealed class WorkCycle : MonoBehaviour
     {
         if (quest.Phase == EQuestPhase.Traveling)
         {
+            if (loading.Delayed && Application.isFocused && Keyboard.current?.escapeKey.wasPressedThisFrame == true)
+            {
+                CancelTravel();
+                return;
+            }
             if (loading.Advance(_delta))
             {
                 crossing = false;
@@ -200,15 +224,55 @@ public sealed class WorkCycle : MonoBehaviour
         }
     }
 
+    private void CancelTravel()
+    {
+        loading.gameObject.SetActive(false);
+        if (spawning != null)
+        {
+            if (!spawning.isDone)
+            {
+                spawning.Cancel();
+            }
+            else if (spawning.Result is { Length: > 0 } && spawning.Result[0])
+            {
+                Destroy(spawning.Result[0].gameObject);
+            }
+            spawning = null;
+        }
+        if (field)
+        {
+            MovePlayer(false);
+        }
+        crossing = false;
+        SetControls(true);
+        quest.CancelTravel();
+    }
+
     private GameObject ActivateField()
     {
+        if (activationFailed)
+        {
+            return null;
+        }
         if (spawning == null)
         {
-            QuestField source = fields.First(_field => _field.LetterId == quest.Current.Id);
+            QuestField source = fields.FirstOrDefault(_field => _field && _field.LetterId == quest.Current.Id && _field.IsPlayable);
+            if (!source)
+            {
+                activationFailed = true;
+                loading.ReportDelay();
+                return null;
+            }
             spawning = InstantiateAsync(source, source.transform.position, source.transform.rotation);
         }
         if (!spawning.isDone)
         {
+            return null;
+        }
+        if (spawning.Result == null || spawning.Result.Length == 0 || !spawning.Result[0])
+        {
+            activationFailed = true;
+            loading.ReportDelay();
             return null;
         }
         field = spawning.Result[0];
@@ -248,6 +312,7 @@ public sealed class WorkCycle : MonoBehaviour
             hands.EmptyHands();
             progress.Follow(null);
             field.Discard();
+            field = null;
         }
         PlayerMoved?.Invoke(_toField);
     }

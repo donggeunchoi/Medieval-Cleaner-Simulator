@@ -54,7 +54,12 @@ internal sealed class UserProgressFile : IDisposable
         catch (Exception error) when (error is IOException || error is UnauthorizedAccessException || error is NotSupportedException)
         {
             Blocked = true;
-            Notice = "저장 열기 실패 · " + error.Message;
+            Notice = error switch
+            {
+                NotSupportedException => "더 최신 게임 버전으로 만든 저장입니다.",
+                UnauthorizedAccessException => "저장 폴더 접근 권한을 확인해 주세요.",
+                _ => "저장을 열 수 없습니다. 다른 실행 창과 저장 장치를 확인해 주세요."
+            };
         }
         return null;
     }
