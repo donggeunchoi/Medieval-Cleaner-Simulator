@@ -316,7 +316,7 @@ WorkCycleTests와 Unity 플레이로 마구간·종탑·빵집의 의뢰서, 재
 - 48번 훈련장과 52번 회랑은 가구에서 뛰어 울타리를 넘을 수 있어, 현장 프리팹의 `Boundary`에 보이지 않는 벽을 세웠다.
 - Ballroom, Cloister, Glassworks, RoyalMews, StarPlate 테스트 씬은 로딩 목록에서 자기 번호의 새 항목을 덮어쓰도록 옮겼다. 그대로 두면 같은 번호가 두 번 나온다.
 
-검증: Unity 6000.4.0f1 배치 모드. WorkCycleTests로 16곳의 수락, 로딩, 도면, 청소, 보상, 재수락을 확인했다. FieldMixTests로 모든 오염과 쓰레기에 걸어가 조준할 수 있는 것을, MapBoundaryTests로 점프해도 맵 밖으로 나가지 않는 것을 확인했다. FirstMorningTests, EconomyManagersTests, ForgeSceneTests, FieldLoadingTests, BundleThrowTests와 조경 테스트도 통과했다. 게시판 둘째·셋째 장, 로딩 배경, 도면, 현장을 렌더링해 확인했다. 2026-12-29 최신 main(#111까지)과 합친 뒤 전체 EditMode 테스트 527건이 통과했다. 523건은 배치 모드, 화면 포커스가 필요한 4건(실제 R 입력으로 셋째 장까지 넘기기 포함)은 창 모드로 돌렸다. 사람이 직접 하는 플레이와 걸리는 시간·프레임은 확인하지 않았다.
+검증: Unity 6000.4.0f1 배치 모드. WorkCycleTests로 16곳의 수락, 로딩, 도면, 청소, 보상, 재수락을 확인했다. FieldMixTests로 모든 오염과 쓰레기에 걸어가 조준할 수 있는 것을, MapBoundaryTests로 점프해도 맵 밖으로 나가지 않는 것을 확인했다. FirstMorningTests, EconomyManagersTests, ForgeSceneTests, FieldLoadingTests, BundleThrowTests와 조경 테스트도 통과했다. 게시판 둘째·셋째 장, 로딩 배경, 도면, 현장을 렌더링해 확인했다. 2026-12-29 최신 main(#111까지)과 합친 뒤 전체 EditMode 테스트 527건이 통과했다. 523건은 배치 모드, 화면 포커스가 필요한 4건(실제 R 입력으로 셋째 장까지 넘기기 포함)은 창 모드로 돌렸다. 이후 #112~#114가 들어온 main과 합치고 2성 현장에 외곽 성벽을 옮긴 뒤 영향받는 테스트 217건을 다시 통과했다. 사람이 직접 하는 플레이와 걸리는 시간·프레임은 확인하지 않았다.
 
 ## 마을 게시판 정리
 
