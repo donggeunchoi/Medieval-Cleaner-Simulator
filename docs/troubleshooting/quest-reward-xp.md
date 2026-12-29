@@ -17,4 +17,4 @@ Unity 6000.4.0f1에서 의뢰 13번을 완료하고 보상을 받으면 은화 1
 - Unity EditMode 관련 60건 통과. `EconomyManagersTests.QuestRewards_ApplyCsvXpOnce_AndCarryRemainder`에서 12건과 중복 수령 시도 후 알림 12회, 평판 1, 경험치 70 확인.
 - `WorkCycleTests`에서 임의 경험치 주입 제거. 13번 첫 정산 후 경험치 10, 13·03·66번 반복 완료로 누적 100 XP 도달 후 평판 1과 경험치 0 표시 확인.
 
-[오류 해결 기록 목차](README.md)
+[오류 해결 기록 목차](README.md) · [정산 표시 검사 시점](work-cycle-observation.md)

@@ -148,6 +148,9 @@ public sealed class FirstMorning : MonoBehaviour
             {
                 AcceptedLetter = offer;
                 paper.SetActive(false);
+                departure = body.transform.position;
+                departureRotation = body.transform.rotation;
+                departureLook = eyes.transform.rotation;
                 loading.Begin(AcceptedLetter, eyes.transform, ActivateField, EnterField);
                 stage = Stage.Travel;
                 elapsed = 0f;
@@ -290,11 +293,29 @@ public sealed class FirstMorning : MonoBehaviour
         SetControls(true);
     }
 
+    private Vector3 departure;
+    private Quaternion departureRotation;
+    private Quaternion departureLook;
+
     private void Travel(bool _returning, float _delta)
     {
         float t = elapsed / FadeDuration;
         if (!_returning)
         {
+#if ENABLE_INPUT_SYSTEM
+            bool cancel = Keyboard.current?.escapeKey.wasPressedThisFrame == true;
+#else
+            bool cancel = Input.GetKeyDown(KeyCode.Escape);
+#endif
+            if (loading.Delayed && Application.isFocused && cancel)
+            {
+                loading.gameObject.SetActive(false);
+                ReturnHome();
+                AcceptedLetter = null;
+                paper.SetActive(true);
+                stage = Stage.Reading;
+                return;
+            }
             if (!loading.Advance(_delta))
             {
                 return;
@@ -314,8 +335,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (destination.activeSelf && t >= 1f)
         {
             fade.color = Color.black;
-            destination.SetActive(false);
-            MoveTo(village);
+            ReturnHome();
             elapsed = FadeDuration;
             return;
         }
@@ -326,6 +346,16 @@ public sealed class FirstMorning : MonoBehaviour
             enabled = false;
             onFinished.Invoke();
         }
+    }
+
+    private void ReturnHome()
+    {
+        destination.SetActive(false);
+        room.SetActive(true);
+        body.enabled = false;
+        body.transform.SetPositionAndRotation(departure, departureRotation);
+        eyes.transform.rotation = departureLook;
+        body.enabled = true;
     }
 
     private GameObject ActivateField()
@@ -380,7 +410,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (remaining == 0)
         {
             marker.gameObject.SetActive(false);
-            Show("청소 완료   /   " + AcceptedLetter.Place, "[E]  마을로 돌아가기");
+            Show("청소 완료   /   " + AcceptedLetter.Place, "[E]  내 집으로 돌아가기");
             stage = Stage.Done;
             elapsed = 0f;
             return;

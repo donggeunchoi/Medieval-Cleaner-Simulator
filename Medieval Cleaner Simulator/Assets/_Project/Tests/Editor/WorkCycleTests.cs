@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
+using UniRx;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -25,6 +26,25 @@ public sealed class WorkCycleTests
         var view = Object.FindAnyObjectByType<VillageInteractionView>();
         int page = (int)typeof(VillageInteractionView).GetField("page", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view);
         return ((string[])typeof(VillageInteractionView).GetField("letterIds", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(view))[page];
+    }
+
+    // 에디터 검사 코루틴의 반복 횟수와 실제 게임 프레임은 다를 수 있다.
+    private static IEnumerator WaitForRewardDisplay()
+    {
+        int end = Time.frameCount + 2;
+        float deadline = Time.realtimeSinceStartup + TravelLimit;
+        while (Time.frameCount < end && Time.realtimeSinceStartup < deadline)
+        {
+            yield return null;
+        }
+        Assert.GreaterOrEqual(Time.frameCount, end);
+    }
+
+    private static System.Func<string> ObserveReturnSelection(QuestManager _quest, WorkCycle _cycle)
+    {
+        string selection = null;
+        _quest.Changed.Where(_ => _quest.Phase == EQuestPhase.Board).Subscribe(_ => selection = ShownLetter()).AddTo(_cycle);
+        return () => selection;
     }
 
     private static string Posted()
@@ -259,8 +279,23 @@ public sealed class WorkCycleTests
             }
         }
         Assert.IsTrue(fields.All(_field => !_field.gameObject.activeSelf));
+        var resultPanel = (GameObject)new SerializedObject(cycle).FindProperty("resultPanel").objectReferenceValue;
+        Assert.IsTrue(resultPanel.GetComponentsInChildren<Text>(true).Any(_label => _label.text == "[E / Esc]  내 집으로 돌아가기"));
         var order = new SerializedObject(cycle).FindProperty("fields");
         Assert.AreEqual(42, order.arraySize);
+        var board = roots.SelectMany(_root => _root.GetComponentsInChildren<VillageInteractionView>(true)).Single();
+        var posted = new SerializedObject(board).FindProperty("letterIds");
+        var locations = new SerializedObject(cycle.GetComponentInChildren<QuestLoadingView>(true)).FindProperty("locations");
+        string[] boardIds = Enumerable.Range(0, posted.arraySize).Select(_i => posted.GetArrayElementAtIndex(_i).stringValue).ToArray();
+        string[] loadIds = Enumerable.Range(0, locations.arraySize).Select(_i => locations.GetArrayElementAtIndex(_i).FindPropertyRelative("letterId").stringValue).ToArray();
+        QuestField[] connected = Enumerable.Range(0, order.arraySize).Select(_i => (QuestField)order.GetArrayElementAtIndex(_i).objectReferenceValue).ToArray();
+        Assert.IsTrue(connected.All(_field => _field && _field.Entry), _path);
+        string[] fieldIds = connected.Select(_field => _field.LetterId).ToArray();
+        CollectionAssert.AllItemsAreUnique(fieldIds);
+        CollectionAssert.AreEquivalent(fieldIds, boardIds);
+        CollectionAssert.AreEquivalent(fieldIds, loadIds);
+        var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
+        CollectionAssert.IsSubsetOf(fieldIds, QuestLetterReader.Read(csv.text).Select(_letter => _letter.Id).ToArray());
         CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
@@ -411,6 +446,8 @@ public sealed class WorkCycleTests
         var reputation = hud.Find("Reputation and experience/reputation").GetComponent<Text>();
         Assert.AreEqual("평판  " + user.GetReputation(), reputation.text);
         Assert.AreEqual("경험치  0", experience.text);
+        // 복귀 직후의 기본 선택을 검사한다. 다음 Update에서는 시선이 닿은 종이가 선택된다.
+        var returnSelection = ObserveReturnSelection(quest, cycle);
         Assert.AreEqual("13", ShownLetter());
         Assert.AreEqual("13", Posted(), "처음에는 마구간만 붙는다");
         Assert.IsFalse(quest.Accept("66").Ok);
@@ -475,8 +512,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(silver + 15, user.Silver);
         Assert.AreEqual(rows + 1, StoreManager.Instance.Ledger.Count);
         Assert.AreEqual("경험치  0", experience.text);
-        yield return null;
-        yield return null;
+        yield return WaitForRewardDisplay();
         Assert.AreEqual(10, user.GetEXP());
         Assert.AreEqual("경험치  10", experience.text);
         Assert.AreEqual(EQuestPhase.Result, quest.Phase);
@@ -500,7 +536,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual("03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
         Assert.IsFalse(quest.Accept("13").Ok, "모두 열리기 전 재수락");
 
-        Assert.AreEqual("03", ShownLetter());
+        Assert.AreEqual("03", returnSelection());
         Assert.IsTrue(quest.Accept("03").Ok);
         var towerImage = CheckLoading(quest.Current);
         Assert.AreNotEqual(stable, towerImage);
@@ -541,7 +577,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(0, BagCount(), "종탑의 깃털을 다음 현장에 가져가지 않는다");
 
         Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
-        Assert.AreEqual("66", ShownLetter());
+        Assert.AreEqual("66", returnSelection());
         Assert.IsTrue(quest.Accept("66").Ok);
         var bakeryImage = CheckLoading(quest.Current);
         Assert.AreNotEqual(towerImage, bakeryImage);
@@ -792,8 +828,7 @@ public sealed class WorkCycleTests
         yield return Repeat("13", "16 / 16");
         Assert.AreEqual("경험치  40", experience.text);
         StoreManager.Instance.StartNewGame();
-        yield return null;
-        yield return null;
+        yield return WaitForRewardDisplay();
         Assert.AreEqual("평판  0", reputation.text);
         Assert.AreEqual("경험치  0", experience.text);
         Assert.AreEqual("13", Posted());
@@ -1258,6 +1293,9 @@ public sealed class WorkCycleTests
         Assert.AreEqual("33,34,35,36,70,71", VisiblePapers(), "넷째 장까지 넘어간다");
         TurnSheet();
         Assert.AreEqual("03,04,16,18,19,21,22,32,64,65,66", VisiblePapers(), "마지막 장 다음은 첫 장이다");
+        Call(Object.FindAnyObjectByType<VillageInteractionView>(), "MoveSheet", -1);
+        Assert.AreEqual("33,34,35,36,70,71", VisiblePapers(), "첫 장에서 이전 장은 마지막 장이다");
+        TurnSheet();
         Assert.IsTrue(AcceptByAiming("16"), "마구간을 한 번만 끝내도 필경소를 수락한다");
         yield return FinishField(10);
         Assert.AreEqual(silver + 15 + 18, user.Silver);

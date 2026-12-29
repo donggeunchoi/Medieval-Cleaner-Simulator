@@ -34,7 +34,9 @@ public sealed class QuestDetails : MonoBehaviour
         story.text = _letter.Story;
         tasks.text = string.Join("\n", _letter.Objectives.Select(_item => "◆  " + _item.Description + "   /   " + string.Join(" · ", _item.Tools)));
         reward.text = "보상    " + UIManager.RewardLabel(_letter);
-        status.text = string.IsNullOrEmpty(_reason) ? _letter.Warning : _reason;
+        // 46번 조경은 원안에만 있고 현장에 심기 동작이 없다.
+        bool planned = _letter.Id == "46" && _letter.Warning?.StartsWith("선택 조경", System.StringComparison.Ordinal) == true;
+        status.text = string.IsNullOrEmpty(_reason) ? (planned ? string.Empty : _letter.Warning) : _reason;
         bool acceptable = string.IsNullOrEmpty(_reason);
         accept.interactable = acceptable || _opensLicense;
         acceptLabel.text = _opensLicense ? "필요 자격   [E]" : acceptText;

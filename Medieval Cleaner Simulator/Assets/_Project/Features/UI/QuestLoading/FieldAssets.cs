@@ -19,12 +19,13 @@ internal sealed class FieldAssets
     private readonly MaterialPropertyBlock properties = new MaterialPropertyBlock();
     private int cursor;
 
+    internal bool Failed { get; private set; }
     internal int Total => unique.Count;
     internal int Prepared => Total - pending.Count;
 
     internal void Collect(GameObject _root)
     {
-        _root.GetComponentsInChildren(true, renderers);
+        _root.GetComponentsInChildren(false, renderers);
         foreach (Renderer renderer in renderers)
         {
             if (renderer is SkinnedMeshRenderer skinned)
@@ -50,7 +51,7 @@ internal sealed class FieldAssets
                 Add(properties.GetTexture(Normal));
             }
         }
-        foreach (MeshFilter filter in _root.GetComponentsInChildren<MeshFilter>(true))
+        foreach (MeshFilter filter in _root.GetComponentsInChildren<MeshFilter>(false))
         {
             Add(filter.sharedMesh);
         }
@@ -88,6 +89,10 @@ internal sealed class FieldAssets
 
     internal bool Prepare()
     {
+        if (Failed)
+        {
+            return false;
+        }
         // 한 프레임에 남은 대상을 한 번만 순회한다. 시간은 처리량만 제한하며 진척도 계산에는 쓰지 않는다.
         double deadline = Time.realtimeSinceStartupAsDouble + FrameBudget;
         for (int i = Math.Min(MaxChecksPerFrame, pending.Count); i > 0; i--)
@@ -96,7 +101,14 @@ internal sealed class FieldAssets
             {
                 cursor = 0;
             }
-            if (Ready(pending[cursor]))
+            Object asset = pending[cursor];
+            if (!asset || asset is AudioClip clip && clip.loadState == AudioDataLoadState.Failed ||
+                SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null && asset is Material material && (!material.shader || !material.shader.isSupported))
+            {
+                Failed = true;
+                return false;
+            }
+            if (Ready(asset))
             {
                 int last = pending.Count - 1;
                 pending[cursor] = pending[last];
@@ -148,6 +160,7 @@ internal sealed class FieldAssets
                 texture.ClearRequestedMipmapLevel();
             }
         }
+        Failed = false;
         requests.Clear();
         pending.Clear();
         unique.Clear();

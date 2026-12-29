@@ -19,9 +19,11 @@ public sealed class QuestField : MonoBehaviour
     internal IReadOnlyList<DirtSurface> Surfaces => surfaces;
     internal IReadOnlyList<HandItem> Litter => litter;
     internal IReadOnlyList<PullAway> Pulls => pulls;
+    internal bool IsPlayable => entry && surfaces != null && litter != null && pulls != null && Total > 0 &&
+        surfaces.All(_surface => _surface) && litter.All(_item => _item) && pulls.All(_pull => _pull);
     internal int Total => surfaces.Length + litter.Length + pulls.Length;
     internal int Remaining => surfaces.Count(_surface => _surface.Progress < 1f) + litter.Count(_item => !_item.IsCollected) + pulls.Count(_pull => !_pull.IsCleared);
-    internal float Progress => (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected) + pulls.Sum(_pull => _pull.Progress)) / Total;
+    internal float Progress => Total == 0 ? 0f : (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected) + pulls.Sum(_pull => _pull.Progress)) / Total;
     internal event Action ProgressChanged;
 
     private void OnEnable()

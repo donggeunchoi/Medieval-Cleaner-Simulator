@@ -25,6 +25,8 @@ public abstract class DirtSurface : MonoBehaviour, IMess
     private Vector2 size;
     private Color32 clean;
     private int initialDirty;
+    private float[] shares;
+    private int cachedCells;
     private int remaining;
     private Renderer[] parts;
     internal bool IsClean => remaining == 0;
@@ -109,6 +111,7 @@ public abstract class DirtSurface : MonoBehaviour, IMess
                 remaining++;
             }
         }
+        cachedCells = 0;
         initialDirty = remaining;
         Upload();
         MaterialPropertyBlock properties = new MaterialPropertyBlock();
@@ -203,6 +206,26 @@ public abstract class DirtSurface : MonoBehaviour, IMess
     // 오염 면을 격자로 나눈 한 칸에서 아직 남은 오염의 비율. 지도처럼 작게 그리는 곳에 쓴다.
     internal float DirtyShare(int _x, int _y, int _cells)
     {
+        if (cachedCells != _cells)
+        {
+            if (shares == null || shares.Length != _cells * _cells)
+            {
+                shares = new float[_cells * _cells];
+            }
+            for (int y = 0; y < _cells; y++)
+            {
+                for (int x = 0; x < _cells; x++)
+                {
+                    shares[y * _cells + x] = SampleShare(x, y, _cells);
+                }
+            }
+            cachedCells = _cells;
+        }
+        return shares[_y * _cells + _x];
+    }
+
+    private float SampleShare(int _x, int _y, int _cells)
+    {
         int span = resolution / _cells;
         int dirty = 0;
         int samples = 0;
@@ -254,6 +277,7 @@ public abstract class DirtSurface : MonoBehaviour, IMess
                 float t = path.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(offset, path) / path.sqrMagnitude) : 0f;
                 if ((offset - path * t).sqrMagnitude <= _radius * _radius)
                 {
+                    cachedCells = 0;
                     pixels[index] = clean;
                     remaining--;
                     changed = true;

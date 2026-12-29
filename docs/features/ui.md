@@ -134,7 +134,7 @@ a685e88의 Player_Test.unity와 ForgeSceneTests.cs를 유지했다. 현장 집�
 
 ## 게시판과 현장 게이지 · 작업 사이클
 
-Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이를 한 장에 12장씩 2행 6열로 배치했다. R로 다음 장을 본다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
+Main, WorkCycle_Test, Village_Test의 QuestPapers.prefab에 종이를 한 장에 12장씩 2행 6열로 배치했다. R은 다음 장, Shift+R은 이전 장으로 이동한다. VillageInteractionView.cs가 3m 안에서 시선과 종이의 교점을 검사한다. 빈 공간과 좌우키로는 선택되지 않는다. E나 좌클릭으로 QuestDetails.prefab을 열면 QuestDetails.cs가 CSV 원문, 목표·도구, 보상과 수락 조건을 표시한다. 거절 또는 Esc는 의뢰 상태를 바꾸지 않는다.
 
 QuestManager.cs는 [수락 가능 목록](work-cycle.md#게시판-공개-순서)을 검사한다. Village_Test에는 현장이 없어 모두 열람 전용이다. Main의 첫 아침에서는 집 안 게시판에 13번 한 장만 표시한다. 마구간 연습을 마치고 마을에 복귀하면 야외 게시판의 개별 종이를 선택한다.
 
@@ -238,3 +238,7 @@ Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 
 Unity 6000.4.0f1에서 HUD, 로딩, 첫 아침, 로비, 저장 및 의뢰 포기 검사 82건 중 최초 78건 통과. [테스트 경로 보정](../troubleshooting/user-progress-test-lock.md) 후 Game 뷰에서 실패 4건을 포함한 8건을 재실행해 모두 통과했다.
 
 최종 변경 후 Unity 6000.4.0f1에서 로비·저장·로딩·첫 아침·청결도·의뢰 포기 19건 재검사 통과. WorkCycle_Test의 남문 마구간에서 남은 오염, 도구 선택, 평판, 재화 패널의 실제 CanvasRenderer 메시에서 알파 202를 확인하고 Game 화면을 캡처했다.
+
+## 로비 번역 표시
+
+LobbyUIManagers의 설정 항목은 로비 언어임을 표시한다. 각 언어에서 설정 제목과 로비 메뉴의 번역 범위를 확인한다.

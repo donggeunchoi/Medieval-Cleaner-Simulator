@@ -69,11 +69,11 @@ namespace Core.Managers
         // Start, settings, quit, master, music, effects, language, close, language name, credits, back.
         private static readonly string[][] Translations =
         {
-            new[] { "이어하기", "설정", "게임 종료", "전체 음량", "배경음", "효과음", "언어", "닫기", "한국어", "크레딧", "뒤로" },
-            new[] { "Continue", "Settings", "Quit Game", "Master volume", "Music", "Effects", "Language", "Close", "English", "Credits", "Back" },
-            new[] { "继续游戏", "设置", "退出游戏", "总音量", "背景音乐", "音效", "语言", "关闭", "简体中文", "版权信息", "返回" },
-            new[] { "つづきから", "設定", "ゲーム終了", "全体音量", "音楽", "効果音", "言語", "閉じる", "日本語", "クレジット", "戻る" },
-            new[] { "เล่นต่อ", "ตั้งค่า", "ออกจากเกม", "ระดับเสียงรวม", "ดนตรี", "เสียงเอฟเฟกต์", "ภาษา", "ปิด", "ไทย", "เครดิต", "กลับ" },
+            new[] { "이어하기", "설정", "게임 종료", "전체 음량", "배경음", "효과음", "로비 언어", "닫기", "한국어", "크레딧", "뒤로" },
+            new[] { "Continue", "Settings", "Quit Game", "Master volume", "Music", "Effects", "Lobby language", "Close", "English", "Credits", "Back" },
+            new[] { "继续游戏", "设置", "退出游戏", "总音量", "背景音乐", "音效", "大厅语言", "关闭", "简体中文", "版权信息", "返回" },
+            new[] { "つづきから", "設定", "ゲーム終了", "全体音量", "音楽", "効果音", "ロビー言語", "閉じる", "日本語", "クレジット", "戻る" },
+            new[] { "เล่นต่อ", "ตั้งค่า", "ออกจากเกม", "ระดับเสียงรวม", "ดนตรี", "เสียงเอฟเฟกต์", "ภาษาเมนู", "ปิด", "ไทย", "เครดิต", "กลับ" },
         };
 
         private static readonly string[][] SaveLabels =
@@ -322,7 +322,7 @@ namespace Core.Managers
                     return;
                 }
             }
-            catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException)
+            catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException || error is System.IO.InvalidDataException || error is System.OverflowException || error is System.InvalidOperationException || error is System.ArgumentException)
             {
                 saveMessage.text = SaveLabels[language][4];
                 return;

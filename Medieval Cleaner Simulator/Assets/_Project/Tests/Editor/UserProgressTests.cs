@@ -79,6 +79,37 @@ public sealed class UserProgressTests
     }
 
     [Test]
+    public void InterruptedTravelRetainsAcceptanceWithoutReward()
+    {
+        Open();
+        quest.SetFields(new[] { "13" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        int silver = user.Silver;
+        typeof(QuestManager).GetMethod("CancelTravel", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(quest, null);
+        Assert.AreEqual(EQuestPhase.Board, quest.Phase);
+        Assert.IsNull(quest.Current);
+        Assert.AreEqual("13", user.QuestLetters.Single().Id);
+        Assert.AreEqual(silver, user.Silver);
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.AreEqual(1, user.QuestLetters.Count);
+    }
+
+    [Test]
+    public void FailedNewGamePreservesPreviousSessionAndDisk()
+    {
+        Open();
+        user.AddEXP(25d);
+        string temporary = Path.Combine(UseTestDirectory(), "user-progress.xml.tmp");
+        using (File.Open(temporary, FileMode.Create, FileAccess.Write, FileShare.None))
+        {
+            Assert.Throws<IOException>(() => store.StartNewGame());
+            Assert.AreEqual(25d, user.GetEXP());
+        }
+        Open();
+        Assert.AreEqual(25d, user.GetEXP());
+    }
+
+    [Test]
     public void RestartRestoresInventoryTrainingAndResumableLetters()
     {
         Open();

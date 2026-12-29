@@ -71,3 +71,11 @@ Test Runner의 EditMode에서 GateScriptoriumTests와 WorkCycleTests를 실행�
 - `QuestLoading.prefab`의 locations에 16번이 없으면 직전 현장의 사진이 남는다. 16번 문장과 `ScriptoriumA/B.jpg`를 등록했다. 새 현장을 연결할 때 이 목록에도 함께 추가한다.
 - WorkCycleTests에 16번 배경의 교대와 경험치를, FirstMorningTests에 로딩 배경 4곳 검사를 반영했다.
 - EditMode 전체 196건 통과. 195건은 배치 모드, 게임 화면 포커스가 필요한 상점 NPC 대화 1건은 창 모드로 실행했다.
+
+## 단독 테스트 씬 진행률
+
+쓰레기 등 맨손 작업은 전체 진행률과 지도에 포함하고, 별도 도구별 숫자는 Inspector에 연결된 항목만 갱신한다. GateScriptoriumInterior_Test에서 진입과 잉크 닦기 중 예외가 없어야 한다.
+
+## 통 옆 잉크 검사
+
+GateScriptoriumTests에서 입구와 이어진 위치에서 조준하고, 다른 도구로는 변화가 없고 천으로만 제거되는지 확인한다. Unity 편집기 검사 3건 통과. [통 옆 잉크 검사 기록](../troubleshooting/gate-ink-aim.md)

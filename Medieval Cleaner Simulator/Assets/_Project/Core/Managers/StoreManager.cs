@@ -68,6 +68,7 @@ public sealed class StoreManager : MonoBehaviour
     {
         EconomyCatalog.LoadLicenses(licenseData.text);
         EconomyCatalog.LoadShop(shopData.text);
+        UserProgress next = user.PrepareNewGame();
         ledger.Clear();
         settled.Clear();
         nextPurchaseId = 1;
@@ -77,7 +78,7 @@ public sealed class StoreManager : MonoBehaviour
         Arrears = 0;
         Phase = EContractPhase.Base;
         Run = null;
-        user.ResetToStart();
+        user.ResetToStart(next);
         quest.ResetProgress();
         NotifyChanged();
     }
