@@ -464,6 +464,14 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        QuestLetter abbey = letters.Single(_letter => _letter.Id == "46");
+        Assert.AreEqual(4, abbey.Level);
+        Assert.AreEqual(49, abbey.RewardSilver);
+        Assert.AreEqual(40, abbey.RewardXp);
+        Assert.AreEqual(5, abbey.Objectives.Count);
+        StringAssert.Contains("엉겅퀴 8포기", abbey.Objectives[4].Description);
+        CollectionAssert.AreEqual(new[] { "맨손" }, abbey.Objectives[4].Tools);
+        letters.Remove(abbey);
         QuestLetter rampart = letters.Single(_letter => _letter.Id == "53");
         Assert.AreEqual(5, rampart.Objectives.Count);
         Assert.AreEqual(5, rampart.Level);

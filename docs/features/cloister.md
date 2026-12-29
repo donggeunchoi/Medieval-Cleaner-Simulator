@@ -35,3 +35,15 @@ Test Runner의 EditMode에서 CloisterTests를 실행하면 같은 항목과 부
 ## 작업 기록
 
 Unity 6000.4.0f1에서 CloisterTests 5건이 통과했다. 작업 환경에서 지운 경제 파일을 되돌린 복사본에서 실행했다. 대상 앞 0.9m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성과 수초가 걷히고 물고기 타일이 드러나는 모습을 확인했다. 실제 키보드와 마우스 입력으로 하는 검사는 하지 않았다.
+
+## 물 아래 묻힌 길 · 안뜰과 부엌
+
+`Scenes/TestScenes/OldAbbey_Test.unity`에서 탐색한다. `Prefabs/Quest/OldAbbey.prefab`을 배치한 독립 씬으로 기존 `Cloister_Test`의 청소 실험과 메인 씬은 유지한다. 치울 오염물과 목표 판정은 후속 작업으로 남겨 두었다.
+
+- 서쪽 회랑에서 시작한다. 물고기 타일 7장의 머리를 따라 북쪽으로 가면 부엌이 나온다. 회랑은 안뜰 네 면을 연결하며 계단 세 단으로 안뜰까지 내려간다.
+- 약초밭 네 곳에는 라벤더와 노란 꽃 엉겅퀴 두 포기씩을 구분해 놓았다. `Quest46Anchors/Thistle1`부터 `Thistle8`까지 각 위치 아래에 잡초 모델이 있다. 조경 실습과 같은 맨손 뽑기 대상으로 연결할 때 이 모델을 사용한다. 실습 진행도와 연동하지 않는다.
+- `Quest46Anchors` 아래 나머지 빈 위치는 서쪽 벽의 수초 3곳, 바닥의 진흙 3곳, 자갈 3곳, 그림을 덮을 오염 4곳에 대응한다.
+- 아케이드, 중정, 계단, 부엌과 배경은 Blender에서 제작한 `Art/Quests/OldAbbey/OldAbbey.fbx`에 들어 있다. 기존 46번 물고기 타일과 조경 실습 식물, 국경 요새 재질, 수도원 양봉장·성문 필경소·항구 여관의 VARCO 3D 모델을 함께 사용한다. [물통 재질 참조](../troubleshooting/abbey-pail-materials.md)
+- 확인할 때는 Play 후 서쪽 복도에서 부엌에 들어가고, 안뜰로 내려가 네 약초밭 앞을 돌아 다시 회랑으로 올라온다. 벽과 기둥, 화덕은 통과하지 않아야 한다.
+
+Unity 6000.4.0f1 EditMode에서 OldAbbeyTests 4건과 EconomyManagersTests.QuestLetters_ReadFromCsv 1건이 통과했다. 플레이어의 CharacterController로 부엌과 회랑 일주, 계단 왕복, 엉겅퀴 여덟 곳 접근, 바닥 높이와 벽·기둥·화덕 충돌을 확인했다. [이동 검사에서 최상위 맵 선택](../troubleshooting/abbey-test-root.md)
