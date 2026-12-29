@@ -14,7 +14,7 @@ Play 전에 씬에서 작업 대상과 수거 구역의 위치를 확인하고, 
 
 ## 작업 기록
 
-새 현장의 천장, 지붕, 벽 모델에는 충돌체를 붙이고, 야외 현장은 점프로 넘지 못하게 바깥을 막는다. MapBoundaryTests가 Main에 연결된 모든 현장을 검사한다. [맵 이탈 해결 기록](../troubleshooting/jump-through-ceiling.md)
+새 현장의 천장, 지붕, 벽 모델에는 충돌체를 붙이고, 야외 현장은 걸어서 나가지 못하게 바깥을 막는다. MapBoundaryTests가 Main에 연결된 모든 현장을 검사한다. [맵 이탈 해결 기록](../troubleshooting/jump-through-ceiling.md)
 
 <!-- 작업할 때 관련 파일, 결정 사항, 실제 검증 결과와 해결 기록 링크를 여기에 추가한다. -->
 

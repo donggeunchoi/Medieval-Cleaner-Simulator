@@ -8,20 +8,18 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
 
-// 가구에 올라가 점프해도 천장과 벽을 뚫고 맵 밖으로 나갈 수 없는지 검사한다
+// 걸어 다니거나 가구 위에서 달려도 천장과 벽을 뚫고 맵 밖으로 나갈 수 없는지 검사한다
 public sealed class MapBoundaryTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
     private const float Radius = 0.32f;
     private const float Height = 1.8f;
-    private const float JumpHeight = 1.2f;
     private const float StepHeight = 0.28f;
-    private const float JumpDistance = 2.6f;
     private const float Skin = 0.03f;
     private static readonly Vector3[] ways = { Vector3.forward, Vector3.back, Vector3.left, Vector3.right };
 
     [Test]
-    public void NoPlaceLetsThePlayerJumpOutOfTheMap()
+    public void NoPlaceLetsThePlayerLeaveTheMap()
     {
         GameObject[] roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
         foreach (CharacterController body in roots.SelectMany(_root => _root.GetComponentsInChildren<CharacterController>(true)))
@@ -51,7 +49,7 @@ public sealed class MapBoundaryTests
         Assert.IsEmpty(holes, string.Join("\n", holes));
     }
 
-    // 걷기와 점프로 닿는 자리를 넓혀 가며, 발밑에 바닥이 없는 곳으로 나가면 기록한다
+    // 걷기로 닿는 자리를 넓혀 가며, 발밑에 바닥이 없는 곳으로 나가면 기록한다
     private static void Explore(string _place, Vector3 _start, float _cell, List<string> _holes)
     {
         const float levelHeight = 0.15f;
@@ -64,13 +62,7 @@ public sealed class MapBoundaryTests
         while (open.Count > 0)
         {
             Vector3 feet = open.Dequeue();
-            float rise = JumpHeight;
-            if (Physics.SphereCast(feet + Vector3.up * (Height - Radius), Radius - Skin, Vector3.up, out RaycastHit ceiling, JumpHeight, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
-            {
-                rise = Mathf.Max(Skin, ceiling.distance - Skin);
-            }
             wave.Enqueue((feet + Vector3.up * StepHeight, 1));
-            wave.Enqueue((feet + Vector3.up * rise, Mathf.CeilToInt(JumpDistance / _cell)));
             while (wave.Count > 0)
             {
                 var (point, left) = wave.Dequeue();
@@ -86,7 +78,7 @@ public sealed class MapBoundaryTests
                     wave.Enqueue((next, left - 1));
                     if (!Physics.SphereCast(next + Vector3.up * Radius, Radius - Skin, Vector3.down, out RaycastHit floor, 40f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
                     {
-                        _holes.Add($"{_place}: {feet}에서 점프하면 {next}에서 맵 밖으로 떨어진다");
+                        _holes.Add($"{_place}: {feet}에서 걸어가면 {next}에서 맵 밖으로 떨어진다");
                         return;
                     }
                     Vector3 land = next + Vector3.down * Mathf.Max(0f, floor.distance - Skin);
@@ -107,9 +99,9 @@ public sealed class MapBoundaryTests
         return !Physics.CapsuleCast(low, high, Radius - Skin, _way, _distance, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && !Physics.CheckCapsule(low + _way * _distance, high + _way * _distance, Radius - Skin, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
     }
 
-    // 실제 이동 코드로 가구 위에서 모든 방향으로 계속 뛰어 본다
+    // 실제 이동 코드로 가구 위에서 모든 방향으로 달려 본다
     [UnityTest]
-    public IEnumerator JumpingOnHomeFurniture_StaysUnderTheCeiling()
+    public IEnumerator RunningOffHomeFurniture_StaysInside()
     {
         const int directions = 16;
         const int frameRate = 60;
@@ -139,10 +131,10 @@ public sealed class MapBoundaryTests
                 body.enabled = true;
                 for (int frame = 0; frame < frames; frame++)
                 {
-                    move.Invoke(player, new object[] { Vector2.up, true, true, false });
+                    move.Invoke(player, new object[] { Vector2.up, true, false });
                     Vector3 feet = player.transform.position;
-                    Assert.Less(feet.y + Height, ceiling.max.y, $"{furniture}에서 {i}번 방향으로 뛰면 천장을 뚫는다");
-                    Assert.Greater(feet.y, floor.min.y - 0.1f, $"{furniture}에서 {i}번 방향으로 뛰면 집 밖으로 떨어진다");
+                    Assert.Less(feet.y + Height, ceiling.max.y, $"{furniture}에서 {i}번 방향으로 달리면 천장을 뚫는다");
+                    Assert.Greater(feet.y, floor.min.y - 0.1f, $"{furniture}에서 {i}번 방향으로 달리면 집 밖으로 떨어진다");
                 }
             }
         }

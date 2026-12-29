@@ -7,6 +7,7 @@ internal sealed class WindowCleaning
     private const float reach = 2.5f;
     private readonly Camera view;
     private readonly Transform cloth;
+    private readonly WipingCloth fabric;
     private readonly Transform holder;
     private WindowDirt pane;
     private Vector3 startPosition;
@@ -22,10 +23,11 @@ internal sealed class WindowCleaning
     internal bool Active { get; private set; }
     internal WindowDirt Pane => pane;
 
-    internal WindowCleaning(Camera _view, Transform _cloth)
+    internal WindowCleaning(Camera _view, Transform _cloth, WipingCloth _fabric)
     {
         view = _view;
         cloth = _cloth;
+        fabric = _fabric;
         holder = cloth.parent;
     }
 
@@ -55,6 +57,8 @@ internal sealed class WindowCleaning
         wasEquipped = cloth.gameObject.activeSelf;
         cloth.gameObject.SetActive(false);
         cloth.SetParent(camera, false);
+        // 창문 앞에서는 문지르지 않을 때도 손바닥을 유리에서 떼지 않는다.
+        fabric.Press(true);
         point = Vector2.zero;
         blend = 0f;
         touching = false;
@@ -115,6 +119,7 @@ internal sealed class WindowCleaning
         }
 
         view.transform.SetPositionAndRotation(startPosition, startRotation);
+        fabric.Press(false);
         cloth.SetParent(holder, false);
         cloth.localPosition = restPosition;
         cloth.gameObject.SetActive(wasEquipped);

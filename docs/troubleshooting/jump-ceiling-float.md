@@ -18,4 +18,6 @@ CharacterController는 옆으로 움직일 때 단을 넘으려고 몸을 Step O
 
 재검사할 때는 WatchtowerInterior_Test에서 1층 계단의 여섯째 단에 올라 아래쪽으로 W를 누른 채 점프한다. 머리가 닿은 뒤 바로 떨어져야 한다.
 
+2026-12-29에 점프를 삭제했다. 솟아오르는 경우가 없어져 이동 코드는 바닥에 닿을 때만 속도를 지운다. 계단에서 떨어질 때는 같은 문제가 생길 수 있어, 검사를 천장 바로 밑에서 떨어뜨리는 `WatchtowerTests.FallUnderTheUpperFloor_Lands`로 바꿨고 초당 60·200프레임에서 통과했다. 위의 점프 재검사 절차는 더 쓰지 않는다.
+
 [오류 해결 기록 목차](README.md) · [플레이어](../features/player.md) · [성벽 망루](../features/wall-watchtower.md)

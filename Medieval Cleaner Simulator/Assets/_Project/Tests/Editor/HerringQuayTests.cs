@@ -23,7 +23,6 @@ public sealed class HerringQuayTests
     private const float BodyHeight = 1.8f;
     private const float GridStep = 0.2f;
     private const float StepHeight = 0.3f;
-    private const float JumpHeight = 1.2f;
     private const float FloorEdge = 4.4f;
     private const float VillageEdge = 20.5f;
 
@@ -134,12 +133,12 @@ public sealed class HerringQuayTests
         float farthest = WalkableSpots().Max(_spot => _spot.z);
         Assert.Greater(farthest, barrier.bounds.min.z - 1f, "다리 위를 걸을 수 있어야 한다");
         Assert.Less(farthest, barrier.bounds.min.z);
-        // 가장 높은 디딤돌에서 뛰어도 벽 위로 넘지 못한다
+        // 가장 높은 디딤돌에 서도 벽 위로 넘지 못한다
         float highest = Object.FindObjectsByType<BoxCollider>().Where(_box => !_box.isTrigger && _box.bounds.max.y < 2f).Max(_box => _box.bounds.max.y);
         foreach (Collider wall in GameObject.Find("Invisible walls").GetComponentsInChildren<Collider>())
         {
             Assert.IsNull(wall.GetComponent<Renderer>(), wall.name);
-            Assert.Greater(wall.bounds.max.y, highest + JumpHeight + 1f, wall.name);
+            Assert.Greater(wall.bounds.max.y, highest + 1f, wall.name);
         }
     }
 

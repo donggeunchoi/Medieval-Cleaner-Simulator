@@ -9,8 +9,8 @@ public sealed class FirstPersonPlayer : MonoBehaviour
     [SerializeField, Min(0f)] private float walkSpeed = 3f;
     [SerializeField, Min(0f)] private float runSpeed = 5.5f;
     [SerializeField, Min(0f)] private float crouchSpeed = 1.5f;
-    [SerializeField, Min(0f)] private float jumpHeight = 1.2f;
     [SerializeField, Min(0f)] private float crouchHeight = 1.1f;
+    [SerializeField, Min(0.01f)] private float crouchSeconds = 0.3f;
     [SerializeField, Min(0f)] private float sensitivity = 1f;
     [SerializeField, Range(0f, 89f)] private float pitchLimit = 80f;
 
@@ -29,6 +29,10 @@ public sealed class FirstPersonPlayer : MonoBehaviour
     private bool waitingForRelease;
     private bool crouching;
     private bool wantsCrouch;
+    private bool scrubbing;
+    private bool keepAim;
+    // 0은 선 눈높이, 1은 앉은 눈높이
+    private float crouchBlend;
     private float verticalSpeed;
     private float standingHeight;
     private Vector3 standingCenter;
@@ -99,7 +103,6 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         bool left = keyboard != null && keyboard.aKey.isPressed;
         bool right = keyboard != null && keyboard.dKey.isPressed;
         bool run = keyboard != null && keyboard.shiftKey.isPressed;
-        bool jump = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
         bool toggleCrouch = keyboard != null && keyboard.cKey.wasPressedThisFrame;
         const float degreesPerPixel = 0.1f;
         Vector2 look = mouse != null ? mouse.delta.ReadValue() * degreesPerPixel : Vector2.zero;
@@ -115,7 +118,6 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         bool left = Input.GetKey(KeyCode.A);
         bool right = Input.GetKey(KeyCode.D);
         bool run = Input.GetKey(KeyCode.LeftShift) || Input.GetKey(KeyCode.RightShift);
-        bool jump = Input.GetKeyDown(KeyCode.Space);
         bool toggleCrouch = Input.GetKeyDown(KeyCode.C);
         Vector2 look = new Vector2(Input.GetAxisRaw("Mouse X"), Input.GetAxisRaw("Mouse Y"));
 #endif
@@ -155,14 +157,14 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         if (hands != null && hands.HandleWheel(openWheel, holdingWheel, look, scroll))
         {
             waitingForRelease = true;
-            Move(Vector2.zero, false, false, false);
+            Move(Vector2.zero, false, false);
             return;
         }
 
-        waitingForRelease = waitingForRelease && (forward || back || left || right || run || jump);
+        waitingForRelease = waitingForRelease && (forward || back || left || right || run);
         Vector2 move = new Vector2((right ? 1 : 0) - (left ? 1 : 0), (forward ? 1 : 0) - (back ? 1 : 0));
         ApplyLook(look);
-        Move(waitingForRelease ? Vector2.zero : move, run, jump && !waitingForRelease, toggleCrouch && !waitingForRelease);
+        Move(waitingForRelease ? Vector2.zero : move, run, toggleCrouch && !waitingForRelease);
     }
 
     private void ApplyLook(Vector2 _look)
@@ -196,17 +198,50 @@ public sealed class FirstPersonPlayer : MonoBehaviour
                     return;
                 }
             }
+            SetBodyDrop(0f);
         }
-
         crouching = _crouch;
-        float height = crouching ? Mathf.Clamp(crouchHeight, controller.radius * 2f, standingHeight) : standingHeight;
-        Vector3 drop = Vector3.down * (standingHeight - height);
-        controller.height = height;
-        controller.center = standingCenter + drop * 0.5f;
-        view.localPosition = standingView + drop;
     }
 
-    private void Move(Vector2 _input, bool _run, bool _jump, bool _toggleCrouch)
+    private void SetBodyDrop(float _drop)
+    {
+        controller.height = standingHeight - _drop;
+        controller.center = standingCenter + Vector3.down * (_drop * 0.5f);
+    }
+
+    // 앉을 때는 몸이 눈높이를 따라 낮아진다. 몸이 먼저 작아지면 눈이 몸 밖으로 나와 조준이 자기 몸에 막힌다.
+    // 일어설 때는 공간을 확인한 몸이 먼저 커지고 눈이 따라간다. 솔질로 앉고 설 때는 닦던 곳이 화면 중앙에 남도록 고개를 맞춘다.
+    private void EaseView()
+    {
+        float target = crouching ? 1f : 0f;
+        if (crouchBlend == target)
+        {
+            keepAim = false;
+            return;
+        }
+
+        RaycastHit hit = default;
+        bool aimed = keepAim && hands.TryAim(out hit);
+        crouchBlend = Mathf.MoveTowards(crouchBlend, target, Time.deltaTime / crouchSeconds);
+        float depth = standingHeight - Mathf.Clamp(crouchHeight, controller.radius * 2f, standingHeight);
+        float drop = Mathf.SmoothStep(0f, depth, crouchBlend);
+        view.localPosition = standingView + Vector3.down * drop;
+        if (crouching)
+        {
+            SetBodyDrop(drop);
+        }
+        if (!aimed)
+        {
+            return;
+        }
+
+        Vector3 offset = hit.point - view.position;
+        float distance = new Vector2(offset.x, offset.z).magnitude;
+        pitch = Mathf.Clamp(Mathf.Atan2(-offset.y, distance) * Mathf.Rad2Deg, -pitchLimit, pitchLimit);
+        view.localRotation = Quaternion.Euler(pitch, 0f, 0f);
+    }
+
+    private void Move(Vector2 _input, bool _run, bool _toggleCrouch)
     {
         bool grounded = controller.isGrounded;
         if (_toggleCrouch)
@@ -215,14 +250,20 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         }
 
         // 낮은 천장 아래에서는 일어서기 요청을 유지한다.
-        SetCrouching(wantsCrouch);
+        if (scrubbing != (hands != null && hands.ScrubbingFloor))
+        {
+            scrubbing = !scrubbing;
+            keepAim = true;
+        }
+        SetCrouching(wantsCrouch || scrubbing);
+        EaseView();
         float speed = crouching ? crouchSpeed : (_run ? runSpeed : walkSpeed);
         Vector2 direction = Vector2.ClampMagnitude(_input, 1f);
         Vector3 velocity = (transform.right * direction.x + transform.forward * direction.y) * speed;
         float gravity = Physics.gravity.y;
         if (grounded)
         {
-            verticalSpeed = _jump && !crouching ? Mathf.Sqrt(-2f * gravity * jumpHeight) : 0f;
+            verticalSpeed = 0f;
         }
 
         float deltaTime = Time.deltaTime;
@@ -233,9 +274,8 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         {
             hands.Arms.Move(controller.velocity, controller.isGrounded, crouching, runSpeed);
         }
-        // 떨어지는 중에도 단을 넘으려고 몸을 들어 올리다 천장에 닿는다. 이때 속도를 지우면 천장 밑에 떠서 움직인다
-        bool hitCeiling = (hits & CollisionFlags.Above) != 0 && verticalSpeed > 0f;
-        if (hitCeiling || (hits & CollisionFlags.Below) != 0)
+        // 떨어지는 중에도 단을 넘으려고 몸을 들어 올리다 천장에 닿는다. 이때 속도를 지우면 떠서 움직이므로 바닥만 확인한다
+        if ((hits & CollisionFlags.Below) != 0)
         {
             verticalSpeed = 0f;
         }
