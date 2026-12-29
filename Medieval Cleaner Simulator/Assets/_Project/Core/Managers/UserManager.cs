@@ -14,6 +14,7 @@ public sealed class UserManager : MonoBehaviour
     private UserProgress progress = new UserProgress();
     private UserProgressFile progressFile;
     private bool savePending;
+    internal bool SavePending => savePending;
     internal UserProgressFile ProgressFile => progressFile;
     private readonly Subject<Unit> changed = new Subject<Unit>();
 

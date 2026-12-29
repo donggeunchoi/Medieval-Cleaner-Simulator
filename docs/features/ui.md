@@ -74,7 +74,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 ### Lobby 시작 메뉴와 크레딧
 
 - Lobby.unity의 Lobby UI는 05-Forge의 lobby.svg, Corner.svg, Dialog.svg, CrestTrim.svg를 ForgeLayerImporter.cs와 ForgeVector.cs로 분리한 벡터 레이어를 사용한다. 1920×1080 기준 CanvasScaler Expand, 메뉴 버튼 480×76, 중심 간격 93. 화면 중앙에 프로젝트명을 고정한다.
-- Core/Managers/LobbyUIManagers.cs가 게임 시작(Main), 설정, 게임 종료(에디터에서는 Play 종료)를 처리한다. 설정 닫기 또는 Esc로 복귀한다. 전체 음량은 AudioListener에, 음악과 효과음은 로비의 LobbyLute와 LobbyTap에 각각 적용한다. 로비 문구는 한국어·영어·중국어 간체·일본어·태국어를 지원한다. 설정을 닫을 때 PlayerPrefs에 음량과 언어를 저장한다.
+- Core/Managers/LobbyUIManagers.cs가 이어하기와 새로하기(Main), 설정, 게임 종료(에디터에서는 Play 종료)를 처리한다. 설정 닫기 또는 Esc로 복귀한다. 전체 음량은 AudioListener에, 음악과 효과음은 로비의 LobbyLute와 LobbyTap에 각각 적용한다. 로비 문구는 한국어·영어·중국어 간체·일본어·태국어를 지원한다. 설정을 닫을 때 PlayerPrefs에 음량과 언어를 저장한다.
 - 설정 → 크레딧 → 좌우 버튼으로 출처와 라이선스를 전환하고 휠이나 스크롤바로 원문을 읽는다. 뒤로 또는 Esc로 설정에 복귀한다. 추가 고지문은 TextAsset으로 가져와 Inspector의 Credits 배열에 이름과 함께 지정한다. 5안 SVG에는 별도 라이선스가 동봉되지 않았다.
 - ForgePreview에 로비 에셋 출처, UniRx 및 Unity UI·Input System 고지문을 포함한다. 기존 3종과 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc), [JP](https://github.com/google/fonts/tree/main/ofl/notosansjp), [Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai)의 로비 전용 글자 부분집합 및 OFL 원문을 사용한다. 번역 문구를 늘릴 때 해당 폰트의 글자 포함 여부를 확인한다.
 - Unity 6000.4.0f1 Play 검증 결과(3840×2160) — 메뉴·설정·크레딧 캡처, 배경 입력 차단, 고지문 10개 순환과 스크롤 끝, 음량 43/29/66%, 5개 언어 전환, 다시 Play 후 설정 복원, Main 전환과 종료 버튼의 Play 중지 확인. 독립 실행 빌드 종료는 미검증.
@@ -202,8 +202,7 @@ Main과 단독 테스트 씬, RemainingHud.prefab의 Category를 청결도로 �
 
 - `Editor/FieldPreviewLoading.cs`는 4성 테스트 씬의 Play 전환 중에만 에디터 진행 창을 사용한다. `Core/Managers/LobbyUIManagers.cs`는 게임 시작 직후 버튼에 현재 언어로 로딩 문구를 표시하고 다음 프레임에 Main 로드를 시작한다. 버튼의 수치는 비동기 로드 진행률이며 현장 렌더 단계와 별개다.
 - `FieldPreview.cs`는 4성 CSV가 없거나 의뢰 행을 읽을 수 없을 때 번호를 유지하고 정보 누락 안내를 표시한다. 정식 의뢰나 보상 데이터는 변경하지 않는다. [로딩 도중 종료 처리](../troubleshooting/field-preview-exit.md)
-- `QuestLoadingView.cs`는 첫 렌더 대기가 15초를 넘으면 경고를 남기고 조작을 복원한다. 시간 초과 시 100%로 표시하지 않는다. 에디터 메인 스레드가 멈춘 동안에는 프레임 처리가 재개되어야 복구할 수 있다.
-- WoodenWhale_Test에서 카메라 일치 조건을 의도적으로 차단해 15.42초 후 로딩 종료와 이동·손 조작 복원을 확인했다. 875×547, 1366×768, 1920×1080, 2560×1440, 3840×2160에서 로딩 및 HUD를 캡처했다.
+- QuestLoadingView.cs와 FieldAssets.cs는 현장을 활성화한 뒤 준비가 끝난 고유 리소스 수를 전체 수와 첫 카메라 렌더 한 건의 합으로 나눈다. 텍스처, 머티리얼, 메시, 오디오를 확인한다. 준비 전에는 0%, 대상 카메라 렌더 완료 시 100%다. 제한 시간으로 건너뛰지 않는다. [로딩 검증](../troubleshooting/field-loading-readiness.md)
 
 청결도 전환 전 기록. 4성 15개 현장의 212개 대상을 순서대로 제거하면서 잔량 숫자와 초록 막대 폭의 합이 100%인지 확인했다. 4성 씬별 조작 검사 65건 중 초기 종료 오류 2건을 수정한 후 재검사했다. 로비·의뢰·HUD·CSV 검사까지 합쳐 중복 제외 120건 통과.
 
@@ -230,3 +229,12 @@ Unity 창 모드 8씬에서 외관·상점 표시와 실내 29개 대상 청소 
 - `MapDebrisView.cs`에서 지도 좌상단 방향의 빛을 각 표식에 적용한다. 오염 하나의 모든 칸에 같은 방향의 명암을 연속으로 보간한다. 기존 메시 정점 수와 진행도별 투명도, 층 전환 및 제거 조건은 유지한다.
 - 32번 수락 후 지도의 현장명, 배경 비침, 잔여 오염과 쓰레기 명암을 확인한다. [의뢰서 및 완료 UI](work-cycle.md)
 - Unity 6000.4.0f1의 WorkCycle_Test에서 32번 지도와 표식, 현장명 및 포기창의 표시를 확인했다. 기사 훈련장 WideFieldStaysLight의 지도 생성 측정값은 0.40ms였으며 기존 정점 수 검사를 통과했다.
+
+### HUD 투명도
+
+- RemainingHud.prefab 및 동일 HUD가 있는 38개 씬의 청결도 패널, 게이지, 재화, 평판·경험치, 남은 오염, 도구 선택 바탕 알파는 202/255다. Purse.asset, ReputationFrame.asset, ProgressFrame.asset은 안쪽에서 여러 배경이 겹치지 않도록 테두리를 분리한다. 텍스트는 기존 색상을 유지한다. 남은 오염 39곳과 도구 선택 23곳은 평판 패널과 같은 배경 메시를 공유한다. 공용 프리팹을 포함한 수치다.
+- WorkCycle_Test의 남문 마구간에서 카메라를 움직여 기둥과 벽이 배경을 통해 보이는지 확인한다.
+
+Unity 6000.4.0f1에서 HUD, 로딩, 첫 아침, 로비, 저장 및 의뢰 포기 검사 82건 중 최초 78건 통과. [테스트 경로 보정](../troubleshooting/user-progress-test-lock.md) 후 Game 뷰에서 실패 4건을 포함한 8건을 재실행해 모두 통과했다.
+
+최종 변경 후 Unity 6000.4.0f1에서 로비·저장·로딩·첫 아침·청결도·의뢰 포기 19건 재검사 통과. WorkCycle_Test의 남문 마구간에서 남은 오염, 도구 선택, 평판, 재화 패널의 실제 CanvasRenderer 메시에서 알파 202를 확인하고 Game 화면을 캡처했다.

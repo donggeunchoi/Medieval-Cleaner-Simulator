@@ -14,6 +14,14 @@ public sealed class FirstPersonPlayer : MonoBehaviour
     [SerializeField, Min(0f)] private float sensitivity = 1f;
     [SerializeField, Range(0f, 89f)] private float pitchLimit = 80f;
 
+    internal event System.Action EscapeRequested;
+    internal float LookSensitivity
+    {
+        get => sensitivity;
+        set => sensitivity = Mathf.Max(0f, value);
+    }
+
+    private int enabledFrame;
     private CharacterController controller;
     private Transform view;
     private PlayerHands hands;
@@ -40,6 +48,7 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void OnEnable()
     {
+        enabledFrame = Time.frameCount;
         pitch = Mathf.DeltaAngle(0f, view.localEulerAngles.x);
         SetCursorLocked(true);
     }
@@ -119,6 +128,16 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
         if (escape)
         {
+            // 상점이나 의뢰서를 닫은 키로 메뉴가 다시 열리지 않게 한다.
+            if (enabledFrame == Time.frameCount)
+            {
+                return;
+            }
+            if (EscapeRequested != null)
+            {
+                EscapeRequested.Invoke();
+                return;
+            }
             SetCursorLocked(false);
             return;
         }

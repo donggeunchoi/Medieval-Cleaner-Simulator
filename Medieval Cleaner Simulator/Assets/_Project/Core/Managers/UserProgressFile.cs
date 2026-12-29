@@ -16,6 +16,7 @@ internal sealed class UserProgressFile : IDisposable
     private long revision;
     private bool primaryValid;
 
+    internal bool HasProgress => lastSaved != null;
     internal bool NeedsReset { get; private set; }
     internal bool Blocked { get; private set; }
     internal string Notice { get; private set; }

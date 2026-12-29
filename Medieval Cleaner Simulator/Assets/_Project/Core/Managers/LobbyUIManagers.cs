@@ -9,6 +9,14 @@ namespace Core.Managers
     public sealed class LobbyUIManagers : MonoBehaviour
     {
         [SerializeField] private Button startButton;
+        [SerializeField] private Button newGameButton;
+        [SerializeField] private GameObject saveDialog;
+        [SerializeField] private Text saveMessage;
+        [SerializeField] private Button dismissButton;
+        [SerializeField] private Button createButton;
+        [SerializeField] private Text newGameLabel;
+        [SerializeField] private Text dismissLabel;
+        [SerializeField] private Text createLabel;
         [SerializeField] private Button settingsButton;
         [SerializeField] private Button quitButton;
         [SerializeField] private GameObject settingsPopup;
@@ -49,7 +57,7 @@ namespace Core.Managers
         [SerializeField] private Text popupHeading;
         [SerializeField] private Text[] labels;
 
-        private const string MasterKey = "Lobby.Master";
+        internal const string MasterKey = "Lobby.Master";
         private const string MusicKey = "Lobby.Music";
         private const string EffectsKey = "Lobby.Effects";
         private const string LanguageKey = "Lobby.Language";
@@ -61,11 +69,20 @@ namespace Core.Managers
         // Start, settings, quit, master, music, effects, language, close, language name, credits, back.
         private static readonly string[][] Translations =
         {
-            new[] { "게임 시작", "설정", "게임 종료", "전체 음량", "배경음", "효과음", "언어", "닫기", "한국어", "크레딧", "뒤로" },
-            new[] { "Start Game", "Settings", "Quit Game", "Master volume", "Music", "Effects", "Language", "Close", "English", "Credits", "Back" },
-            new[] { "开始游戏", "设置", "退出游戏", "总音量", "背景音乐", "音效", "语言", "关闭", "简体中文", "版权信息", "返回" },
-            new[] { "ゲーム開始", "設定", "ゲーム終了", "全体音量", "音楽", "効果音", "言語", "閉じる", "日本語", "クレジット", "戻る" },
-            new[] { "เริ่มเกม", "ตั้งค่า", "ออกจากเกม", "ระดับเสียงรวม", "ดนตรี", "เสียงเอฟเฟกต์", "ภาษา", "ปิด", "ไทย", "เครดิต", "กลับ" },
+            new[] { "이어하기", "설정", "게임 종료", "전체 음량", "배경음", "효과음", "언어", "닫기", "한국어", "크레딧", "뒤로" },
+            new[] { "Continue", "Settings", "Quit Game", "Master volume", "Music", "Effects", "Language", "Close", "English", "Credits", "Back" },
+            new[] { "继续游戏", "设置", "退出游戏", "总音量", "背景音乐", "音效", "语言", "关闭", "简体中文", "版权信息", "返回" },
+            new[] { "つづきから", "設定", "ゲーム終了", "全体音量", "音楽", "効果音", "言語", "閉じる", "日本語", "クレジット", "戻る" },
+            new[] { "เล่นต่อ", "ตั้งค่า", "ออกจากเกม", "ระดับเสียงรวม", "ดนตรี", "เสียงเอฟเฟกต์", "ภาษา", "ปิด", "ไทย", "เครดิต", "กลับ" },
+        };
+
+        private static readonly string[][] SaveLabels =
+        {
+            new[] { "새로하기", "나가기", "저장된 데이터가 없습니다.", "기존 진행 상황을 덮어쓰고 새로 시작할까요?", "저장 실패 · 다시 시도해 주세요." },
+            new[] { "New Game", "Back", "No saved game found.", "Overwrite your progress and start a new game?", "Save failed. Please retry." },
+            new[] { "新游戏", "返回", "没有存档。", "要覆盖现有存档并开始新游戏吗？", "保存失败，请重试。" },
+            new[] { "はじめから", "戻る", "セーブデータがありません。", "セーブデータを上書きして始めますか？", "保存できませんでした。もう一度お試しください。" },
+            new[] { "เกมใหม่", "กลับ", "ไม่พบข้อมูลบันทึก", "เขียนทับข้อมูลเดิมและเริ่มเกมใหม่หรือไม่", "บันทึกไม่สำเร็จ กรุณาลองใหม่" }
         };
 
         private void Awake()
@@ -78,7 +95,10 @@ namespace Core.Managers
             ApplyVolume();
             ApplyLanguage(Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, Translations.Length - 1));
 
-            startButton.onClick.AddListener(StartGame);
+            startButton.onClick.AddListener(() => ChooseGame(false));
+            newGameButton.onClick.AddListener(() => ChooseGame(true));
+            dismissButton.onClick.AddListener(DismissSaveDialog);
+            createButton.onClick.AddListener(CreateGame);
             settingsButton.onClick.AddListener(() => ShowSettings(true));
             closeButton.onClick.AddListener(() => ShowSettings(false));
             quitButton.onClick.AddListener(QuitGame);
@@ -103,17 +123,24 @@ namespace Core.Managers
 #endif
             UserManager.Instance.OpenProgress(directory, QuestManager.Instance.Letters);
             RefreshSaveNotice();
+            if (UserManager.Instance.ProgressFile is { HasProgress: false, Blocked: false })
+            {
+                ChooseGame(false);
+            }
         }
-
-        private bool resetConfirmed;
 
         private void RefreshSaveNotice()
         {
             UserProgressFile file = UserManager.Instance?.ProgressFile;
-            if (file?.Notice != null)
+            if (file == null)
+            {
+                return;
+            }
+            newGameButton.interactable = !file.Blocked;
+            startButton.interactable = !file.Blocked;
+            if (file.Notice != null)
             {
                 labels[0].text = file.Notice;
-                startButton.interactable = !file.Blocked;
             }
         }
 
@@ -142,7 +169,11 @@ namespace Core.Managers
 
         private void ClosePopup(InputAction.CallbackContext _context)
         {
-            if (creditsPanel.activeInHierarchy)
+            if (saveDialog.activeSelf)
+            {
+                DismissSaveDialog();
+            }
+            else if (creditsPanel.activeInHierarchy)
             {
                 ShowCredits(false);
             }
@@ -224,6 +255,9 @@ namespace Core.Managers
                 labels[i].text = words[i];
             }
 
+            newGameLabel.font = createLabel.font = dismissLabel.font = saveMessage.font = fonts[language];
+            newGameLabel.text = createLabel.text = SaveLabels[language][0];
+            dismissLabel.text = SaveLabels[language][1];
             popupHeading.font = language < 2 ? titleFont : fonts[language];
             popupHeading.text = words[1];
             creditsHeading.font = popupHeading.font;
@@ -240,37 +274,65 @@ namespace Core.Managers
             PlayerPrefs.Save();
         }
 
+        private void ChooseGame(bool _newGame)
+        {
+            UserProgressFile file = UserManager.Instance.ProgressFile;
+            if (loading || settingsPopup.activeSelf || saveDialog.activeSelf || file == null || file.Blocked)
+            {
+                return;
+            }
+            if (!_newGame && file.HasProgress && !UserManager.Instance.SavePending)
+            {
+                StartGame();
+                return;
+            }
+            menu.interactable = false;
+            menu.blocksRaycasts = false;
+            saveDialog.SetActive(true);
+            saveMessage.text = file.NeedsReset ? file.Notice : SaveLabels[language][file.HasProgress ? 3 : 2];
+            dismissButton.Select();
+            if (_newGame && !file.HasProgress && !file.NeedsReset)
+            {
+                CreateGame();
+            }
+        }
+
+        private void DismissSaveDialog()
+        {
+            saveDialog.SetActive(false);
+            menu.interactable = true;
+            menu.blocksRaycasts = true;
+            startButton.Select();
+        }
+
+        private void CreateGame()
+        {
+            UserProgressFile file = UserManager.Instance.ProgressFile;
+            if (!saveDialog.activeSelf || loading || file.Blocked)
+            {
+                return;
+            }
+            try
+            {
+                file.ConfirmReset();
+                StoreManager.Instance.StartNewGame();
+                if (UserManager.Instance.SavePending || !file.HasProgress)
+                {
+                    saveMessage.text = SaveLabels[language][4];
+                    return;
+                }
+            }
+            catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException)
+            {
+                saveMessage.text = SaveLabels[language][4];
+                return;
+            }
+            DismissSaveDialog();
+            StartGame();
+        }
+
         private void StartGame()
         {
-            if (loading || settingsPopup.activeSelf)
-            {
-                return;
-            }
-
-            UserProgressFile file = UserManager.Instance.ProgressFile;
-            if (file == null || file.Blocked)
-            {
-                return;
-            }
-            if (file.NeedsReset)
-            {
-                if (!resetConfirmed)
-                {
-                    resetConfirmed = true;
-                    labels[0].text = "다시 눌러 새 게임 확인";
-                    return;
-                }
-                try
-                {
-                    file.ConfirmReset();
-                    StoreManager.Instance.StartNewGame();
-                }
-                catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException)
-                {
-                    labels[0].text = "새 게임 준비 실패 · " + error.Message;
-                    return;
-                }
-            }
             loading = true;
             menu.interactable = false;
             tap.Play();
@@ -299,6 +361,11 @@ namespace Core.Managers
                 return;
             }
 
+            ExitGame();
+        }
+
+        internal static void ExitGame()
+        {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;
 #else

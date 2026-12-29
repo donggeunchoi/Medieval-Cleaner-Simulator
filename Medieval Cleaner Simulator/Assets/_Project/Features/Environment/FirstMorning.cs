@@ -328,10 +328,11 @@ public sealed class FirstMorning : MonoBehaviour
         }
     }
 
-    private void ActivateField()
+    private GameObject ActivateField()
     {
         room.SetActive(false);
         destination.SetActive(true);
+        return destination;
     }
 
     private void EnterField()

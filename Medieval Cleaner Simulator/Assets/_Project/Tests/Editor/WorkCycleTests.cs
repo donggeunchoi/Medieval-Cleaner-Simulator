@@ -309,6 +309,22 @@ public sealed class WorkCycleTests
         var quest = QuestManager.Instance;
         var user = UserManager.Instance;
         var cycle = Object.FindAnyObjectByType<WorkCycle>();
+        var menu = cycle.GetComponentInChildren<GamePauseMenu>(true);
+        Button ButtonNamed(string _name) => menu.GetComponentsInChildren<Button>(true).Single(_button => _button.name == _name);
+        Button abandon = ButtonNamed("abandon");
+        Text label = abandon.GetComponentInChildren<Text>(true);
+        Color activeLabel = label.color;
+        Color activeFill = abandon.targetGraphic.color;
+        Call(cycle, "OpenMenu");
+        Assert.IsFalse(abandon.interactable);
+        foreach (Graphic graphic in abandon.GetComponentsInChildren<Graphic>())
+        {
+            Assert.AreEqual(graphic.color.r, graphic.color.g);
+            Assert.AreEqual(graphic.color.g, graphic.color.b);
+        }
+        abandon.onClick.Invoke();
+        Assert.IsFalse(ButtonNamed("confirm").gameObject.activeInHierarchy);
+        ButtonNamed("resume").onClick.Invoke();
         int rows = StoreManager.Instance.Ledger.Count;
         int silver = user.Silver;
         double xp = user.GetEXP();
@@ -318,13 +334,24 @@ public sealed class WorkCycleTests
         yield return Collect(field.GetComponentsInChildren<HandItem>().First());
         Mop(field.GetComponentsInChildren<FloorDirt>().First(), 1f);
         Assert.AreEqual(14, Call(field, "get_Remaining"));
-        Call(cycle, "HandleInput", false, false, true);
-        Assert.IsTrue(cycle.transform.Find("Abandon confirmation").gameObject.activeSelf);
-        Call(cycle, "HandleInput", false, true, false);
+        Call(cycle, "OpenMenu");
+        Assert.AreEqual(0f, Time.timeScale);
+        Assert.IsTrue(abandon.interactable);
+        Assert.AreEqual(activeLabel, label.color);
+        Assert.AreEqual(activeFill, abandon.targetGraphic.color);
+        abandon.onClick.Invoke();
+        Assert.IsTrue(ButtonNamed("confirm").gameObject.activeInHierarchy);
+        Assert.IsTrue(user.HasQuestLetter("13"));
+        yield return null;
+        Call(cycle, "HandleInput", false, true);
+        Assert.IsTrue(ButtonNamed("resume").gameObject.activeInHierarchy);
+        Call(cycle, "HandleInput", false, true);
+        Assert.AreEqual(1f, Time.timeScale);
         Assert.AreEqual(14, Call(field, "get_Remaining"));
         Assert.IsTrue(user.HasQuestLetter("13"));
-        Call(cycle, "HandleInput", false, false, true);
-        Call(cycle, "HandleInput", true, false, false);
+        Call(cycle, "OpenMenu");
+        ButtonNamed("abandon").onClick.Invoke();
+        ButtonNamed("confirm").onClick.Invoke();
         yield return WaitFor(EQuestPhase.Board);
         Assert.IsTrue(field == null);
         Assert.IsNull(quest.Current);
@@ -435,7 +462,7 @@ public sealed class WorkCycleTests
         Assert.IsFalse(player.enabled);
 
         Equip("Mop");
-        Call(cycle, "HandleInput", false, true, false);
+        Call(cycle, "HandleInput", false, true);
         yield return WaitFor(EQuestPhase.Board);
         Assert.IsTrue(IsBareHanded(), "대걸레를 넣고 맨손으로 돌아온다");
         Assert.IsTrue(player.enabled);
