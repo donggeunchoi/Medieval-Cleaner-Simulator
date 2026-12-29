@@ -468,9 +468,11 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(4, abbey.Level);
         Assert.AreEqual(49, abbey.RewardSilver);
         Assert.AreEqual(40, abbey.RewardXp);
-        Assert.AreEqual(5, abbey.Objectives.Count);
-        StringAssert.Contains("엉겅퀴 8포기", abbey.Objectives[4].Description);
-        CollectionAssert.AreEqual(new[] { "맨손" }, abbey.Objectives[4].Tools);
+        Assert.AreEqual(4, abbey.Objectives.Count);
+        TextAsset gardening = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestOptionalLandscaping.csv");
+        const string planting = "물에 쓸린 안뜰 화단에 흙을 채우고 붓꽃 심기";
+        Assert.AreEqual("선택 조경 · " + planting, abbey.Warning);
+        StringAssert.Contains("46,4,옛 수도원 회랑," + planting, gardening.text);
         letters.Remove(abbey);
         QuestLetter rampart = letters.Single(_letter => _letter.Id == "53");
         Assert.AreEqual(5, rampart.Objectives.Count);

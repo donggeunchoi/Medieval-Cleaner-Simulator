@@ -10,6 +10,6 @@ OldAbbey_Test에서 OldAbbeyTests를 실행하면 WestGallery 검색에서 NullR
 
 ## 검증 결과
 
-Unity 6000.4.0f1에서 OldAbbeyTests 네 건을 다시 실행했다. 물고기 타일 7장과 엉겅퀴 8포기를 찾고 이동과 충돌, 재질 검사까지 모두 통과했다.
+Unity 6000.4.0f1에서 OldAbbeyTests 네 건을 다시 실행했다. 물고기 타일 7장과 식재 위치 8곳를 찾고 이동과 충돌, 재질 검사까지 모두 통과했다.
 
 [오류 해결 기록 목차](README.md)

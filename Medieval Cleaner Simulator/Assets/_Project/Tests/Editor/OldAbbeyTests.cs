@@ -29,21 +29,21 @@ public sealed class OldAbbeyTests
     }
 
     [Test]
-    public void GardenStepsAndAllEightWeedingPositionsAreReachable()
+    public void GardenStepsAndAllEightPlantingPositionsAreReachable()
     {
         Walk(-18.65f, -2);
         Walk(-13, -2, -0.54f);
-        Transform[] weeds = abbey.Find("Quest46Anchors").Cast<Transform>()
-            .Where(_t => _t.name.StartsWith("Thistle")).ToArray();
-        Assert.AreEqual(8, weeds.Length);
+        Transform[] beds = abbey.Find("Quest46Anchors").Cast<Transform>()
+            .Where(_t => _t.name.StartsWith("IrisBed")).ToArray();
+        Assert.AreEqual(8, beds.Length);
         foreach (float side in new[] { -1f, 1f })
         {
             float z = 2.1f * side;
             Walk(-13, z, -0.54f);
-            foreach (Transform weed in weeds.Where(_t => _t.position.z * side > 0).OrderBy(_t => _t.position.x))
+            foreach (Transform bed in beds.Where(_t => _t.position.z * side > 0).OrderBy(_t => _t.position.x))
             {
-                Assert.IsNotNull(weed.GetComponentInChildren<MeshRenderer>());
-                Walk(weed.position.x, z, -0.54f);
+                Assert.IsNotNull(bed.GetComponentInChildren<MeshRenderer>());
+                Walk(bed.position.x, z, -0.54f);
             }
             Walk(-13, z, -0.54f);
         }
