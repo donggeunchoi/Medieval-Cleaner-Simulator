@@ -67,7 +67,10 @@ public sealed class FloorDirt : DirtSurface
         Flour,
         Sawdust,
         ThreadScraps,
-        DyeSpill
+        DyeSpill,
+        BlueHandprints,
+        SnoutPrints,
+        JamFootprints
     }
 
     [SerializeField] private EResidue residue;
@@ -138,6 +141,9 @@ public sealed class FloorDirt : DirtSurface
         EResidue.Sawdust => ToolWheel.ETool.Brush,
         EResidue.ThreadScraps => ToolWheel.ETool.Broom,
         EResidue.DyeSpill => ToolWheel.ETool.Mop,
+        EResidue.BlueHandprints => ToolWheel.ETool.Cloth,
+        EResidue.SnoutPrints => ToolWheel.ETool.Cloth,
+        EResidue.JamFootprints => ToolWheel.ETool.Mop,
         _ => ToolWheel.ETool.Empty
     };
     protected override Color32 CleanColor => new Color32(0, 0, 0, 0);
@@ -263,6 +269,10 @@ public sealed class FloorDirt : DirtSurface
         {
             return SampleDroppings(point, grain, clump);
         }
+        if (residue is EResidue.BlueHandprints or EResidue.SnoutPrints)
+        {
+            return DirtPatterns.Sample(residue, variation, point, grain, clump);
+        }
         if (residue >= EResidue.Cobweb || residue is EResidue.Dust or EResidue.Ash or EResidue.Straw or EResidue.Leaves)
         {
             return SampleModel(grain, clump);
@@ -359,6 +369,7 @@ public sealed class FloorDirt : DirtSurface
             // 색실과 염료는 색이 여러 가지라 모델의 정점 색이 정한다.
             EResidue.ThreadScraps => Color.Lerp(new Color32(222, 222, 222, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.DyeSpill => Color.Lerp(new Color32(214, 214, 214, 232), new Color32(255, 255, 255, 240), _clump),
+            EResidue.JamFootprints => Color.Lerp(new Color32(126, 14, 34, 235), new Color32(186, 34, 56, 240), _clump),
             EResidue.PlateRust => Color.Lerp(new Color32(210, 210, 210, 255), new Color32(255, 255, 255, 255), _grain),
             EResidue.LensSmudge => Color.Lerp(new Color32(96, 88, 76, 190), new Color32(148, 138, 120, 205), _grain),
             EResidue.PotSoot => Color.Lerp(new Color32(20, 18, 18, 255), new Color32(58, 54, 52, 255), _grain),
