@@ -40,6 +40,13 @@ public sealed class BallroomRosePlacement : MonoBehaviour
         prompt.text = IsComplete ? "조경 완료   ·   양쪽 창가에 장미 화분을 놓았습니다" : $"선택 조경   {placed}/2     {action}";
     }
 
+    // 화분을 든 채 현장을 떠나면 화분이 플레이어 카메라에 남는다
+    private void OnDestroy()
+    {
+        if (carrying >= 0 && pots[carrying] != null)
+            Destroy(pots[carrying].gameObject);
+    }
+
     private int Target()
     {
         Transform[] anchors = carrying < 0 ? starts : windows;

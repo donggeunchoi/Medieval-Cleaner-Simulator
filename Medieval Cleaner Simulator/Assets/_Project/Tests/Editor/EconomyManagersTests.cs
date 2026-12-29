@@ -468,7 +468,7 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(4, abbey.Level);
         Assert.AreEqual(49, abbey.RewardSilver);
         Assert.AreEqual(40, abbey.RewardXp);
-        Assert.AreEqual(4, abbey.Objectives.Count);
+        Assert.AreEqual(5, abbey.Objectives.Count);
         TextAsset gardening = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestOptionalLandscaping.csv");
         const string planting = "물에 쓸린 안뜰 화단에 흙을 채우고 붓꽃 심기";
         Assert.AreEqual("선택 조경 · " + planting, abbey.Warning);
@@ -505,13 +505,13 @@ public sealed class EconomyManagersTests
         letters.Remove(yard);
         // 04번은 위에서 따로 확인했으므로 아래 합계에서 제외한다.
         letters.Remove(forge);
-        Assert.AreEqual(15, letters.Count);
-        Assert.AreEqual(58, letters.Sum(_letter => _letter.Objectives.Count));
+        Assert.AreEqual(30, letters.Count);
+        Assert.AreEqual(133, letters.Sum(_letter => _letter.Objectives.Count));
         foreach (QuestLetter letter in letters)
         {
             Assert.AreEqual(letter.Level * 10, letter.RewardXp, letter.Id);
         }
-        Assert.AreEqual(280, letters.Sum(_letter => _letter.RewardXp));
+        Assert.AreEqual(660, letters.Sum(_letter => _letter.RewardXp));
         QuestLetter first = letters[0];
         Assert.AreEqual(new[] { "03", "종은 한 번만 울릴 것", "22" }, new[] { first.Id, first.Title, first.RewardSilver.ToString() });
         Assert.AreEqual(new[] { "빗자루", "작은 솔" }, first.Objectives[0].Tools);

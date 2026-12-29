@@ -52,7 +52,9 @@ internal static class DirtPatterns
             FloorDirt.EResidue.Rust => Rust(_variation, _point, _grain, _clump),
             FloorDirt.EResidue.Soot => Soot(_variation, _point, _grain, _clump),
             FloorDirt.EResidue.Grease => Grease(_variation, _point, _grain, _clump),
-            FloorDirt.EResidue.Handprints => Handprints(_variation, _point, _grain, _clump),
+            FloorDirt.EResidue.Handprints => Handprints(_variation, _point, _grain, _clump, new Color32(48, 33, 21, 255), new Color32(96, 69, 44, 255)),
+            FloorDirt.EResidue.BlueHandprints => Handprints(_variation, _point, _grain, _clump, new Color32(20, 52, 132, 255), new Color32(46, 98, 188, 255)),
+            FloorDirt.EResidue.SnoutPrints => SnoutPrints(_variation, _point, _grain, _clump),
             _ => Color.clear
         };
         // 판의 네모난 경계가 드러나지 않게 가장자리를 비운다.
@@ -229,7 +231,7 @@ internal static class DirtPatterns
         return grease;
     }
 
-    private static Color Handprints(int _variation, Vector2 _point, float _grain, float _clump)
+    private static Color Handprints(int _variation, Vector2 _point, float _grain, float _clump, Color _dark, Color _light)
     {
         float distance = _variation switch
         {
@@ -245,9 +247,30 @@ internal static class DirtPatterns
             float smear = Mathf.Clamp01((0.15f - Mathf.Abs(_point.x)) * 16f) * Mathf.Clamp01((0.14f - _point.y) * 12f) * Mathf.Clamp01((_point.y + 0.47f) * 3.2f);
             print = Mathf.Max(print, smear * Mathf.Clamp01(streak * 2.4f - 0.75f) * 0.85f);
         }
-        Color dirt = Color.Lerp(new Color32(48, 33, 21, 255), new Color32(96, 69, 44, 255), _grain);
+        Color dirt = Color.Lerp(_dark, _light, _grain);
         dirt.a = print * 0.92f;
         return dirt;
+    }
+
+    // 돼지가 코를 댄 자리. 둥근 코 안쪽에 콧구멍 두 개가 비어 있고, 2번은 비비며 옆으로 끌렸다.
+    private static Color SnoutPrints(int _variation, Vector2 _point, float _grain, float _clump)
+    {
+        float tilt = (_variation - 1) * 0.22f;
+        Vector2 snout = new Vector2(_point.x + _point.y * tilt, _point.y - _point.x * tilt);
+        float distance = new Vector2(snout.x / 0.3f, snout.y / 0.23f).magnitude;
+        float edge = (_grain - 0.5f) * 0.12f + (_clump - 0.5f) * 0.1f;
+        float disc = Mathf.Clamp01((1f - distance + edge) * 14f) * Mathf.Clamp01(0.45f + distance * 0.5f + (_clump - 0.5f) * 0.5f);
+        float nostril = new Vector2((Mathf.Abs(snout.x) - 0.105f) / 0.05f, (snout.y - 0.01f) / 0.085f).magnitude;
+        float print = disc * Mathf.Clamp01((nostril - 0.9f) * 6f);
+        if (_variation == 2)
+        {
+            float streak = Mathf.PerlinNoise(_point.x * 4f + 35f, _point.y * 44f + 35f);
+            float smear = Mathf.Clamp01((0.13f - Mathf.Abs(_point.y)) * 18f) * Mathf.Clamp01(_point.x * 9f) * Mathf.Clamp01((0.47f - _point.x) * 7f);
+            print = Mathf.Max(print, smear * Mathf.Clamp01(streak * 2.2f - 0.7f) * 0.7f);
+        }
+        Color mud = Color.Lerp(new Color32(84, 56, 38, 255), new Color32(140, 100, 72, 255), _grain);
+        mud.a = print * 0.9f;
+        return mud;
     }
 
     // 손바닥과 다섯 손가락. _side가 -1이면 반대쪽 손이다.

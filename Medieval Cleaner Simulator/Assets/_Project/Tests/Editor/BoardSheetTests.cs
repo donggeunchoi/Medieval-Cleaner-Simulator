@@ -14,7 +14,8 @@ public sealed class BoardSheetTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
     private const string FirstSheet = "03,04,13,16,18,19,21,22,32,64,65,66";
-    private const string SecondSheet = "07,09,11,12,40,53,59";
+    private const string SecondSheet = "05,06,07,09,11,12,23,24,25,40,53,59";
+    private const string ThirdSheet = "26,27,28,29,30,31,44,46,47,48,52";
     private const float Limit = 15f;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -111,6 +112,8 @@ public sealed class BoardSheetTests
             yield return Press(keyboard, Key.R);
             Assert.AreEqual(SecondSheet, Visible(board), name + ": 게시판을 등지면 넘어가지 않는다");
             eyes.rotation = Quaternion.LookRotation(board.forward);
+            yield return Press(keyboard, Key.R);
+            Assert.AreEqual(ThirdSheet, Visible(board), name + ": 셋째 장이 이어진다");
             yield return Press(keyboard, Key.R);
             Assert.AreEqual(FirstSheet, Visible(board), name + ": 마지막 장 다음은 첫 장이다");
         }

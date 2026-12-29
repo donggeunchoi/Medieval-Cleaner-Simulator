@@ -20,7 +20,7 @@
   - [수도원 종탑 의뢰 소품](bell-tower.md)
   - [의뢰 04번 성벽 아래 대장간 현장](blacksmith-forge.md)
   - [의뢰 07번 기사 훈련장 현장](knight-training-yard.md)
-  - [2성 의뢰 05·06·23~31 독립 현장](two-star-maps.md)
+  - [2성 의뢰 05·06·23~31 맵과 의뢰 현장](two-star-maps.md)
   - [의뢰 08번 왕의 침실 맵](king-bedchamber.md)
   - [의뢰 09번 4층 항구 여관 현장](harbor-inn.md)
   - [의뢰 12번 왕궁 대광장 현장](royal-plaza.md)
