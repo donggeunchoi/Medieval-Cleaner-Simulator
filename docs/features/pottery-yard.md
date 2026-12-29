@@ -36,3 +36,9 @@ Test Runner의 EditMode에서 PotteryYardTests를 실행하면 같은 항목을 
 ## 작업 기록
 
 Unity 6000.4.0f1에서 PotteryYardTests 5건이 통과했다. 작업 환경에서 지운 경제 파일을 되돌린 복사본에서 실행했다. 대상 앞 0.9m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성과 재와 진흙 받침이 옮겨진 모습을 확인했다. 실제 키보드와 마우스 입력으로 하는 검사는 하지 않았다.
+
+## 언덕 위 테라스와 라벤더 심기
+
+Assets/_Project/Scenes/TestScenes/HillsidePottery_Test.unity의 마당 폭은 12.6m다. 가마와 작업실을 중앙에서 양쪽으로 0.8m씩 옮겨 통로를 넓혔다. 시작 위치 뒤쪽 돌계단을 오른다. 계단 옆 빈 토분을 2.3m 안에서 바라보고 F를 누르면 라벤더가 핀다. 서로 다른 토분 세 곳에 심으면 PotteryLavender.IsComplete가 참이 된다. 진행도는 씬을 다시 열면 초기화된다. 기존 청소 판정, 보상 및 빌드 목록과 독립적으로 동작한다.
+
+HillsidePotteryTests에서 기존 청소 목표와 라벤더 심기의 거리 제한, 중복 입력, 완료 처리를 검증한다.
