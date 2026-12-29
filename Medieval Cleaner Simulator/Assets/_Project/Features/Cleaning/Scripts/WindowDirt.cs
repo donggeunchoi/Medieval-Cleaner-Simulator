@@ -6,12 +6,14 @@ public sealed class WindowDirt : DirtSurface
     {
         Grime,
         LampSoot,
-        ThickSoot
+        ThickSoot,
+        LampSootOnClearGlass,
+        GrimeOnClearGlass
     }
 
     [SerializeField] private EStain stain;
     [SerializeField, Range(0, 1)] private int variation;
-    protected override Color32 CleanColor => new Color32(100, 190, 218, 52);
+    protected override Color32 CleanColor => (stain == EStain.LampSootOnClearGlass || stain == EStain.GrimeOnClearGlass) ? new Color32(64, 64, 64, 2) : new Color32(100, 190, 218, 52);
     // 창살과 유리 앞의 천을 메우는 폭
     protected override float OutlineGap => 0.15f;
     private const int Variations = 2;
@@ -20,7 +22,7 @@ public sealed class WindowDirt : DirtSurface
 
     protected override Color32 Sample(float _u, float _v)
     {
-        if (stain != EStain.Grime)
+        if (stain != EStain.Grime && stain != EStain.GrimeOnClearGlass)
         {
             return SampleLampSoot(_u, _v);
         }

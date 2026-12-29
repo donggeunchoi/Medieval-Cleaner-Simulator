@@ -612,6 +612,7 @@ Transform:
   - {fileID: 9140031791173543531}
   - {fileID: 5101682401322368694}
   - {fileID: 8632239711046739695}
+  - {fileID: 7373508645097749346}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4677540315217017273
@@ -9486,3 +9487,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+--- !u!1001 &301982433680039241
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 4815746231569677867}
+    m_Modifications:
+    - target: {fileID: 4591366546921201802, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Name
+      value: Daylight panorama
+      objectReference: {fileID: 0}
+    - target: {fileID: 6107248952278710477, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 628ab0f738a55b2390f3c9a226970560, type: 2}
+    - target: {fileID: 1853344355644834178, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value:
+      objectReference: {fileID: 2100000, guid: b79de41f71e454c69f438fcd4c667810, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+--- !u!4 &7373508645097749346 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7089559062336677419, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+  m_PrefabInstance: {fileID: 301982433680039241}
+  m_PrefabAsset: {fileID: 0}
