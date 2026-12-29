@@ -3,14 +3,6 @@ using UnityEngine;
 // 공통 오염의 종류별 그림을 그린다. 좌표는 판의 중심이 0이고 가장자리가 0.5다.
 internal static class DirtPatterns
 {
-    private static readonly Vector3[][] ashPiles =
-    {
-        new[] { new Vector3(0f, 0f, 0.27f), new Vector3(0.13f, 0.08f, 0.17f), new Vector3(-0.14f, -0.06f, 0.16f) },
-        new[] { new Vector3(-0.28f, -0.2f, 0.1f), new Vector3(-0.14f, -0.09f, 0.14f), new Vector3(0.03f, 0.03f, 0.18f), new Vector3(0.2f, 0.16f, 0.2f) },
-        new[] { new Vector3(-0.22f, 0.2f, 0.14f), new Vector3(0.2f, 0.12f, 0.17f), new Vector3(-0.06f, -0.22f, 0.16f), new Vector3(0.28f, -0.24f, 0.07f) }
-    };
-    private static readonly Vector4[][] straws = { Scatter(3, 44, 0), Scatter(5, 40, 1), Scatter(8, 46, 2) };
-    private static readonly Vector4[][] leaves = { Scatter(12, 15, 0), Scatter(15, 18, 1), Scatter(19, 9, 0) };
     private static readonly Vector3[][] waterPools =
     {
         new[] { new Vector3(-0.08f, 0.02f, 0.25f), new Vector3(0.17f, -0.05f, 0.17f), new Vector3(0.05f, 0.2f, 0.12f), new Vector3(0.36f, 0.16f, 0.035f) },
@@ -47,15 +39,11 @@ internal static class DirtPatterns
         new[] { new Vector3(-0.22f, 0.3f, 0.07f), new Vector3(-0.02f, 0.32f, 0.09f), new Vector3(0.2f, 0.29f, 0.075f) },
         new[] { new Vector3(-0.2f, 0.2f, 0.055f), new Vector3(0.02f, 0.28f, 0.03f), new Vector3(0.22f, 0.2f, 0.07f), new Vector3(-0.32f, -0.02f, 0.035f), new Vector3(-0.08f, 0.04f, 0.075f), new Vector3(0.14f, -0.03f, 0.04f), new Vector3(0.33f, -0.06f, 0.03f), new Vector3(-0.2f, -0.22f, 0.065f), new Vector3(0.04f, -0.24f, 0.045f), new Vector3(0.24f, -0.27f, 0.055f), new Vector3(-0.02f, -0.36f, 0.02f) }
     };
-    private static readonly Color[] leafColors = { new Color32(151, 82, 34, 255), new Color32(181, 118, 41, 255), new Color32(116, 62, 34, 255), new Color32(142, 122, 52, 255), new Color32(160, 58, 32, 255) };
 
     internal static Color Sample(FloorDirt.EResidue _residue, int _variation, Vector2 _point, float _grain, float _clump)
     {
         Color color = _residue switch
         {
-            FloorDirt.EResidue.Ash => Ash(_variation, _point, _grain, _clump),
-            FloorDirt.EResidue.Straw => Straw(_variation, _point, _grain),
-            FloorDirt.EResidue.Leaves => Leaves(_variation, _point, _grain),
             FloorDirt.EResidue.Water => Water(_variation, _point, _clump),
             FloorDirt.EResidue.Wine => Wine(_variation, _point, _grain, _clump),
             FloorDirt.EResidue.Slop => Slop(_variation, _point, _grain, _clump),
@@ -72,90 +60,8 @@ internal static class DirtPatterns
         return color;
     }
 
-    private static Color Ash(int _variation, Vector2 _point, float _grain, float _clump)
-    {
-        float distance = Pool(_point, ashPiles[_variation], 0.08f) + (_clump - 0.5f) * 0.13f;
-        float powder = Mathf.SmoothStep(0f, 1f, -distance * 7f + 0.15f);
-        float specks = Mathf.Clamp01((_grain - 0.6f) * 8f) * Mathf.Clamp01((0.1f - distance) * 9f);
-        Color ash = Color.Lerp(new Color32(104, 102, 100, 255), new Color32(204, 201, 195, 255), _grain * 0.55f + _clump * 0.45f);
-        float charcoal = Mathf.Clamp01((Mathf.PerlinNoise(_point.x * 38f + 60f, _point.y * 38f + 60f + _variation * 9f) - 0.74f) * 22f) * Mathf.Clamp01((0.05f - distance) * 20f);
-        ash = Color.Lerp(ash, new Color32(33, 31, 31, 255), charcoal);
-        ash.a = Mathf.Max(charcoal, Mathf.Max(powder * 0.95f, specks * 0.8f));
-        return ash;
-    }
 
-    private static Color Straw(int _variation, Vector2 _point, float _grain)
-    {
-        Color result = Color.clear;
-        Vector4[] stalks = straws[_variation];
-        for (int i = 0; i < stalks.Length; i++)
-        {
-            Vector4 stalk = stalks[i];
-            float x = _point.x - stalk.x;
-            float y = _point.y - stalk.y;
-            float half = 0.055f + 0.07f * stalk.w;
-            if (x * x + y * y > half * half * 1.2f)
-            {
-                continue;
-            }
 
-            float cos = Mathf.Cos(stalk.z);
-            float sin = Mathf.Sin(stalk.z);
-            float along = x * cos + y * sin;
-            float across = y * cos - x * sin + (stalk.w - 0.5f) * 5f * along * along;
-            float side = Mathf.Abs(across) / 0.0062f;
-            if (Mathf.Abs(along) > half || side > 2f)
-            {
-                continue;
-            }
-            if (side <= 1f)
-            {
-                Color color = Color.Lerp(new Color32(150, 108, 42, 255), new Color32(236, 201, 112, 255), stalk.w * 0.6f + _grain * 0.4f);
-                return color * new Color(1.12f - 0.4f * side, 1.12f - 0.4f * side, 1.12f - 0.4f * side, 1f);
-            }
-            result = new Color(0.12f, 0.08f, 0.03f, Mathf.Max(result.a, 0.4f * (2f - side)));
-        }
-        return result;
-    }
-
-    private static Color Leaves(int _variation, Vector2 _point, float _grain)
-    {
-        Color result = Color.clear;
-        Vector4[] litter = leaves[_variation];
-        float scale = _variation == 2 ? 1.5f : 1f;
-        for (int i = 0; i < litter.Length; i++)
-        {
-            Vector4 leaf = litter[i];
-            float half = (0.055f + 0.035f * leaf.w) * scale;
-            float x = _point.x - leaf.x;
-            float y = _point.y - leaf.y;
-            if (x * x + y * y > half * half * 1.9f)
-            {
-                continue;
-            }
-
-            float cos = Mathf.Cos(leaf.z);
-            float sin = Mathf.Sin(leaf.z);
-            float along = (x * cos + y * sin) / half;
-            float across = (y * cos - x * sin) / half + (leaf.w - 0.5f) * 0.35f * along * along;
-            float width = Mathf.Abs(along) < 1f ? 0.52f * Mathf.Pow(1f - along * along, 0.75f) * (1f - 0.25f * along) * (1f + 0.13f * Mathf.Sin(along * 19f)) : 0f;
-            bool stem = along < -0.9f && along > -1.35f && Mathf.Abs(across) < 0.05f;
-            float side = Mathf.Abs(across);
-            if (side < width || stem)
-            {
-                Color color = leafColors[i % leafColors.Length] * (0.78f + 0.4f * _grain);
-                bool vein = side < 0.04f || Mathf.Abs(Mathf.Repeat(along * 3.2f - side * 2.2f, 1f) - 0.5f) < 0.07f;
-                color = Color.Lerp(color, vein ? new Color(0.27f, 0.15f, 0.07f) : new Color(0.93f, 0.7f, 0.35f), vein ? 0.5f : 0.2f * Mathf.Clamp01(across + 0.3f));
-                color.a = 1f;
-                return color;
-            }
-            if (side < width + 0.12f)
-            {
-                result = new Color(0.1f, 0.06f, 0.03f, 0.3f);
-            }
-        }
-        return result;
-    }
 
     private static Color Water(int _variation, Vector2 _point, float _clump)
     {
@@ -382,31 +288,4 @@ internal static class DirtPatterns
     }
 
     // 흩어진 조각의 (x, y, 각도, 0~1 개성). 배열은 0 = 고르게, 1 = 한 방향 더미, 2 = 두 무더기다.
-    private static Vector4[] Scatter(int _seed, int _count, int _layout)
-    {
-        System.Random random = new System.Random(_seed);
-        Vector4[] pieces = new Vector4[_count];
-        for (int i = 0; i < _count; i++)
-        {
-            float angle = (float)random.NextDouble() * Mathf.PI * 2f;
-            float radius = Mathf.Sqrt((float)random.NextDouble());
-            Vector2 position = new Vector2(Mathf.Cos(angle), Mathf.Sin(angle)) * radius;
-            float turn = (float)random.NextDouble() * Mathf.PI * 2f;
-            if (_layout == 1)
-            {
-                position = new Vector2(position.x * 0.32f, position.y * 0.13f + position.x * 0.12f);
-                turn = 0.36f + (turn - Mathf.PI) * 0.14f;
-            }
-            else if (_layout == 2)
-            {
-                position = position * 0.17f + (i % 5 < 3 ? new Vector2(-0.17f, 0.12f) : new Vector2(0.2f, -0.16f));
-            }
-            else
-            {
-                position *= 0.37f;
-            }
-            pieces[i] = new Vector4(position.x, position.y, turn, (float)random.NextDouble());
-        }
-        return pieces;
-    }
 }

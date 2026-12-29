@@ -107,7 +107,8 @@ public sealed class HeldItemClearance : MonoBehaviour
         foreach (Renderer part in renderers)
         {
             // 팔은 경계 상자에 어깨까지 들어가므로 아래에서 손끝만 따로 확인한다.
-            if (!part.enabled || part is SkinnedMeshRenderer)
+            // 바닥에 퍼지는 먼지는 손에 든 물건이 아니므로 제외한다.
+            if (!part.enabled || part is SkinnedMeshRenderer || part is ParticleSystemRenderer)
             {
                 continue;
             }
