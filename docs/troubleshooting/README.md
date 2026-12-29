@@ -31,6 +31,7 @@
 | 첫 아침 | 화면 밖의 현관문과 게시판에 E 입력 허용 | [시야 판정](first-morning-visibility.md) |
 | 씬 구성 검증 | PlayMode에서 빌드 씬 개수가 3으로 집계됨 | [Test Runner의 임시 씬 처리](playmode-build-scene-count.md) |
 | 가구 배치 | 빈 평지에서 설치 거부 | [해결 기록](furniture-flat-floor.md) |
+| 성벽 외곽 | 망루와 아치 접합부의 공유 모서리 오류 | [석재 접합부](rampart-joints.md) |
 | 2성 현장 | 청기와 지붕의 면 사이 틈과 회벽색 얼룩 | [메시·UV 정리](two-star-mesh.md) |
 | 상호작용 | 배경 전체가 파랗게 표시됨 | [해결 기록](interaction-glow-background.md) |
 | 팔 모션 | 헹굼 및 보자기 동작 중 소매가 끊김 | [해결 기록](mop-rinse-sleeve.md) |
