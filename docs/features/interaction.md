@@ -41,7 +41,7 @@ HandItem.cs는 자식 렌더러를 캐시한다. PlayerHands.cs가 중앙 조준
 
 PlayerHands.cs의 Aim은 빈손으로 집을 때 2m, 책상·상자·빗자루를 놓을 때 4m의 조준 거리를 사용한다. 눈높이 1.6m에서 평지 기준 수평 약 3.67m까지 놓을 수 있다. [평지 배치 재현과 검증](../troubleshooting/furniture-flat-floor.md)
 
-PlayerHands.cs에서 운반 중에는 도구 휠을 열지 않는다. Player_Test에서 상자 운반 중 우클릭으로 원위치 복귀를 확인했다. [도구 선택](tools.md)
+PlayerHands.cs에서 운반 중에는 도구 휠을 열지 않는다. 옮기던 물건을 든 채 의뢰를 마치면 물건은 제자리로 돌아가 현장과 함께 치워진다. [해결 기록](../troubleshooting/carried-item-after-quest.md) Player_Test에서 상자 운반 중 우클릭으로 원위치 복귀를 확인했다. [도구 선택](tools.md)
 
 HandItem.cs와 PlayerHands.cs에서 [시체 운반과 수레 인계](body-delivery.md)를 처리한다.
 

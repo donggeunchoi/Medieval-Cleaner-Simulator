@@ -12,6 +12,8 @@
 
 다음 테스트 씬도 `data[1]`을 덮어쓴다. 해당 의뢰를 프리팹에 추가할 때 같은 조치가 필요하다: Ballroom, BorderBridge, Cloister, ClothMarket, DyeYard, Glassworks, HerbWorkshop, MapRoom, MoonWell, PotteryYard, RoyalMews, StarPlate, ThroneRoom, WoodenWhale.
 
+2026-12-29 70번과 71번을 프리팹에 추가하면서 PotteryYard와 HillsidePottery는 `data[39]`, ClothMarket과 SilkSquare는 `data[40]`으로 옮겼다.
+
 ## 검증 결과
 
 `git grep "locations.Array" -- "*.unity"`로 덮어쓰는 칸 번호를 찾고, 프리팹 locations의 순서와 비교한다. `CryptTests`, `CathedralCryptTests`, `FieldLoadingTests`, `FirstMorningTests`로 다시 확인한다.
