@@ -23,6 +23,7 @@
 | 32번 의뢰 | 생선 창고 통로와 양탄자 오염 겹침 | [통로와 양탄자](ferryman-aisles-and-rug.md) |
 | 32번 의뢰 | 창을 닦아도 강 건너 풍경에 청록색 막이 남음 | [유리의 푸른 막](ferryman-window-blue-tint.md) |
 | 32번 의뢰 | 배 작업장 양개문 아래에 푸른 띠가 보임 | [문 아래 강변 배경](ferryman-boat-door-gap.md) |
+| 의뢰 완료 | 접시 등을 들고 떠나면 물건이 집까지 따라옴 | [옮기던 물건 정리](carried-item-after-quest.md) |
 | 의뢰 완료 | Esc로 결과를 닫지 못함 | [복귀 입력](quest-result-escape.md) |
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
 | Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |

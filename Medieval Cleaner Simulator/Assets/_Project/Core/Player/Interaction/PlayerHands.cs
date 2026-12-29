@@ -542,6 +542,12 @@ public sealed class PlayerHands : MonoBehaviour
     // 의뢰를 마치고 현장을 떠날 때 부른다. 쓰던 도구와 보따리를 치우고 맨손으로 돌아간다
     internal void EmptyHands()
     {
+        // 옮기던 물건은 현장 밖에 나와 있다. 제자리로 돌려보내야 현장과 함께 치워진다
+        if (held != null && held.UsesPlacement)
+        {
+            held.Restore();
+            Release();
+        }
         if (held == null || CarryingBundle || CarryingBody || held.Kind == HandItem.EKind.Broom)
         {
             Equip(ToolWheel.ETool.Empty);

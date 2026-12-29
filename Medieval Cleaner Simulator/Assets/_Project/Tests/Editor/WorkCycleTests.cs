@@ -203,22 +203,22 @@ public sealed class WorkCycleTests
             Assert.AreEqual("Home board surface", board.name, "마을 게시판은 쓰지 않는다");
             Assert.AreEqual(0, data.FindProperty("otherBoards").arraySize);
         }
-        Assert.AreEqual(35, papers.arraySize);
-        Assert.AreEqual(35, ids.arraySize);
-        Assert.AreEqual(35, data.FindProperty("highlights").arraySize);
+        Assert.AreEqual(42, papers.arraySize);
+        Assert.AreEqual(42, ids.arraySize);
+        Assert.AreEqual(42, data.FindProperty("highlights").arraySize);
         // 종이에 적힌 보상이 실제 의뢰 보상과 어긋나지 않는지 함께 본다
         var letterFile = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
         var rewards = QuestLetterReader.Read(letterFile.text).ToDictionary(_letter => _letter.Id, _letter => _letter.RewardSilver);
         var rows = new System.Collections.Generic.List<float>();
-        var sheet = Enumerable.Range(0, 35).Select(_i => ((RectTransform)papers.GetArrayElementAtIndex(_i).objectReferenceValue).gameObject).ToArray();
+        var sheet = Enumerable.Range(0, 42).Select(_i => ((RectTransform)papers.GetArrayElementAtIndex(_i).objectReferenceValue).gameObject).ToArray();
         // 집 게시판은 첫 청소를 끝낼 때까지 비어 있다
         Assert.AreEqual(_path == Main ? 0 : 12, sheet.Take(12).Count(_paper => _paper.activeSelf));
         Assert.IsFalse(sheet.Skip(12).Any(_paper => _paper.activeSelf), "다음 장은 넘길 때 붙는다");
         var numbers = new System.Collections.Generic.HashSet<string>();
         Vector3 origin = board.position - board.forward * 2f;
-        for (int i = 0; i < 35; i++)
+        for (int i = 0; i < 42; i++)
         {
-            for (int k = 0; k < 35; k++)
+            for (int k = 0; k < 42; k++)
             {
                 sheet[k].SetActive(k / 12 == i / 12);
             }
@@ -260,7 +260,7 @@ public sealed class WorkCycleTests
         }
         Assert.IsTrue(fields.All(_field => !_field.gameObject.activeSelf));
         var order = new SerializedObject(cycle).FindProperty("fields");
-        Assert.AreEqual(35, order.arraySize);
+        Assert.AreEqual(42, order.arraySize);
         CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
@@ -296,13 +296,20 @@ public sealed class WorkCycleTests
         CheckField((QuestField)order.GetArrayElementAtIndex(32).objectReferenceValue, "47", 10, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(33).objectReferenceValue, "48", 19, 10);
         CheckField((QuestField)order.GetArrayElementAtIndex(34).objectReferenceValue, "52", 28, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(35).objectReferenceValue, "08", 64, 30);
+        CheckField((QuestField)order.GetArrayElementAtIndex(36).objectReferenceValue, "33", 74, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(37).objectReferenceValue, "34", 75, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(38).objectReferenceValue, "35", 73, 20);
+        CheckField((QuestField)order.GetArrayElementAtIndex(39).objectReferenceValue, "70", 20, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(40).objectReferenceValue, "71", 32, 10);
+        CheckField((QuestField)order.GetArrayElementAtIndex(41).objectReferenceValue, "36", 59, 20);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
         var hands = roots.SelectMany(_root => _root.GetComponentsInChildren<PlayerHands>(true)).Single();
         Assert.IsNotNull(new SerializedObject(hands).FindProperty("broomItem").objectReferenceValue);
         Assert.IsFalse(EditorBuildSettings.scenes.Any(_scene => _scene.path == TestScene));
     }
 
-    // 배치만 하고 연결을 빠뜨린 오염이 없는지 함께 확인한다
+    // 배치만 하고 연결을 빠뜨린 오염이 없는지 함께 확인한다. 수레와 옮겨 놓는 물건은 쓰레기로 세지 않는다
     private static void CheckField(QuestField _field, string _letterId, int _surfaces, int _litter)
     {
         var data = new SerializedObject(_field);
@@ -310,7 +317,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(_surfaces, data.FindProperty("surfaces").arraySize);
         Assert.AreEqual(_litter, data.FindProperty("litter").arraySize);
         Assert.AreEqual(_surfaces, _field.GetComponentsInChildren<DirtSurface>(true).Length);
-        Assert.AreEqual(_litter, _field.GetComponentsInChildren<HandItem>(true).Count(_item => _item.Kind != HandItem.EKind.Cart));
+        Assert.AreEqual(_litter, _field.GetComponentsInChildren<HandItem>(true).Count(_item => _item.Kind != HandItem.EKind.Cart && _item.Kind != HandItem.EKind.Crate));
         var pulls = data.FindProperty("pulls");
         CollectionAssert.AreEquivalent(_field.GetComponentsInChildren<PullAway>(true), Enumerable.Range(0, pulls.arraySize).Select(_i => pulls.GetArrayElementAtIndex(_i).objectReferenceValue));
     }
@@ -414,7 +421,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(0f, count.alpha);
         Assert.IsEmpty(MapDebris(), "마을 지도에는 현장 오염을 그리지 않는다");
 
-        Assert.IsFalse(quest.Accept("33").Ok, "현장이 없는 의뢰는 수락할 수 없다");
+        Assert.IsFalse(quest.Accept("99").Ok, "현장이 없는 의뢰는 수락할 수 없다");
         Assert.IsFalse(quest.Settle().Ok);
         Assert.IsTrue(quest.Accept("13").Ok);
         var stable = CheckLoading(quest.Current);
@@ -490,7 +497,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual("의뢰 대기 중", remaining.text);
         Assert.IsTrue(hud.GetComponentsInChildren<Text>().Any(_text => _text.text == "버들나루"));
         Assert.IsNull(quest.Current);
-        Assert.AreEqual("03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52", Posted());
+        Assert.AreEqual("03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
         Assert.IsFalse(quest.Accept("13").Ok, "모두 열리기 전 재수락");
 
         Assert.AreEqual("03", ShownLetter());
@@ -533,7 +540,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual("의뢰 대기 중", remaining.text);
         Assert.AreEqual(0, BagCount(), "종탑의 깃털을 다음 현장에 가져가지 않는다");
 
-        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52", Posted());
+        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
         Assert.AreEqual("66", ShownLetter());
         Assert.IsTrue(quest.Accept("66").Ok);
         var bakeryImage = CheckLoading(quest.Current);
@@ -585,8 +592,8 @@ public sealed class WorkCycleTests
         Assert.AreEqual(0, BundleCount(), "들고 있던 보따리는 마을로 가져오지 않는다");
         Assert.IsTrue(IsBareHanded());
         Assert.AreEqual(0, BagCount());
-        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52", Posted());
-        Assert.IsFalse(quest.Accept("33").Ok);
+        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
+        Assert.IsFalse(quest.Accept("99").Ok);
 
         // 필경소의 잉크는 작은 천으로만 닦인다
         silver = user.Silver;
@@ -781,7 +788,7 @@ public sealed class WorkCycleTests
         Assert.AreEqual(30, user.GetEXP());
         Assert.AreEqual("평판  2", reputation.text);
         Assert.AreEqual("경험치  30", experience.text);
-        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52", Posted());
+        Assert.AreEqual("13,03,66,16,19,21,18,22,64,32,04,65,07,40,09,12,11,59,53,05,06,23,24,25,26,27,28,29,30,31,44,46,47,48,52,08,33,34,35,70,71,36", Posted());
         yield return Repeat("13", "16 / 16");
         Assert.AreEqual("경험치  40", experience.text);
         StoreManager.Instance.StartNewGame();
@@ -1043,6 +1050,79 @@ public sealed class WorkCycleTests
         yield return new ExitPlayMode();
     }
 
+    // 침실과 문장 공방, 압착장
+    [UnityTest]
+    public IEnumerator BedchamberToWinepressRunFromBoardToReward()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        yield return FinishStable("08", "33", "34");
+        yield return RunFromBoardToReward("08", 94, 38);
+        yield return RunFromBoardToReward("33", 94, 34);
+        yield return RunFromBoardToReward("34", 95, 36);
+        yield return new ExitPlayMode();
+    }
+
+    // 소금 창고. 바닷물과 해초, 모래는 맨손으로 걷는다
+    [UnityTest]
+    public IEnumerator SalthouseRunsFromBoardToReward()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        yield return FinishStable("36");
+        yield return RunFromBoardToReward("36", 96, 38);
+        yield return new ExitPlayMode();
+    }
+
+    // 봉화탑과 도공 작업장, 포목 시장. 선택 조경은 하지 않아도 끝난다
+    [UnityTest]
+    public IEnumerator BeaconToClothMarketRunFromBoardToReward()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        yield return FinishStable("35", "70", "71");
+        yield return RunFromBoardToReward("35", 93, 35);
+        yield return RunFromBoardToReward("70", 36, 47);
+        yield return RunFromBoardToReward("71", 45, 45);
+        yield return new ExitPlayMode();
+    }
+
+    // 접시처럼 옮기는 물건을 든 채 현장을 떠나도 집까지 따라오지 않는다
+    [UnityTest]
+    public IEnumerator CarriedCrateStaysInTheField()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        yield return FinishStable("08", "35");
+        foreach (string id in new[] { "08", "35" })
+        {
+            var quest = QuestManager.Instance;
+            var hands = Object.FindAnyObjectByType<PlayerHands>();
+            var cycle = Object.FindAnyObjectByType<WorkCycle>();
+            Assert.IsTrue(quest.Accept(id).Ok);
+            yield return WaitFor(EQuestPhase.Working);
+            HandItem crate = Object.FindAnyObjectByType<QuestField>().GetComponentsInChildren<HandItem>().Single(_item => _item.Kind == HandItem.EKind.Crate);
+            Call(hands, "PickUp", crate);
+            Assert.IsNull(crate.transform.parent, "드는 동안에는 현장 밖에 있다");
+            quest.ReportFieldClean();
+            Call(cycle, "Finish");
+            Call(cycle, "CloseResult");
+            yield return WaitFor(EQuestPhase.Board);
+            yield return null;
+            Assert.IsTrue(crate == null, id + ": 들고 있던 물건이 현장과 함께 치워진다");
+            Assert.IsTrue(IsBareHanded());
+        }
+        yield return new ExitPlayMode();
+    }
+
     private static IEnumerator RunFromBoardToReward(string _id, int _count, int _reward)
     {
         var quest = QuestManager.Instance;
@@ -1173,7 +1253,9 @@ public sealed class WorkCycleTests
         TurnSheet();
         Assert.AreEqual("05,06,07,09,11,12,23,24,25,40,53,59", VisiblePapers(), "R을 누르면 다음 장이 보인다");
         TurnSheet();
-        Assert.AreEqual("26,27,28,29,30,31,44,46,47,48,52", VisiblePapers(), "셋째 장까지 넘어간다");
+        Assert.AreEqual("08,26,27,28,29,30,31,44,46,47,48,52", VisiblePapers(), "셋째 장이 이어진다");
+        TurnSheet();
+        Assert.AreEqual("33,34,35,36,70,71", VisiblePapers(), "넷째 장까지 넘어간다");
         TurnSheet();
         Assert.AreEqual("03,04,16,18,19,21,22,32,64,65,66", VisiblePapers(), "마지막 장 다음은 첫 장이다");
         Assert.IsTrue(AcceptByAiming("16"), "마구간을 한 번만 끝내도 필경소를 수락한다");
@@ -1475,8 +1557,8 @@ public sealed class WorkCycleTests
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
         // 씬에 배치한 원본만 남고 사본과 주운 쓰레기는 쌓이지 않는다
-        Assert.AreEqual(35, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
-        Assert.AreEqual(480, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
+        Assert.AreEqual(42, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
+        Assert.AreEqual(610, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
         Assert.AreEqual(0, BundleCount());
         Assert.AreEqual(0, BagCount());
     }
