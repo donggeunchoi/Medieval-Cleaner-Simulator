@@ -51,7 +51,11 @@ public sealed class FieldPreview : MonoBehaviour
         var letter = ReadLetter();
         details.SetActive(false);
         var eyes = exteriorCamera ? exteriorCamera.transform : hands.transform;
-        loading.Begin(letter, eyes, () => details.SetActive(true), () =>
+        loading.Begin(letter, eyes, () =>
+        {
+            details.SetActive(true);
+            return details;
+        }, () =>
         {
             place.text = letter.Place;
             area.text = exteriorCamera ? $"의뢰지 외관  ·  {letter.Id}" : $"의뢰 현장  ·  {letter.Id}";

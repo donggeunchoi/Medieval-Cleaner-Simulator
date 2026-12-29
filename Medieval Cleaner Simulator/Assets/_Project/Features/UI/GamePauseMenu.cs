@@ -1,0 +1,171 @@
+using System;
+using UnityEngine;
+using UnityEngine.UI;
+using Core.Managers;
+
+public sealed class GamePauseMenu : MonoBehaviour
+{
+    [SerializeField] private GameObject main;
+    [SerializeField] private GameObject settings;
+    [SerializeField] private GameObject confirmation;
+    [SerializeField] private Button resume;
+    [SerializeField] private Button abandon;
+    [SerializeField] private Image abandonBorder;
+    [SerializeField] private Text abandonLabel;
+    [SerializeField] private Button options;
+    [SerializeField] private Button quit;
+    [SerializeField] private Button cancel;
+    [SerializeField] private Button confirm;
+    [SerializeField] private Button back;
+    [SerializeField] private Slider volume;
+    [SerializeField] private Slider sensitivity;
+    [SerializeField] private Text volumeValue;
+    [SerializeField] private Text sensitivityValue;
+    [SerializeField] private Text question;
+    [SerializeField] private Text detail;
+    [SerializeField] private Text action;
+
+    private FirstPersonPlayer player;
+    private Action<bool> closed;
+    private float previousTimeScale;
+    private Color borderColor;
+    private Color fillColor;
+    private Color labelColor;
+    private bool quitting;
+    private int openedFrame;
+
+    private void Awake()
+    {
+        borderColor = abandonBorder.color;
+        fillColor = abandon.targetGraphic.color;
+        labelColor = abandonLabel.color;
+        resume.onClick.AddListener(() => Close(false));
+        abandon.onClick.AddListener(() => Ask(false));
+        options.onClick.AddListener(ShowSettings);
+        quit.onClick.AddListener(() => Ask(true));
+        cancel.onClick.AddListener(Back);
+        confirm.onClick.AddListener(Confirm);
+        back.onClick.AddListener(Back);
+        volume.onValueChanged.AddListener(SetVolume);
+        sensitivity.onValueChanged.AddListener(SetSensitivity);
+    }
+
+    internal void Open(FirstPersonPlayer _player, bool _canAbandon, Action<bool> _closed)
+    {
+        player = _player;
+        closed = _closed;
+        previousTimeScale = Time.timeScale;
+        openedFrame = Time.frameCount;
+        Time.timeScale = 0f;
+        main.SetActive(true);
+        settings.SetActive(false);
+        confirmation.SetActive(false);
+        gameObject.SetActive(true);
+        abandon.interactable = _canAbandon;
+        abandonBorder.color = _canAbandon ? borderColor : new Color32(104, 104, 104, 255);
+        abandon.targetGraphic.color = _canAbandon ? fillColor : new Color32(54, 54, 54, 255);
+        abandonLabel.color = _canAbandon ? labelColor : new Color32(185, 185, 185, 255);
+        Cursor.lockState = CursorLockMode.None;
+        Cursor.visible = true;
+    }
+
+    internal void HandleInput(bool _escape, bool _use)
+    {
+        if (Time.frameCount == openedFrame)
+        {
+            return;
+        }
+        if (_escape)
+        {
+            Back();
+        }
+        else if (_use && confirmation.activeSelf)
+        {
+            Confirm();
+        }
+    }
+
+    private void ShowSettings()
+    {
+        main.SetActive(false);
+        settings.SetActive(true);
+        volume.SetValueWithoutNotify(AudioListener.volume * 100f);
+        sensitivity.SetValueWithoutNotify(player.LookSensitivity * 100f);
+        volumeValue.text = $"{volume.value:0}%";
+        sensitivityValue.text = $"{sensitivity.value:0}%";
+    }
+
+    private void SetVolume(float _value)
+    {
+        AudioListener.volume = _value / 100f;
+        volumeValue.text = $"{_value:0}%";
+        PlayerPrefs.SetInt(LobbyUIManagers.MasterKey, Mathf.RoundToInt(_value));
+    }
+
+    private void SetSensitivity(float _value)
+    {
+        player.LookSensitivity = _value / 100f;
+        sensitivityValue.text = $"{_value:0}%";
+    }
+
+    private void Ask(bool _quit)
+    {
+        if (!_quit && !abandon.interactable)
+        {
+            return;
+        }
+        quitting = _quit;
+        question.text = _quit ? "게임을 종료하시겠습니까?" : "의뢰를 포기하시겠습니까?";
+        detail.text = _quit ? "현재 플레이가 종료됩니다." : "이번 진행 상황과 보상은 남지 않습니다.\n같은 의뢰를 다시 수락할 수 있습니다.";
+        action.text = _quit ? "게임 종료" : "의뢰 포기";
+        main.SetActive(false);
+        confirmation.SetActive(true);
+    }
+
+    private void Confirm()
+    {
+        if (!confirmation.activeSelf)
+        {
+            return;
+        }
+        if (quitting)
+        {
+            LobbyUIManagers.ExitGame();
+            return;
+        }
+        Close(true);
+    }
+
+    private void Back()
+    {
+        if (main.activeSelf)
+        {
+            Close(false);
+            return;
+        }
+        if (settings.activeSelf)
+        {
+            PlayerPrefs.Save();
+        }
+        settings.SetActive(false);
+        confirmation.SetActive(false);
+        main.SetActive(true);
+    }
+
+    private void Close(bool _abandon)
+    {
+        Action<bool> callback = closed;
+        gameObject.SetActive(false);
+        callback?.Invoke(_abandon);
+    }
+
+    private void OnDisable()
+    {
+        if (closed != null)
+        {
+            Time.timeScale = previousTimeScale;
+            closed = null;
+            player = null;
+        }
+    }
+}

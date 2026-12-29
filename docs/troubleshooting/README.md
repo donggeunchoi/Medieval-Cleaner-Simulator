@@ -71,3 +71,5 @@
 | 의뢰 게시판 | 다가서면 가장자리 의뢰서가 HUD에 가려짐 | [의뢰서 자리 조정](board-letter-behind-hud.md) |
 | 첫 아침 | 청결도 숫자 잘림 | [청결도 표시 폭](tutorial-cleanliness-label.md) |
 | 의뢰 로딩 통합 | 두 PR 추가 항목은 16개인데 검사 기대값은 15개로 자동 병합 | [로딩 항목 수 검사](loading-count-after-merge.md) |
+
+- [현장 자원 준비 전 로딩 종료](field-loading-readiness.md)

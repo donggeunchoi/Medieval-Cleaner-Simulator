@@ -15,7 +15,7 @@ public sealed class QuestLoadingView : MonoBehaviour
         [SerializeField] internal Texture2D second;
     }
 
-    private enum Step { Departing, Activating, Positioning, Rendering, Ready }
+    private enum Step { Departing, Activating, Preparing, Rendering, Ready }
 
     [SerializeField] private CanvasGroup panel;
     [SerializeField] private RawImage background;
@@ -30,18 +30,22 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     // 첫 아침과 정식 의뢰의 화면이 달라도 같은 현장은 직전 구도와 교대한다.
     private static readonly Dictionary<string, bool> lastView = new Dictionary<string, bool>();
-    private const float RenderTimeout = 15f;
+    private FieldAssets assets;
+    private int lastPercent;
     private const float FadeDuration = 0.4f;
     private Transform eyes;
-    private Action activate;
+    private Func<GameObject> activate;
     private Action position;
     private Step step;
     private float elapsed;
     private bool preview;
     private bool rendered;
 
-    internal void Begin(QuestLetter _letter, Transform _eyes, Action _activate, Action _position, bool _preview = false)
+    internal void Begin(QuestLetter _letter, Transform _eyes, Func<GameObject> _activate, Action _position, bool _preview = false)
     {
+        assets ??= new FieldAssets();
+        lastPercent = -1;
+        rendered = false;
         preview = _preview;
         eyes = _eyes;
         activate = _activate;
@@ -75,6 +79,7 @@ public sealed class QuestLoadingView : MonoBehaviour
         elapsed = 0f;
         panel.alpha = preview ? 1f : 0f;
         SetStep(Step.Departing, "의뢰지로 이동 중");
+        ShowProgress();
         gameObject.SetActive(true);
     }
 
@@ -94,33 +99,48 @@ public sealed class QuestLoadingView : MonoBehaviour
             }
             case Step.Activating:
             {
-                activate();
-                SetStep(Step.Positioning, "도착 위치 설정 중");
+                GameObject root = activate();
+                if (!root)
+                {
+                    break;
+                }
+                position();
+                assets.Collect(root);
+                SetStep(Step.Preparing, "현장 자원 준비 중");
                 break;
             }
-            case Step.Positioning:
+            case Step.Preparing:
             {
-                position();
-                elapsed = 0f;
-                rendered = false;
-                SetStep(Step.Rendering, "첫 화면 렌더링 중");
-                RenderPipelineManager.endCameraRendering += OnCameraRendered;
+                bool ready = assets.Prepare();
+                ShowProgress();
+                if (ready)
+                {
+                    SetStep(Step.Rendering, "첫 화면 렌더링 중");
+                    RenderPipelineManager.endCameraRendering += OnCameraRendered;
+                }
                 break;
             }
             case Step.Rendering:
             {
-                elapsed += Time.unscaledDeltaTime;
-                if (rendered || Application.isBatchMode)
+#if UNITY_EDITOR
+                if (UnityEditor.ShaderUtil.anythingCompiling)
                 {
+                    rendered = false;
+                    break;
+                }
+#endif
+                // 창 없는 검사는 Game 뷰가 자동으로 그려지지 않는다.
+                if (!rendered && Application.isBatchMode && SystemInfo.graphicsDeviceType != GraphicsDeviceType.Null)
+                {
+                    eyes.GetComponent<Camera>().Render();
+                }
+                if (rendered || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+                {
+                    RenderPipelineManager.endCameraRendering -= OnCameraRendered;
+                    rendered = true;
+                    ShowProgress();
                     elapsed = 0f;
                     SetStep(Step.Ready, "현장 준비 완료");
-                }
-                else if (elapsed >= RenderTimeout)
-                {
-                    // 렌더 콜백 누락 시 완료를 가장하지 않고 조작을 복구한다.
-                    Debug.LogWarning("첫 화면 렌더 확인 시간 초과. 로딩 화면을 닫습니다.", this);
-                    gameObject.SetActive(false);
-                    return true;
                 }
                 break;
             }
@@ -142,30 +162,41 @@ public sealed class QuestLoadingView : MonoBehaviour
     private void SetStep(Step _step, string _message)
     {
         step = _step;
-        float fraction = (float)_step / (int)Step.Ready;
-        fill.anchorMax = new Vector2(fraction, 1f);
         status.text = _message;
-        percent.text = $"{Mathf.RoundToInt(fraction * 100f)}%";
+    }
+
+    private void ShowProgress()
+    {
+        // 마지막 한 건은 플레이어 카메라의 실제 렌더다. 올림으로 100%가 먼저 뜨지 않게 한다.
+        int value = rendered ? 100 : assets.Prepared * 100 / (assets.Total + 1);
+        if (lastPercent == value)
+        {
+            return;
+        }
+        lastPercent = value;
+        fill.anchorMax = new Vector2(value / 100f, 1f);
+        percent.text = $"{value}%";
     }
 
     private void OnCameraRendered(ScriptableRenderContext _context, Camera _camera)
     {
-        if (_camera.transform == eyes)
+        if (_camera.transform != eyes)
         {
-#if UNITY_EDITOR
-            if (preview && UnityEditor.ShaderUtil.anythingCompiling)
-            {
-                return;
-            }
-#endif
-            rendered = true;
-            RenderPipelineManager.endCameraRendering -= OnCameraRendered;
+            return;
         }
+#if UNITY_EDITOR
+        if (UnityEditor.ShaderUtil.anythingCompiling)
+        {
+            return;
+        }
+#endif
+        rendered = true;
     }
 
     private void OnDisable()
     {
         RenderPipelineManager.endCameraRendering -= OnCameraRendered;
+        assets?.Clear();
         eyes = null;
         activate = null;
         position = null;

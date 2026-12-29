@@ -113,7 +113,7 @@ public sealed class LobbyIntegrationTests
         var originals = layers.SelectMany(_name => AssetDatabase.LoadAllAssetsAtPath(root + "ForgePreview/Vectors/" + _name + ".forgelayers")).OfType<Mesh>().ToDictionary(_mesh => _mesh.name);
         Assert.AreEqual(9, originals.Count);
         ForgeVector[] vectors = ui.GetComponentsInChildren<ForgeVector>(true);
-        Assert.AreEqual(32, vectors.Length);
+        Assert.AreEqual(35, vectors.Length);
         foreach (ForgeVector graphic in vectors)
         {
             Mesh mesh = new SerializedObject(graphic).FindProperty("geometry").objectReferenceValue as Mesh;
@@ -128,6 +128,33 @@ public sealed class LobbyIntegrationTests
         {
             Assert.IsNotNull(text.font, text.name);
         }
+    }
+
+    [UnityTest]
+    public IEnumerator FirstGameCreatesSaveAndOverwriteRequiresConfirmation()
+    {
+        UserProgressTests.UseTestDirectory();
+        EditorSceneManager.OpenScene(LobbyScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        LobbyUIManagers ui = Object.FindAnyObjectByType<LobbyUIManagers>();
+        Assert.IsTrue(Field<GameObject>(ui, "saveDialog").activeSelf);
+        Field<Button>(ui, "createButton").onClick.Invoke();
+        Assert.IsTrue(System.IO.File.Exists(System.IO.Path.Combine(UserProgressTests.UseTestDirectory(), "user-progress.xml")));
+        yield return WaitForMain();
+        UserManager.Instance.AddEXP(12.5d);
+        yield return new ExitPlayMode();
+        yield return new EnterPlayMode();
+        yield return null;
+        ui = Object.FindAnyObjectByType<LobbyUIManagers>();
+        Assert.IsFalse(Field<GameObject>(ui, "saveDialog").activeSelf);
+        Field<Button>(ui, "newGameButton").onClick.Invoke();
+        Assert.IsTrue(Field<GameObject>(ui, "saveDialog").activeSelf);
+        Assert.AreEqual(12.5d, UserManager.Instance.GetEXP());
+        Field<Button>(ui, "createButton").onClick.Invoke();
+        yield return WaitForMain();
+        Assert.AreEqual(0d, UserManager.Instance.GetEXP());
+        yield return new ExitPlayMode();
     }
 
     [UnityTest]
@@ -146,6 +173,15 @@ public sealed class LobbyIntegrationTests
         Assert.IsNotNull(user);
         Assert.AreEqual(1, Object.FindObjectsByType<StoreManager>().Length);
 
+        GameObject dialog = Field<GameObject>(ui, "saveDialog");
+        Assert.IsTrue(dialog.activeSelf);
+        Assert.IsNotEmpty(Field<Text>(ui, "saveMessage").text);
+        Field<Button>(ui, "dismissButton").onClick.Invoke();
+        Assert.IsFalse(dialog.activeSelf);
+        Field<Button>(ui, "startButton").onClick.Invoke();
+        Assert.IsTrue(dialog.activeSelf);
+        Field<Button>(ui, "dismissButton").onClick.Invoke();
+        Assert.AreEqual("Lobby", SceneManager.GetActiveScene().name);
         Canvas.ForceUpdateCanvases();
         var background = ui.transform.Find("Stable background").GetComponent<RawImage>();
         Rect canvas = ui.GetComponent<RectTransform>().rect;
@@ -186,17 +222,26 @@ public sealed class LobbyIntegrationTests
         Assert.IsTrue(store.Settle(accepted.RunId, out SettleResult result).Ok);
         store.CloseResult();
         Assert.AreEqual(100, user.Gold);
+        Field<Button>(ui, "newGameButton").onClick.Invoke();
+        Assert.IsTrue(dialog.activeSelf);
+        Field<Button>(ui, "dismissButton").onClick.Invoke();
+        Assert.AreEqual(100, user.Gold);
         Field<Button>(ui, "startButton").onClick.Invoke();
+        yield return WaitForMain();
+        Assert.AreSame(store, StoreManager.Instance);
+        Assert.AreSame(user, UserManager.Instance);
+        Assert.AreEqual(100, user.Gold);
+        Assert.AreEqual(1, store.Day);
+        yield return new ExitPlayMode();
+    }
+
+    private static IEnumerator WaitForMain()
+    {
         float deadline = Time.realtimeSinceStartup + 30f;
         while (SceneManager.GetActiveScene().name != "Main" && Time.realtimeSinceStartup < deadline)
         {
             yield return null;
         }
         Assert.AreEqual("Main", SceneManager.GetActiveScene().name);
-        Assert.AreSame(store, StoreManager.Instance);
-        Assert.AreSame(user, UserManager.Instance);
-        Assert.AreEqual(100, user.Gold);
-        Assert.AreEqual(1, store.Day);
-        yield return new ExitPlayMode();
     }
 }

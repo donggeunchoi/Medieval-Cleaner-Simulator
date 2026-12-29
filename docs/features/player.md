@@ -181,3 +181,7 @@ PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에�
 ## 빵집 입장 시점
 
 [빵집 첫 방문](medieval-village.md#빵집-문-열기와-첫-방문-시점) 중에는 BakeryEntrance가 CharacterController.Move로 계단을 오르고 카메라의 수직 이동을 완화한다. FirstPersonPlayer.cs는 조작 재개 시 카메라의 현재 상하 각도를 읽는다. Main에서 연출이 끝난 뒤 마우스를 움직여 시작 전의 상하 각도로 돌아가지 않는지 확인한다.
+
+### Main 일시 정지
+
+FirstPersonPlayer.cs는 조작 중 ESC를 [일시 정지 메뉴](pause-menu.md)에 전달한다. 다른 창을 닫아 조작이 복구된 프레임에는 같은 ESC 입력을 다시 처리하지 않는다. 구독자가 없는 단독 씬에서는 기존 잠금 해제를 유지한다.
