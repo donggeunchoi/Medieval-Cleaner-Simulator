@@ -13,6 +13,8 @@
 
 ## 구성
 
+집의 마을 풍경은 `FirstMorning.prefab`의 `Home/MapBackground`에서 조정한다. 동·서쪽 창과 게시판이 없는 현관 옆 창에 맞춰 `HomeWindowVista`를 배치했다. [실내 창밖 배경과 확인 방법](daylight-backgrounds.md#공통-배경-프리팹)
+
 - 두 씬에서 `Prefabs/Tutorial/FirstMorning.prefab`을 공유한다. `Features/Environment/FirstMorning.cs`가 플레이어 입력과 시점, 수락, 암전 전환을 담당한다. 테스트 씬은 빌드에서 제외한다.
 - 확장한 CottageInterior 실내와 Blender로 제작한 `WallLetter.asset`을 사용한다. 현관 옆 게시판은 폭 2.4m이고 중앙에 의뢰서 한 장만 둔다. [게시판과 창문 겹침 해결](../troubleshooting/first-morning-board.md) 편지 본문과 목적지는 `Data/QuestLetters.csv`의 13번이다. 남문 마구간은 SouthStable 프리팹과 SouthStable_Test의 대걸레용 발굽 자국을 사용한다. 입장 전에는 마구간을 비활성화하고 도착 후에는 집을 비활성화한다. 이동 시 새 오브젝트를 만들지 않는다.
 - 수락은 이번 플레이의 AcceptedLetter에 기록한다. 보상과 도구 조건이 다른 경제 계약 ST-01은 시작하지 않는다. 은화 지급과 영구 저장은 포함하지 않는다. 씬을 다시 열면 기상부터 시작한다.
