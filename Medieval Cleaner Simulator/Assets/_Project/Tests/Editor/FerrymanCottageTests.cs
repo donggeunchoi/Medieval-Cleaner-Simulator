@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Collections.Generic;
 using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -14,6 +15,7 @@ public sealed class FerrymanCottageTests
     private const string TestScene = Folder + "FerrymanCottageInterior_Test.unity";
     private const string OutsideScene = Folder + "FerrymanCottage_Test.unity";
     private const string Main = "Assets/_Project/Scenes/Main.unity";
+    private const string FieldPrefab = "Assets/_Project/Prefabs/Quest/FerrymanCottageField.prefab";
     private const int DirtCount = 80;
     private const int PaneCount = 15;
     private const float FloorHeight = 4.4f;
@@ -236,6 +238,59 @@ public sealed class FerrymanCottageTests
         {
             Assert.Greater(Vector3.Dot(pane.transform.forward, Vector3.forward), 0.99f, pane.name);
             Assert.IsTrue(fluff.Any(_dirt => Vector3.Distance(_dirt.transform.position, pane.transform.position) < 1.4f), pane.name);
+        }
+    }
+
+    [Test]
+    public void WipedRiverGlassIsNeutralAndClearWhileUnwipedSootRemains()
+    {
+        GameObject field = PrefabUtility.LoadPrefabContents(FieldPrefab);
+        try
+        {
+            WindowDirt[] panes = field.GetComponentsInChildren<WindowDirt>(true);
+            Assert.AreEqual(PaneCount, panes.Length);
+            var block = new MaterialPropertyBlock();
+            var wipe = typeof(DirtSurface).GetMethod("Wipe", BindingFlags.Instance | BindingFlags.NonPublic);
+            Assert.IsNotNull(wipe);
+            foreach (WindowDirt pane in panes)
+            {
+                var renderer = pane.GetComponent<MeshRenderer>();
+                renderer.GetPropertyBlock(block);
+                var mask = (Texture2D)block.GetTexture("_MainTex");
+                wipe.Invoke(pane, new object[] { Vector2.zero, Vector2.zero, 0.15f });
+                var cleaned = (Color32)mask.GetPixel(mask.width / 2, mask.height / 2);
+                Assert.LessOrEqual(cleaned.a, 3, pane.name);
+                Assert.AreEqual(cleaned.r, cleaned.g, pane.name);
+                Assert.AreEqual(cleaned.g, cleaned.b, pane.name);
+                Assert.IsTrue(mask.GetPixels32().Any(_pixel => _pixel.a > 30), pane.name);
+                Assert.IsTrue(renderer.enabled, pane.name);
+            }
+        }
+        finally
+        {
+            PrefabUtility.UnloadPrefabContents(field);
+        }
+    }
+
+    [Test]
+    public void ShuttersShareTheWindowPanoramaOnBothFloors()
+    {
+        GameObject field = AssetDatabase.LoadAssetAtPath<GameObject>(FieldPrefab);
+        Transform window = field.transform.Find("River window parallax");
+        Material panorama = window.GetComponent<MeshRenderer>().sharedMaterial;
+        string[] walls = { "Hall walls", "Store walls", "Boat walls", "Landing walls", "Lantern walls", "Loft walls" };
+        MeshRenderer[] renderers = field.GetComponentsInChildren<MeshRenderer>(true);
+        foreach (string name in walls)
+        {
+            MeshRenderer wall = renderers.Single(_renderer => _renderer.name == name);
+            Material shutter = wall.sharedMaterials.Single(_material => _material.parent == panorama);
+            Vector3 offset = shutter.GetVector("_LocalOffset");
+            Assert.That(Vector3.Distance(offset, window.InverseTransformPoint(wall.transform.position)), Is.LessThan(0.002f), name);
+            foreach (string layer in new[] { "_Bank", "_Village", "_Hills" })
+            {
+                Assert.IsNotNull(panorama.GetTexture(layer), layer);
+                Assert.AreEqual(panorama.GetTexture(layer), shutter.GetTexture(layer), name);
+            }
         }
     }
 

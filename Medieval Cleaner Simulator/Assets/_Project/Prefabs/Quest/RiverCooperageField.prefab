@@ -38,6 +38,7 @@ Transform:
   - {fileID: 6641346893818985714}
   - {fileID: 6013109091028623711}
   - {fileID: 443148962055034585}
+  - {fileID: 7373508645097749346}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4456201161518900949
@@ -296,7 +297,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 1
 --- !u!1 &2567894945928174606
 GameObject:
@@ -423,7 +424,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 0
 --- !u!1 &2717848417454677465
 GameObject:
@@ -550,7 +551,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 0
 --- !u!1 &2820200966041493608
 GameObject:
@@ -677,7 +678,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 0
 --- !u!1 &4523331353538428489
 GameObject:
@@ -804,7 +805,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 0
 --- !u!1 &5065474337762989597
 GameObject:
@@ -1046,7 +1047,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 1
 --- !u!1 &6586163446014309683
 GameObject:
@@ -1344,7 +1345,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 1
 --- !u!1 &7988080344745165677
 GameObject:
@@ -1502,7 +1503,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: cc5826b5de72b5f4785511de19c3ec10, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::WindowDirt
-  stain: 0
+  stain: 4
   variation: 1
 --- !u!1001 &67456899733916735
 PrefabInstance:
@@ -2211,6 +2212,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 17a7c5aaa3c297c4083e462a995bf112, type: 3}
       propertyPath: m_Name
       value: River and far bank
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 17a7c5aaa3c297c4083e462a995bf112, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -8824,3 +8829,33 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+--- !u!1001 &301982433680039241
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1118563751662308552}
+    m_Modifications:
+    - target: {fileID: 4591366546921201802, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Name
+      value: Daylight panorama
+      objectReference: {fileID: 0}
+    - target: {fileID: 6107248952278710477, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 6e23c577b1df51a4bbf39bea59118691, type: 2}
+    - target: {fileID: 1853344355644834178, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Materials.Array.data[0]
+      value:
+      objectReference: {fileID: 2100000, guid: 79095ff2d3be5357bb86ef597d8a61ef, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+--- !u!4 &7373508645097749346 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7089559062336677419, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+  m_PrefabInstance: {fileID: 301982433680039241}
+  m_PrefabAsset: {fileID: 0}

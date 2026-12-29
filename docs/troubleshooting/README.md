@@ -15,11 +15,14 @@
 | 바닥 오염 | 브랜치를 합친 뒤 프리팹의 오염 종류가 다른 것으로 바뀜 | [오염 종류 번호 맞추기](residue-number-shift.md) |
 | 바닥 오염 | 벽과 가구에 붙은 오염이 보이지만 조준이 닿지 않음 | [충돌체보다 앞에 두기](dirt-behind-collider.md) |
 | 바닥 오염 | 천장 구석의 거미줄이 보이지만 조준이 닿지 않음 | [손이 닿는 높이에 두기](dirt-out-of-reach.md) |
+| 낮 배경 | 창밖 버드나무 단면과 2층의 이중 수면 | [연속 원화와 시차](daylight-stacked-river.md) |
 | 물레방앗간 | 밀가루가 파란 물처럼 보임 | [추가 조명 반영](flour-looks-like-water.md) |
 | 기사 훈련장, 양봉장 | 돌길이 만나는 바닥이 톱니처럼 자글거림 | [겹친 돌판 자르기](paving-slab-flicker.md) |
 | 도구 상점 통합 | 새 HUD 제어용 Inspector 참조 누락 | [상점 HUD 연결](tool-shop-hud-references.md) |
 | 4성 현장 | 로딩 도중 종료할 때 PlayerHands 참조 오류 | [종료 시 조작 복원](field-preview-exit.md) |
 | 32번 의뢰 | 생선 창고 통로와 양탄자 오염 겹침 | [통로와 양탄자](ferryman-aisles-and-rug.md) |
+| 32번 의뢰 | 창을 닦아도 강 건너 풍경에 청록색 막이 남음 | [유리의 푸른 막](ferryman-window-blue-tint.md) |
+| 32번 의뢰 | 배 작업장 양개문 아래에 푸른 띠가 보임 | [문 아래 강변 배경](ferryman-boat-door-gap.md) |
 | 의뢰 완료 | Esc로 결과를 닫지 못함 | [복귀 입력](quest-result-escape.md) |
 | 의뢰 정산 | 미완료 보상 지급과 새 게임 HUD 잔존 | [정산 순서와 초기화](quest-settlement-order.md) |
 | Unity 검색 | 검증 사본 시작 시 SearchDatabase 인덱스 범위 예외 | [검색 인덱스 설정](editor-search-index.md) |

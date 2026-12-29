@@ -71,6 +71,7 @@
   - [별 2개 의뢰 32·65번 오염](two-star-quests.md)
   - [별 3개 의뢰 33번 오염](three-star-quests.md)
   - [환경](environment.md)
+    - [낮 현장의 360° 배경과 씬별 촬영본](daylight-backgrounds.md)
     - [버들나루 마을 배치와 VARCO 3D 제작안](medieval-village.md)
     - [마을 도구 상점](tool-shop.md)
     - [가시성·오브젝트 풀링 개발 기준](visual-effects.md)

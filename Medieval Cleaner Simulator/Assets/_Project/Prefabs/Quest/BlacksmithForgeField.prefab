@@ -1236,6 +1236,7 @@ Transform:
   - {fileID: 4914383662048085607}
   - {fileID: 2062338789618145269}
   - {fileID: 3188673582002385873}
+  - {fileID: 7373508645097749346}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!114 &4213800611772582013
@@ -2737,6 +2738,10 @@ PrefabInstance:
     - target: {fileID: 919132149155446097, guid: 5d3ef6ea135a14d41b39f1f034ff808c, type: 3}
       propertyPath: m_Name
       value: Town wall and street
+      objectReference: {fileID: 0}
+    - target: {fileID: 919132149155446097, guid: 5d3ef6ea135a14d41b39f1f034ff808c, type: 3}
+      propertyPath: m_IsActive
+      value: 0
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
@@ -9368,3 +9373,29 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+--- !u!1001 &301982433680039241
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 1921294799612907763}
+    m_Modifications:
+    - target: {fileID: 4591366546921201802, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Name
+      value: Daylight panorama
+      objectReference: {fileID: 0}
+    - target: {fileID: 6107248952278710477, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+      propertyPath: m_Mesh
+      value:
+      objectReference: {fileID: 4300000, guid: 4eca8c1be0f7511a9f23713cdfe13711, type: 2}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+--- !u!4 &7373508645097749346 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 7089559062336677419, guid: a92bef889e584c95aef3216a6d036e38, type: 3}
+  m_PrefabInstance: {fileID: 301982433680039241}
+  m_PrefabAsset: {fileID: 0}
