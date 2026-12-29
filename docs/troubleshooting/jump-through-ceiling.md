@@ -28,4 +28,6 @@ MapBoundaryTests가 두 가지를 검사한다.
 
 새 현장을 Main에 연결하면 첫 번째 검사가 그 현장도 자동으로 확인한다. 천장이나 지붕 모델에는 충돌체를 붙인다.
 
+2026-12-29에 점프를 삭제해 두 검사를 걷기와 달리기 기준인 `NoPlaceLetsThePlayerLeaveTheMap`, `RunningOffHomeFurniture_StaysInside`로 바꿨다. 붙여 둔 충돌체와 바깥 벽은 그대로 둔다.
+
 [플레이어 이동](../features/player.md) · [현장 배치](../features/environment.md) · [오류 해결 기록 목차](README.md)

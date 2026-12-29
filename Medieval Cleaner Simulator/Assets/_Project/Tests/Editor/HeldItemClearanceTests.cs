@@ -81,7 +81,7 @@ public sealed class HeldItemClearanceTests
     }
 
     [UnityTest]
-    public IEnumerator CanBackAwayAfterJumpingAtTroughCorner()
+    public IEnumerator CanBackAwayAfterLandingOnTroughCorner()
     {
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/TestScenes/SouthStable_Test.unity");
         yield return new EnterPlayMode();
@@ -98,9 +98,9 @@ public sealed class HeldItemClearanceTests
             controller.enabled = true;
             Physics.SyncTransforms();
             MethodInfo move = typeof(FirstPersonPlayer).GetMethod("Move", Hidden);
-            void Step(Vector2 _direction, bool _jump = false)
+            void Step(Vector2 _direction)
             {
-                move.Invoke(player, new object[] { _direction, false, _jump, false });
+                move.Invoke(player, new object[] { _direction, false, false });
             }
 
             for (int i = 0; i < 15; i++)
@@ -108,9 +108,13 @@ public sealed class HeldItemClearanceTests
                 Step(Vector2.zero);
             }
             Assert.IsTrue(controller.isGrounded);
+            // 물통보다 높은 곳에서 떨어지며 모서리에 올라선다
+            controller.enabled = false;
+            player.transform.position += Vector3.up * 1.2f;
+            controller.enabled = true;
             for (int i = 0; i < 32; i++)
             {
-                Step(Vector2.up, i == 0);
+                Step(Vector2.up);
             }
             Assert.Greater(player.transform.position.y, 0.7f);
             for (int i = 0; i < 60; i++)

@@ -23,11 +23,12 @@ FirstPersonPlayer.cs는 커서를 다시 잠글 때 카메라의 수평 위치�
 - [낮은 천장 밑에서 점프하면 뜬 채로 이동하는 문제](../troubleshooting/jump-ceiling-float.md)
 - [가구에서 점프하면 천장을 뚫고 맵 밖으로 나가는 문제](../troubleshooting/jump-through-ceiling.md)
 
-## 점프, 달리기, 앉기
+## 달리기, 앉기
 
-- FirstPersonPlayer.cs에서 CharacterController.Move로 수평 이동과 중력을 함께 처리한다. Inspector의 Run Speed, Jump Height, Crouch Speed, Crouch Height로 조절한다.
-- Player_Test에서 WASD와 좌우 Shift 중 하나를 함께 누르면 5.5m/s로 달리고 놓으면 걷는다. Space를 누르면 서 있는 지상에서 1.2m 점프한다. 공중에서 다시 누르거나 계속 누르고 있어도 추가 점프하지 않는다.
-- C를 한 번 누르면 키를 놓아도 높이 1.1m, 눈높이 0.9m로 앉는다. Shift를 함께 눌러도 1.5m/s로 이동하며 점프하지 않는다. C를 다시 누르면 머리 위 공간이 확보되는 즉시 일어난다.
+- FirstPersonPlayer.cs에서 CharacterController.Move로 수평 이동과 중력을 함께 처리한다. Inspector의 Run Speed, Crouch Speed, Crouch Height로 조절한다.
+- Player_Test에서 WASD와 좌우 Shift 중 하나를 함께 누르면 5.5m/s로 달리고 놓으면 걷는다. 점프는 2026-12-29에 삭제해 Space를 눌러도 움직이지 않는다. 아래 점프 기록은 삭제 전 결과다.
+- C를 한 번 누르면 키를 놓아도 높이 1.1m, 눈높이 0.9m로 앉는다. Shift를 함께 눌러도 1.5m/s로 이동한다. C를 다시 누르면 머리 위 공간이 확보되는 즉시 일어난다. 앉고 설 때 눈높이는 0.3초에 걸쳐 부드럽게 바뀌며 Inspector의 Crouch Seconds로 조절한다. 앉을 때는 충돌 크기도 눈높이를 따라 줄고, 일어설 때는 머리 위 공간을 확인한 뒤 바로 커진다.
+- 작은 솔로 바닥 오염을 닦는 동안에는 자동으로 앉고 버튼을 놓으면 일어선다. C로 이미 앉아 있었다면 계속 앉아 있다. [조건과 검증](cleaning.md)
 - 임시 프로젝트에서 60fps Play 모드로 이동 메서드에 입력값을 전달했다. 대각선 달리기 0.5초에 약 2.74m 이동했고 공중 재입력에도 약 1.2m 상승 후 착지했다. 앉은 상태에서 점프가 차단됐고 임시 천장 아래에서 C를 놓아도 높이가 유지됐다. 천장을 제거하자 키 1.8m와 눈높이 1.6m로 복귀했다. 실제 키보드 및 새 Input System 입력은 미검증이다.
 
 ## 임시 손 모델
@@ -52,7 +53,7 @@ FirstPersonPlayer.cs와 PlayerHands.cs는 창문 확대 중 이동과 시점 회
 
 PlayerHands.cs는 카메라 아래 BareGrip을 사용하고 운반, 도구 사용, 창문 확대 중에는 숨긴다. FirstPersonPlayer.cs에서 이동 후 실제 속도와 접지 상태를 BareArms.cs에 전달한다. 정지 상태에는 작은 호흡 동작을 적용하고 이동 시 양팔을 교대로 흔든다. 달리면 보폭과 흔들림이 커지고 앉으면 손이 내려간다. 점프 시 양팔을 들고 낙하 속도에 따라 착지 반동을 준다.
 
-Player_Test에서 빈손으로 WASD, Shift, Space, C를 사용한다. Unity 6000.4.0f1 Play 모드에서 이동 메서드에 60fps로 입력을 전달해 정지, 걷기, 달리기, 점프, 착지, 앉기를 렌더링했다. 대걸레와 시체 운반 중 맨손 숨김 및 해제 후 복귀를 확인했다. 실제 키보드 입력은 별도로 확인하지 않았다.
+Player_Test에서 빈손으로 WASD, Shift, C를 사용한다. Unity 6000.4.0f1 Play 모드에서 이동 메서드에 60fps로 입력을 전달해 정지, 걷기, 달리기, 점프, 착지, 앉기를 렌더링했다. 대걸레와 시체 운반 중 맨손 숨김 및 해제 후 복귀를 확인했다. 실제 키보드 입력은 별도로 확인하지 않았다.
 
 ## 공용 Unity 프로젝트에 통합
 
@@ -169,7 +170,7 @@ PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에�
 ### 남문 마구간 충돌 검사
 
 - `SouthStable.prefab`의 말은 몸통 상자 밖으로 나온 부분까지 정적 메시로 막는다. `HeldItemClearance.cs`는 도구 부품의 각 구간을 감싸는 구로 검사한다. [말과 도구 관통 검사](../troubleshooting/held-item-wall-clipping.md)
-- 물통의 바닥부터 테두리까지 하나의 상자로 덮고 벽 쪽 틈을 닫았다. `SouthStable_Test`에서 건초 옆 물통 모서리로 점프한 뒤 뒤로 걸어서 벗어나는지 확인한다. [착지 검사와 재현 한계](../troubleshooting/stable-trough-corner.md)
+- 물통의 바닥부터 테두리까지 하나의 상자로 덮고 벽 쪽 틈을 닫았다. `SouthStable_Test`에서 건초 옆 물통 모서리에 떨어진 뒤 뒤로 걸어서 벗어나는지 확인한다. [착지 검사와 재현 한계](../troubleshooting/stable-trough-corner.md)
 - `HeldItemClearanceTests.cs`에서 빈 공간, 얇은 장애물, 말 뒤쪽, 물통 착지 후 후진을 검사한다. Unity 6000.4.0f1 EditMode에서 HeldItemClearanceTests와 FieldMixTests 21건 모두 통과했다.
 
 ### 벽 앞의 손과 도구

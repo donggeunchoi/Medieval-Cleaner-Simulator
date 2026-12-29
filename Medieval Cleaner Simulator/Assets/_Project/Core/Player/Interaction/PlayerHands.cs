@@ -28,7 +28,7 @@ public sealed class PlayerHands : MonoBehaviour
     internal float PracticeReach { get; set; }
     private WindowCleaning window;
     // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
-    internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip);
+    internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip, wheelMenu.Cloth);
     private HandItem target;
     private PullAway pull;
     private float holdTime;
@@ -83,6 +83,7 @@ public sealed class PlayerHands : MonoBehaviour
         RenderPipelineManager.beginCameraRendering -= DrawGlow;
         charging = false;
         wheelMenu.Close();
+        wheelMenu.EndStroke();
         window?.Restore();
         bareGrip.gameObject.SetActive(false);
         glow.Dispose();
@@ -531,6 +532,12 @@ public sealed class PlayerHands : MonoBehaviour
     // 도구도 물건도 들지 않아 실습 도구를 잡을 수 있는 상태
     internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
     internal int LitterCount => bag.Count;
+    internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
+
+    internal bool TryAim(out RaycastHit _hit)
+    {
+        return wheelMenu.TryAim(out _hit);
+    }
 
     // 의뢰를 마치고 현장을 떠날 때 부른다. 쓰던 도구와 보따리를 치우고 맨손으로 돌아간다
     internal void EmptyHands()

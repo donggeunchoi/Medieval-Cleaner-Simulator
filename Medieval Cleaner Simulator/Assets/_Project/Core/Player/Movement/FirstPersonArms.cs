@@ -17,6 +17,10 @@ public sealed class FirstPersonArms : MonoBehaviour
         [SerializeField] private Vector3 pole;
         [SerializeField] private Transform[] targets;
         [SerializeField] private Transform openTarget;
+        // 천을 눌러 닦을 때의 손바닥 자리. 표식의 앞쪽이 누르는 방향, 위쪽이 손끝 방향이다.
+        [SerializeField] private Transform palmTarget;
+        [SerializeField] private Vector3 palmAxis = Vector3.back;
+        [SerializeField] private Vector3 fingerAxis = Vector3.up;
         [SerializeField] private Transform[] fingers;
         [SerializeField] private Quaternion[] openFingers;
 
@@ -46,7 +50,7 @@ public sealed class FirstPersonArms : MonoBehaviour
             gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
@@ -61,7 +65,7 @@ public sealed class FirstPersonArms : MonoBehaviour
                 return;
             }
 
-            BendFingers(target, _gripping);
+            BendFingers(target, _gripping, _press);
 
             // 쥔 손의 막대 축을 표식의 위쪽에 맞추고, 아래팔은 어깨 쪽을 향하게 돌린다.
             Vector3 axis = hand.TransformDirection(gripAxis);
@@ -71,6 +75,13 @@ public sealed class FirstPersonArms : MonoBehaviour
             Quaternion turn = Quaternion.LookRotation(target.up, toShoulder) * Quaternion.Inverse(Quaternion.LookRotation(axis, toForearm));
             Quaternion handGoal = turn * hand.rotation;
             Vector3 handPosition = target.position + turn * (hand.position - center);
+            if (_press > 0f)
+            {
+                Quaternion palm = Quaternion.LookRotation(palmTarget.forward, palmTarget.up) * Quaternion.Inverse(Quaternion.LookRotation(palmAxis, fingerAxis));
+                Vector3 palmPosition = palmTarget.position + palm * Quaternion.Inverse(hand.rotation) * (hand.position - center);
+                handGoal = Quaternion.Slerp(handGoal, palm, _press);
+                handPosition = Vector3.Lerp(handPosition, palmPosition, _press);
+            }
 
             // 팔이 닿지 않으면 화면 밖의 어깨를 손 쪽으로 밀어 준다.
             float reach = (upperLength + foreLength) * _reachRatio;
@@ -105,14 +116,14 @@ public sealed class FirstPersonArms : MonoBehaviour
         }
 
         // 맨손일 때만 손가락을 편다. 도구로 바꿀 때는 자루가 손가락을 뚫지 않도록 바로 쥔다.
-        private void BendFingers(Transform _target, bool _gripping)
+        private void BendFingers(Transform _target, bool _gripping, float _press)
         {
             float goal = _target == openTarget && !_gripping ? 1f : 0f;
             Openness = _target == lastTarget ? Mathf.MoveTowards(Openness, goal, Time.deltaTime * FingerSpeed) : goal;
             lastTarget = _target;
             for (int i = 0; i < fingers.Length; i++)
             {
-                fingers[i].localRotation = Quaternion.Slerp(gripFingers[i], openFingers[i], Openness);
+                fingers[i].localRotation = Quaternion.Slerp(gripFingers[i], openFingers[i], Mathf.Max(Openness, _press));
             }
         }
 
@@ -135,6 +146,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     [SerializeField] private Transform view;
     [SerializeField] private PlayerHands hands;
+    [SerializeField] private WipingCloth cloth;
     [SerializeField, Range(0.5f, 1f)] private float reachRatio = 0.95f;
     [SerializeField, Range(0f, 1f)] private float twistShare = 0.6f;
     [SerializeField] private Arm left = new Arm();
@@ -151,7 +163,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips);
-        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled ? cloth.Pressure : 0f);
     }
 }

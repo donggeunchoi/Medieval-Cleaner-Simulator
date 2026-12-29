@@ -21,8 +21,10 @@ public sealed class ToolWheel : MonoBehaviour
 
     [SerializeField] private Texture2D[] faces;
     [SerializeField] private Transform mopGrip;
+    [SerializeField] private MopFoam mopFoam;
     [SerializeField] private Transform brushGrip;
     [SerializeField] private Transform clothGrip;
+    [SerializeField] private WipingCloth cloth;
     [SerializeField, Min(0.1f)] private float floorCleaningSeconds = 3f;
     [Header("등급 순서: 기본, 슈퍼, 울트라, 슈퍼울트라")]
     [SerializeField] private float[] tierSpeeds = { 1f, 1.5f, 2f, 3f };
@@ -44,6 +46,7 @@ public sealed class ToolWheel : MonoBehaviour
     private const int count = 5;
     private ETool equipped;
     internal Transform ClothGrip => clothGrip;
+    internal WipingCloth Cloth => cloth;
     internal bool CanWashWindow => activeGrip == null || activeGrip == clothGrip;
     private const float reach = 2.5f;
     private Transform floorGrip;
@@ -56,6 +59,12 @@ public sealed class ToolWheel : MonoBehaviour
     // BroomGrip 원점에서 솔 끝까지의 길이. 등급 모델도 같다
     private const float broomHalf = 0.75f;
     private float extension;
+    // 발보다 이만큼 넘게 높으면 상자나 가구 위의 오염으로 본다. 계단 한 단은 바닥에 포함한다.
+    private const float floorHeight = 0.3f;
+    private CharacterController body;
+    private bool? scrubbedFloor;
+    // 작은 솔로 바닥의 오염을 닦는 중이면 버튼을 놓을 때까지 참이다.
+    internal bool ScrubbingFloor { get; private set; }
 
     private const float directionThreshold = 1.5f;
     // Wheel0~4.png(1536×1536)에서 원의 중심 (768, 1088)을 왼쪽 위 기준 비율로 나타낸다
@@ -68,6 +77,11 @@ public sealed class ToolWheel : MonoBehaviour
     internal bool IsOpen { get; private set; }
     internal ETool Selection { get; private set; }
     internal bool HasWipingTool => activeGrip != null;
+
+    private void Awake()
+    {
+        body = GetComponentInParent<CharacterController>();
+    }
 
     private ToolTierLook LookOf(ETool _tool)
     {
@@ -159,6 +173,7 @@ public sealed class ToolWheel : MonoBehaviour
         if (activeGrip != null)
         {
             activeGrip.localPosition = restPosition;
+            cloth.Press(false);
             activeGrip.gameObject.SetActive(false);
         }
 
@@ -190,6 +205,7 @@ public sealed class ToolWheel : MonoBehaviour
         }
         extension = 0f;
         cycle = 0f;
+        ScrubbingFloor = false;
     }
 
     internal void Sweep(Transform _grip, bool _use)
@@ -218,9 +234,10 @@ public sealed class ToolWheel : MonoBehaviour
 
         cycle += Time.deltaTime * strokeSpeed;
         float weight = Mathf.SmoothStep(0f, 1f, extension);
+        float push = 0f;
         if (mop)
         {
-            PushMop(_grip, weight);
+            push = PushMop(_grip, weight);
         }
         else
         {
@@ -232,16 +249,22 @@ public sealed class ToolWheel : MonoBehaviour
             return;
         }
 
+        if (mop && TryAim(out RaycastHit hit))
+        {
+            bool onDirt = hit.collider.TryGetComponent(out FloorDirt dirt) && dirt.RequiredTool == ETool.Mop;
+            mopFoam.Rub(hit.point, transform.forward, push, tierRadii[(int)TierOf(ETool.Mop)], onDirt);
+        }
         CleanFloor(mop ? ETool.Mop : ETool.Broom);
     }
 
-    private void PushMop(Transform _grip, float _weight)
+    private float PushMop(Transform _grip, float _weight)
     {
         float stroke = Mathf.Sin(cycle);
         float push = 0.5f - 0.5f * Mathf.Cos(cycle);
         Vector3 offset = new Vector3(0.012f * stroke, 0.06f + 0.14f * push, 0.04f + 0.24f * push);
         _grip.localPosition = floorRest + offset * _weight;
         _grip.localRotation = Quaternion.AngleAxis(-stroke * 2f * _weight, Vector3.forward) * floorRotation;
+        return push;
     }
 
     // 오른쪽에서 왼쪽으로 바닥을 쓸고, 솔을 든 채 처음 자리로 돌아온다.
@@ -327,7 +350,7 @@ public sealed class ToolWheel : MonoBehaviour
         {
             if (TryAim(out RaycastHit touched) && touched.collider.TryGetComponent(out FloorDirt dirt))
             {
-                dirt.Clean(_tool, amount);
+                Clean(dirt, _tool, amount);
                 KickUpDust(_tool, dirt);
             }
             return;
@@ -341,7 +364,7 @@ public sealed class ToolWheel : MonoBehaviour
         hit.collider.TryGetComponent(out FloorDirt aimed);
         if (aimed != null)
         {
-            aimed.Clean(_tool, amount);
+            Clean(aimed, _tool, amount);
             KickUpDust(_tool, aimed);
         }
 
@@ -350,7 +373,7 @@ public sealed class ToolWheel : MonoBehaviour
         {
             if (nearby[i].TryGetComponent(out FloorDirt dirt) && dirt != aimed && CanReach(nearby[i], hit.point))
             {
-                dirt.Clean(_tool, amount);
+                Clean(dirt, _tool, amount);
             }
         }
     }
@@ -401,6 +424,25 @@ public sealed class ToolWheel : MonoBehaviour
         return kicked;
     }
 
+    private void Clean(FloorDirt _dirt, ETool _tool, float _amount)
+    {
+        // 다 닦인 오염은 꺼져서 윤곽을 읽을 수 없으므로 닦기 전에 확인한다.
+        if (scrubbedFloor == null && _tool == ETool.Brush && _dirt.RequiredTool == _tool)
+        {
+            scrubbedFloor = IsOnFloor(_dirt);
+        }
+        _dirt.Clean(_tool, _amount);
+    }
+
+    // 벽에 붙은 오염과 가구 위의 오염은 서서 닦는다.
+    private bool IsOnFloor(FloorDirt _dirt)
+    {
+        // 평면 그림과 입체 모델은 앞면의 축이 달라 회전 대신 윤곽이 납작한지로 구분한다.
+        Bounds bounds = _dirt.GetComponent<Collider>().bounds;
+        bool flat = bounds.size.y < Mathf.Min(bounds.size.x, bounds.size.z);
+        return flat && bounds.min.y - body.bounds.min.y < floorHeight;
+    }
+
     // 넓은 도구라도 벽 너머나 가구 뒤의 얼룩까지 닦지 않는다.
     private bool CanReach(Collider _dirt, Vector3 _contact)
     {
@@ -418,6 +460,7 @@ public sealed class ToolWheel : MonoBehaviour
             return;
         }
 
+        cloth.Press(_use && activeGrip == clothGrip);
         const float approachTime = 0.15f;
         const float returnSpeed = 0.8f;
         if (!_use)
@@ -441,7 +484,10 @@ public sealed class ToolWheel : MonoBehaviour
         activeGrip.localPosition = Vector3.Lerp(brushStart, contact, t);
         if (phase >= approachTime)
         {
+            scrubbedFloor = null;
             CleanFloor(equipped);
+            // 한 곳을 다 닦고 다음 곳으로 옮기는 동안에는 자세를 유지한다.
+            ScrubbingFloor = scrubbedFloor ?? ScrubbingFloor;
         }
     }
 
