@@ -33,6 +33,7 @@ public sealed class QuestManager : MonoBehaviour
     public EQuestPhase Phase { get; private set; }
     // 진행 중인 의뢰서. 정산을 확정하면 null
     public QuestLetter Current { get; private set; }
+    internal QuestValuables Finds { get; private set; }
     public IObservable<Unit> Changed => changed;
 
     private void Awake()
@@ -132,6 +133,7 @@ public sealed class QuestManager : MonoBehaviour
         if (result.Ok)
         {
             Current = accepted ?? letter;
+            Finds = QuestValuables.ForLetter(Current, user.Progress.Ledger, Application.persistentDataPath);
             SetPhase(EQuestPhase.Traveling);
         }
         return result;
@@ -227,6 +229,10 @@ public sealed class QuestManager : MonoBehaviour
 
     private void SetPhase(EQuestPhase _phase)
     {
+        if (_phase == EQuestPhase.Board)
+        {
+            Finds = null;
+        }
         Phase = _phase;
         NotifyProgress();
     }

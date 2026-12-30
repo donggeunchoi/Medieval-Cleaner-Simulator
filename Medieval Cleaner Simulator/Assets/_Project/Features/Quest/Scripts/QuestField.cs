@@ -12,6 +12,7 @@ internal interface IFieldSceneBinding
 public sealed class QuestField : MonoBehaviour
 {
     [SerializeField] private string letterId;
+    [SerializeField] private ValuableSpot[] valuables = Array.Empty<ValuableSpot>();
     [SerializeField] private Transform entry;
     [SerializeField] private DirtSurface[] surfaces;
     // 보자기에 주워 담을 쓰레기와 수레에 실을 시신
@@ -127,6 +128,16 @@ public sealed class QuestField : MonoBehaviour
         }
         progress = Total == 0 ? 0f : sum / Total;
         totalsValid = isActiveAndEnabled;
+    }
+
+    internal void PrepareValuables(QuestValuables _finds)
+    {
+        _finds.Place(valuables.Length);
+    }
+
+    internal string RevealValuables(QuestValuables _finds)
+    {
+        return _finds.Reveal(valuables);
     }
 
     internal event Action ProgressChanged;

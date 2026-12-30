@@ -78,6 +78,57 @@ public sealed class UserProgressTests
         typeof(UserManager).GetMethod("OpenProgress", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(user, new object[] { UseTestDirectory(), quest.Letters });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ValuableChoicePaysOnceAndSurvivesRestart(bool _return)
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        Open();
+        quest.SetFields(new[] { "13" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        int before = user.Silver;
+        int reputation = user.Reputation;
+        var type = typeof(QuestManager).Assembly.GetType("QuestValuables");
+        // 1성 의뢰에서 금화가 나온 상태를 고정한다. 실제 배치 지점의 완료 전후를 각각 검사한다.
+        var make = type.GetConstructor(hidden, null, new[] { typeof(int), typeof(int) }, null);
+        var plan = Enumerable.Range(0, 200).Select(_seed => make.Invoke(new object[] { 1, _seed }))
+            .First(_p => (int)type.GetProperty("Count", hidden).GetValue(_p) == 1);
+        typeof(QuestManager).GetProperty("Finds", hidden).SetValue(quest, plan);
+        var instance = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("QuestFields/Field13"));
+        try
+        {
+            var field = instance.GetComponent<QuestField>();
+            typeof(QuestField).GetMethod("PrepareValuables", hidden).Invoke(field, new[] { plan });
+            var reveal = typeof(QuestField).GetMethod("RevealValuables", hidden);
+            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
+            foreach (FloorDirt floor in instance.GetComponentsInChildren<FloorDirt>(true))
+            {
+                typeof(FloorDirt).GetField("progress", hidden).SetValue(floor, 1f);
+            }
+            Assert.AreEqual("왕실 문장 금화", reveal.Invoke(field, new[] { plan }));
+            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
+            Assert.IsFalse(quest.Settle().Ok);
+            Assert.AreEqual(before, user.Silver);
+            Assert.IsTrue(quest.ReportFieldClean());
+            type.GetProperty("Returning", hidden).SetValue(plan, _return);
+            Assert.IsTrue(quest.Settle().Ok);
+            Assert.IsFalse(quest.Settle().Ok);
+            Open();
+            Assert.AreEqual(before + 15 + (_return ? 0 : 10), user.Silver);
+            Assert.AreEqual(reputation + (_return ? 1 : 0), user.Reputation);
+            Assert.AreEqual(2, store.Ledger.Count);
+            Assert.AreEqual(store.Ledger[0].Key, store.Ledger[1].Key);
+            Assert.AreEqual(2, store.Ledger[1].Seq);
+            Assert.AreEqual(user.Silver, store.Ledger[1].After);
+            StringAssert.Contains("왕실 문장 금화", store.Ledger[1].Note);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
     [Test]
     public void EditorLevelUpPersistsAndPreservesExperience()
     {
