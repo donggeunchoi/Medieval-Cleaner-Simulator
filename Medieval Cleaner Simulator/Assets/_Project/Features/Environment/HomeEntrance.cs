@@ -125,7 +125,7 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             EPlace.Home => HomeName,
             EPlace.Shop => ShopName,
-            EPlace.GuildHall => "길드 실습관",
+            EPlace.GuildHall => "야외 길드 훈련장",
             _ => villageName
         };
         areaName.text = place == EPlace.Village ? villageArea : HomeArea;

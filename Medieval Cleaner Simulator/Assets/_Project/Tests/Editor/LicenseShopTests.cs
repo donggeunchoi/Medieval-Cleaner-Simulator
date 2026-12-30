@@ -10,7 +10,7 @@ using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
-// 라이선스 구매 조건과 장비 판매 규칙, 상인에게서 산 라이선스로 길드 실습관에서 실습해 자격을 얻는 과정을 확인한다.
+// 라이선스 구매 조건과 장비 판매 규칙, 상인에게서 산 라이선스로 야외 길드 훈련장에서 실습해 자격을 얻는 과정을 확인한다.
 public sealed class LicenseShopTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
@@ -249,9 +249,9 @@ public sealed class LicenseShopTests
         yield return WaitForControl(player);
         yield return WaitForControl(player);
 
-        // 관리인도 길드 실습관에서 시작한다
+        // 관리인도 야외 길드 훈련장에서 시작한다
         var data = new SerializedObject(entrance);
-        Assert.AreEqual("길드 실습관", ((Text)data.FindProperty("placeName").objectReferenceValue).text);
+        Assert.AreEqual("야외 길드 훈련장", ((Text)data.FindProperty("placeName").objectReferenceValue).text);
         var training = Object.FindAnyObjectByType<LicenseTraining>();
         var panel = training.transform.Find("Panel");
         Assert.IsTrue(training.Running);
@@ -263,7 +263,7 @@ public sealed class LicenseShopTests
         yield return null;
         Assert.AreEqual(1, member.TrainedSteps(Manager));
 
-        // 실습관을 나가면 중단되고, 돌아와 이어하면 마친 단계는 건너뛴다
+        // 훈련장을 나가면 중단되고, 돌아와 이어하면 마친 단계는 건너뛴다
         Call(entrance, "BeginCrossing", ExitOf(entrance));
         yield return WaitForControl(player);
         Assert.IsFalse(training.Running);
@@ -320,7 +320,7 @@ public sealed class LicenseShopTests
     }
 
     [Test]
-    public void FiveStationsShareOneHallAndHaveWalkableEntrances()
+    public void FiveStationsShareOneOpenYardAndHaveWalkableEntrances()
     {
         var roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
         var entrance = roots.SelectMany(_root => _root.GetComponentsInChildren<HomeEntrance>(true)).Single();
@@ -341,6 +341,9 @@ public sealed class LicenseShopTests
             Assert.AreEqual(EPlace.GuildHall, source.Place);
             Assert.IsTrue(source.transform.IsChildOf(hall.transform));
             Assert.IsTrue(arrival.IsChildOf(hall.transform));
+            Vector3 skyCheck = source.transform.position + Vector3.up * 2.5f;
+            Assert.IsFalse(Physics.Raycast(skyCheck, Vector3.up, 15f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore), source.LicenseId + " 실습 구역 위가 막혔습니다");
             Assert.IsFalse(source.gameObject.activeSelf);
             Assert.IsTrue(Physics.Raycast(arrival.position + Vector3.up, Vector3.down, 1.2f));
             Assert.IsFalse(Physics.CheckCapsule(arrival.position + Vector3.up * 0.35f,
@@ -430,7 +433,7 @@ public sealed class LicenseShopTests
         yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
-        Assert.AreEqual("길드 실습관", PlaceName(entrance));
+        Assert.AreEqual("야외 길드 훈련장", PlaceName(entrance));
         Assert.IsTrue(training.Running);
         var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
         Assert.AreEqual("잡초  0/10     잔디  0%     가지  0/9     모종  0/3", progress.text);
@@ -468,7 +471,7 @@ public sealed class LicenseShopTests
         StringAssert.StartsWith("잡초  10/10", progress.text);
         Assert.AreEqual(1, member.TrainedSteps(Gardener));
 
-        // 실습관 문으로 나가면 상점으로 돌아오고, 이어하면 뽑은 잡초는 없다
+        // 훈련장 문으로 나가면 상점으로 돌아오고, 이어하면 뽑은 잡초는 없다
         Call(entrance, "BeginCrossing", ExitOf(entrance));
         yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", PlaceName(entrance));
@@ -568,7 +571,7 @@ public sealed class LicenseShopTests
             yield return Click("BuyButton");
             yield return WaitForControl(player);
             yield return WaitForControl(player);
-            Assert.AreEqual("길드 실습관", PlaceName(entrance));
+            Assert.AreEqual("야외 길드 훈련장", PlaceName(entrance));
             Assert.AreEqual(target.LicenseId, Running().LicenseId);
             Assert.AreEqual(1, Object.FindObjectsByType<TrainingCourse>(FindObjectsInactive.Exclude).Length);
             Assert.IsNull(Call(entrance, "AimedExit"));
@@ -645,7 +648,7 @@ public sealed class LicenseShopTests
         yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
-        Assert.AreEqual("길드 실습관", PlaceName(entrance));
+        Assert.AreEqual("야외 길드 훈련장", PlaceName(entrance));
         var training = Object.FindAnyObjectByType<LicenseTraining>();
         var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
         var hint = training.transform.Find("Panel/Hint").GetComponent<Text>();
@@ -798,7 +801,7 @@ public sealed class LicenseShopTests
         yield return Click("BuyButton");
         yield return WaitForControl(player);
         yield return WaitForControl(player);
-        Assert.AreEqual("길드 실습관", PlaceName(entrance));
+        Assert.AreEqual("야외 길드 훈련장", PlaceName(entrance));
         var training = Object.FindAnyObjectByType<LicenseTraining>();
         var progress = training.transform.Find("Panel/Progress").GetComponent<Text>();
         var hint = training.transform.Find("Panel/Hint").GetComponent<Text>();
@@ -936,7 +939,7 @@ public sealed class LicenseShopTests
             yield return Click("BuyButton");
             yield return WaitForControl(player);
             yield return WaitForControl(player);
-            Assert.AreEqual("길드 실습관", PlaceName(entrance));
+            Assert.AreEqual("야외 길드 훈련장", PlaceName(entrance));
             Assert.AreEqual(EPlace.GuildHall, Running().Place);
             var tools = Object.FindAnyObjectByType<PracticeTools>();
             tools.enabled = false;
