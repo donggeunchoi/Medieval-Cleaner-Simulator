@@ -16,7 +16,7 @@ public sealed class BoardSheetTests
     private const string FirstSheet = "03,04,13,16,18,19,21,22,32,64,65,66";
     private const string SecondSheet = "05,06,07,09,11,12,23,24,25,40,53,59";
     private const string ThirdSheet = "08,26,27,28,29,30,31,44,46,47,48,52";
-    private const string FourthSheet = "33,34,35,36,70,71";
+    private const string FourthSheet = "33,34,35,36,37,38,56,57,70,71";
     private const float Limit = 15f;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
