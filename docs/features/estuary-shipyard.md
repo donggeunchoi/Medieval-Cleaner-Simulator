@@ -55,14 +55,14 @@
 
 - 새 오염 종류는 만들지 않았다. 대팻밥은 기존 WoodShavings, 숯은 WindowSoot에 새 모델을 입혔고, 송진은 기존 걷기 기능(PullAway)을 쓴다.
 - 지도는 땅과 배 위 두 장이 높이에 따라 바뀐다.
-- 의뢰 42번은 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 조경 목표만 `QuestOptionalLandscaping.csv`에 있다.
+- 의뢰 42번은 집 게시판 다섯째 장에서 받는다. [현장 연결](work-cycle.md#강어귀-조선소-연결) 조경 목표는 `QuestOptionalLandscaping.csv`에 있다.
 
 ## 에셋
 
 - VARCO 3D 12개: 왜가리 조각상, 배목수 작업대, 송진 솥, 밧줄 더미, 밧줄 꼬는 기계, 닻 감는 기계, 닻, 접은 돛과 도르래, 목재 찌는 상자, 글씨 걸상과 도구 상자, 목재 걸이, 배 모형 탁자. 탁자의 유리 등잔은 촛대로, 밧줄 밑의 운반대는 통나무로 Blender에서 바꿨다.
 - Blender: 배, 이름판, 비계와 계단, 받침과 비탈길, 건물, 부두, 강과 건너편 땅, 갈대, 간판.
 - 재사용: 뱃사공 오두막, 통 공방, 목공소, 소금 창고, 항구 여관 등의 가구와 기존 재질. 원본은 바꾸지 않았다.
-- 새 파일은 `Art/House/EstuaryShipyard`, `Prefabs/Art/House/EstuaryShipyard`, `Scenes/TestScenes/EstuaryShipyard_Test`에 있다. 오염 모델은 `Art/Quests/Star3/42`, 오염 프리팹은 `Prefabs/Art/42`, 현장 프리팹은 `Prefabs/Quest/EstuaryShipyardField`다. Main 씬과 게시판에는 연결하지 않았고 빌드 목록에도 없다.
+- 새 파일은 `Art/House/EstuaryShipyard`, `Prefabs/Art/House/EstuaryShipyard`, `Scenes/TestScenes/EstuaryShipyard_Test`에 있다. 오염 모델은 `Art/Quests/Star3/42`, 오염 프리팹은 `Prefabs/Art/42`, 현장 프리팹은 `Prefabs/Quest/EstuaryShipyardField`다. 현장 프리팹은 2026-12-30 Main 씬과 게시판에 연결했다. [현장 연결](work-cycle.md#강어귀-조선소-연결) 테스트 씬은 빌드 목록에 없다.
 - 배의 옆면 충돌체는 굽이를 따라 짧은 상자를 이어 만들었다.
 
 ## 확인 방법
