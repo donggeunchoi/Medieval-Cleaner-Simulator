@@ -75,3 +75,7 @@
 ## 검증 결과
 
 Unity 6000.4.0f1 배치 모드에서 WeaverInspectionRoomTests 12건과 FieldMixTests 62건 통과. 재질 누락 없음, 모든 구역과 오염에 도달, 가구와 오염의 겹침 없음, 도구별 청소, 탁자보 털기와 털실 빼기, 숯과 털실의 위치, 실제 플레이어 몸으로 전 구역 이동을 확인했다. 검사로 찾은 길을 막은 촛대, 문짝과 겹친 촛대, 좁은 베틀 방, 땅에 너무 깊이 박힌 천 틀, 촛대에 닿은 촛농은 고쳤다. 프레임은 측정하지 않았다.
+
+[선택 조경과 게시판 의뢰 번호 중복으로 인한 배경 오판](../troubleshooting/daylight-shared-letter-id.md) — 수정 전 417/418, 수정 후 418/418 통과. 배경 15곳과 풍경 5종 유지.
+
+WeaverInspectionRoomTests에도 [수거 이중 갱신 방지](../troubleshooting/litter-double-tick.md)를 적용했다. 쓰레기 수거와 다락 이동·경계 플레이 검사 통과.

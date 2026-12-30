@@ -7,6 +7,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.TestTools;
 using UnityEngine.UI;
 
@@ -154,6 +156,56 @@ public sealed class LobbyIntegrationTests
         Field<Button>(ui, "createButton").onClick.Invoke();
         yield return WaitForMain();
         Assert.AreEqual(0d, UserManager.Instance.GetEXP());
+        yield return new ExitPlayMode();
+    }
+
+    private static IEnumerator PressEscape(Keyboard _keyboard)
+    {
+        InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.Escape));
+        yield return null;
+        yield return null;
+        InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+        yield return null;
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator EscapeClosesOnlyTheTopLobbyPanel()
+    {
+        UserProgressTests.UseTestDirectory();
+        EditorSceneManager.OpenScene(LobbyScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        var ui = Object.FindAnyObjectByType<LobbyUIManagers>();
+        var input = InputSystem.settings;
+        var behavior = input.editorInputBehaviorInPlayMode;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        try
+        {
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Assert.IsTrue(Field<GameObject>(ui, "saveDialog").activeSelf);
+            yield return PressEscape(keyboard);
+            Assert.IsFalse(Field<GameObject>(ui, "saveDialog").activeSelf);
+            for (int i = 0; i < 2; i++)
+            {
+                Field<Button>(ui, "settingsButton").onClick.Invoke();
+                Field<Button>(ui, "creditsButton").onClick.Invoke();
+                Assert.IsTrue(Field<GameObject>(ui, "creditsPanel").activeInHierarchy);
+                yield return PressEscape(keyboard);
+                Assert.IsFalse(Field<GameObject>(ui, "creditsPanel").activeSelf);
+                Assert.IsTrue(Field<GameObject>(ui, "settingsPopup").activeSelf);
+                yield return PressEscape(keyboard);
+                Assert.IsFalse(Field<GameObject>(ui, "settingsPopup").activeSelf);
+                Assert.IsTrue(Field<CanvasGroup>(ui, "menu").interactable);
+            }
+            Assert.AreEqual("Lobby", SceneManager.GetActiveScene().name);
+        }
+        finally
+        {
+            InputSystem.RemoveDevice(keyboard);
+            input.editorInputBehaviorInPlayMode = behavior;
+        }
         yield return new ExitPlayMode();
     }
 

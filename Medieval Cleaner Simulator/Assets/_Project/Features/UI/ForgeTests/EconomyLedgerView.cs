@@ -9,7 +9,7 @@ public sealed class EconomyLedgerView : MonoBehaviour
     [SerializeField] private Text day;
     [SerializeField] private Text gold;
     [SerializeField] private Text reputation;
-    [SerializeField] private Text arrears;
+    [SerializeField] private Text silver;
 
     private void Start()
     {
@@ -22,6 +22,6 @@ public sealed class EconomyLedgerView : MonoBehaviour
     {
         day.text = $"{store.Day}일";
         gold.text = $"{user.Gold:N0} 금화";
-        arrears.text = $"{store.Arrears:N0} 금화";
+        silver.text = $"{user.Silver:N0} 은화";
     }
 }

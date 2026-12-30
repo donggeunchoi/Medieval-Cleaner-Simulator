@@ -27,13 +27,14 @@ public sealed class ShopScreenTests
 
     private static void Click(string _name)
     {
+        Canvas.ForceUpdateCanvases();
         RectTransform target = (RectTransform)Find(_name);
         PointerEventData pointer = new PointerEventData(EventSystem.current) { position = target.TransformPoint(target.rect.center) };
         List<RaycastResult> hits = new List<RaycastResult>();
         EventSystem.current.RaycastAll(pointer, hits);
-        Assert.IsNotEmpty(hits, _name + " 위치에 누를 수 있는 UI가 없습니다");
+        Assert.IsNotEmpty(hits, $"{_name} 위치에 누를 수 있는 UI가 없습니다. {pointer.position}, {Screen.width}x{Screen.height}, depth={target.GetComponent<Graphic>()?.depth}");
         GameObject clicked = ExecuteEvents.GetEventHandler<IPointerClickHandler>(hits[0].gameObject);
-        Assert.AreEqual(target.gameObject, clicked, _name + " 버튼이 가려져 있습니다");
+        Assert.AreEqual(target.gameObject, clicked, $"{_name} 버튼이 {hits[0].gameObject.name}에 가려져 있습니다. {pointer.position}, {target.rect}");
         ExecuteEvents.Execute(clicked, pointer, ExecuteEvents.pointerClickHandler);
     }
 
@@ -73,6 +74,12 @@ public sealed class ShopScreenTests
         Click("Card-CHAIR");
         Click("BuyButton");
         Assert.IsTrue(user.Has("CHAIR"));
+        yield return null;
+        Click("SellButton");
+        Assert.AreEqual(0, user.Furniture["CHAIR"]);
+        yield return null;
+        Click("SellButton");
+        Assert.IsNull(user.Furniture["CHAIR"]);
         Assert.AreEqual(0, user.Silver);
 
         Click("Tab-확장");

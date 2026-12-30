@@ -39,7 +39,7 @@ public sealed class MapBoundaryTests
         Physics.SyncTransforms();
         Explore("상점", counter.position, 0.2f, holes);
         shop.SetActive(false);
-        foreach (QuestField field in roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)))
+        foreach (QuestField field in WorkCycleTests.LoadFields(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single()))
         {
             field.gameObject.SetActive(true);
             Physics.SyncTransforms();

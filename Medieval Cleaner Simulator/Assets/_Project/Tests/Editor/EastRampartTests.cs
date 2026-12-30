@@ -11,7 +11,7 @@ public sealed class EastRampartTests
     public void PlayerCanReachTheStandardAndReturnToEachCartBay()
     {
         EditorSceneManager.OpenScene("Assets/_Project/Scenes/TestScenes/EastRampart_Test.unity");
-        CharacterController player = Object.FindFirstObjectByType<CharacterController>();
+        CharacterController player = Object.FindAnyObjectByType<CharacterController>();
         Transform anchors = GameObject.Find("EastRampart/Quest53Anchors").transform;
         Physics.SyncTransforms();
         Vector3 foot = new Vector3(-19f, 0f, 0f);

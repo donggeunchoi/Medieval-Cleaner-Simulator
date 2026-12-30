@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public sealed class MarketFlowerTubs : MonoBehaviour
+public sealed class MarketFlowerTubs : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        view = _eyes;
+    }
+
     [SerializeField] private Transform view;
     [SerializeField] private Transform[] flowers;
     [SerializeField] private Transform[] guides;
@@ -49,22 +54,6 @@ public sealed class MarketFlowerTubs : MonoBehaviour
 
     private int FindSpot()
     {
-        int best = -1;
-        float alignment = 0.78f;
-        for (int i = 0; i < flowers.Length; i++)
-        {
-            if (flowers[i].gameObject.activeSelf)
-                continue;
-            Vector3 delta = flowers[i].position - view.position;
-            if (new Vector2(delta.x, delta.z).sqrMagnitude < .81f)
-                continue;
-            float score = Vector3.Dot(view.forward, delta.normalized);
-            if (delta.sqrMagnitude <= 2.7f * 2.7f && score > alignment)
-            {
-                best = i;
-                alignment = score;
-            }
-        }
-        return best;
+        return QuestField.FindGardenTarget(view, flowers, 2.7f, false, _minHorizontalSquared: 0.81f);
     }
 }

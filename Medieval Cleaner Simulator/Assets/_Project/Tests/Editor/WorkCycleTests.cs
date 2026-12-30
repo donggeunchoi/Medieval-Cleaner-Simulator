@@ -7,6 +7,8 @@ using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.TestTools;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 using UnityEngine.UI;
 
 // 의뢰서 13번, 03번, 66번, 16번, 19번, 21번, 18번을 이어서 돌리고 완료한 의뢰를 다시 맡는다.
@@ -16,6 +18,7 @@ public sealed class WorkCycleTests
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/WorkCycle_Test.unity";
     private const float UpperFloor = 3f;
     private const float TravelLimit = 10f;
+    private const double WallTimeLimit = 45d;
 
     private static object Call(object _target, string _method, params object[] _arguments)
     {
@@ -195,14 +198,32 @@ public sealed class WorkCycleTests
         return Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Bundle && _item.name.EndsWith("(Clone)"));
     }
 
-    private static IEnumerator WaitFor(EQuestPhase _phase)
+    // 기상과 화면 전환은 게임 시간으로 진행한다. 백그라운드에서 프레임이 멈춰도 실제 대기는 제한한다.
+    private static IEnumerator WaitForTransition(System.Func<bool> _complete)
     {
-        float limit = Time.realtimeSinceStartup + TravelLimit;
-        while (QuestManager.Instance.Phase != _phase && Time.realtimeSinceStartup < limit)
+        double gameDeadline = Time.timeAsDouble + TravelLimit;
+        double wallDeadline = Time.realtimeSinceStartupAsDouble + WallTimeLimit;
+        while (!_complete() && Time.timeAsDouble < gameDeadline && Time.realtimeSinceStartupAsDouble < wallDeadline)
         {
             yield return null;
         }
-        Assert.AreEqual(_phase, QuestManager.Instance.Phase);
+    }
+
+    // Play 전환 이전에 생성된 열거자가 플레이어를 캡처하지 않게 한다.
+    private static IEnumerator WaitForMovement(FirstPersonPlayer _player)
+    {
+        return WaitForTransition(() => _player.enabled);
+    }
+
+    private static IEnumerator WaitFor(EQuestPhase _phase)
+    {
+        yield return WaitForTransition(() => QuestManager.Instance.Phase == _phase);
+        if (QuestManager.Instance.Phase != _phase)
+        {
+            var loading = Object.FindAnyObjectByType<QuestLoadingView>();
+            string step = loading ? QuestCleanupDriver.Read(loading, "step").ToString() : "None";
+            Assert.Fail($"의뢰 {QuestManager.Instance.Current?.Id} 전환 시간 초과. 기대 {_phase}, 현재 {QuestManager.Instance.Phase}, 로딩 {step}, 시간 배율 {Time.timeScale}, 포커스 {Application.isFocused}");
+        }
     }
 
     [TestCase(Main)]
@@ -263,13 +284,44 @@ public sealed class WorkCycleTests
         Assert.AreEqual(-1, Call(view, "PaperAt", origin, board.forward));
     }
 
+    internal static QuestField[] LoadFields(WorkCycle _cycle, bool _instantiate = true)
+    {
+        var data = new SerializedObject(_cycle);
+        var ids = data.FindProperty("fieldIds");
+        var sun = (Light)data.FindProperty("villageSun").objectReferenceValue;
+        var eyes = (Transform)data.FindProperty("eyes").objectReferenceValue;
+        var fields = new QuestField[ids.arraySize];
+        for (int i = 0; i < ids.arraySize; i++)
+        {
+            string id = ids.GetArrayElementAtIndex(i).stringValue;
+            var asset = Resources.Load<GameObject>("QuestFields/Field" + id);
+            Assert.IsNotNull(asset, id);
+            var source = asset.GetComponent<QuestField>();
+            Assert.AreEqual(id, source.LetterId);
+            Assert.IsTrue((bool)Call(source, "get_IsPlayable"), id);
+            var links = new SerializedObject(source).FindProperty("sceneBindings");
+            var expected = source.GetComponentsInChildren<MonoBehaviour>(true)
+                .Where(_component => _component.GetType().GetInterface("IFieldSceneBinding") != null).ToArray();
+            var linked = Enumerable.Range(0, links.arraySize).Select(_j => links.GetArrayElementAtIndex(_j).objectReferenceValue).ToArray();
+            CollectionAssert.AreEquivalent(expected, linked, id);
+            if (_instantiate)
+            {
+                source = Object.Instantiate(source, source.transform.position, source.transform.rotation);
+                Call(source, "BindScene", sun, eyes);
+            }
+            fields[i] = source;
+        }
+        return fields;
+    }
+
     [TestCase(Main)]
     [TestCase(TestScene)]
     public void SceneConnectsTheWholeCycle(string _path)
     {
         var roots = EditorSceneManager.OpenScene(_path).GetRootGameObjects();
         var cycle = roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single();
-        var fields = roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)).ToArray();
+        Assert.IsEmpty(roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)));
+        var fields = LoadFields(cycle, false);
         foreach (var component in fields.Cast<MonoBehaviour>().Append(cycle))
         {
             var property = new SerializedObject(component).GetIterator();
@@ -284,72 +336,76 @@ public sealed class WorkCycleTests
         Assert.IsTrue(fields.All(_field => !_field.gameObject.activeSelf));
         var resultPanel = (GameObject)new SerializedObject(cycle).FindProperty("resultPanel").objectReferenceValue;
         Assert.IsTrue(resultPanel.GetComponentsInChildren<Text>(true).Any(_label => _label.text == "[E / Esc]  내 집으로 돌아가기"));
-        var order = new SerializedObject(cycle).FindProperty("fields");
+        var order = new SerializedObject(cycle).FindProperty("fieldIds");
         Assert.AreEqual(51, order.arraySize);
         var board = roots.SelectMany(_root => _root.GetComponentsInChildren<VillageInteractionView>(true)).Single();
         var posted = new SerializedObject(board).FindProperty("letterIds");
         var locations = new SerializedObject(cycle.GetComponentInChildren<QuestLoadingView>(true)).FindProperty("locations");
         string[] boardIds = Enumerable.Range(0, posted.arraySize).Select(_i => posted.GetArrayElementAtIndex(_i).stringValue).ToArray();
         string[] loadIds = Enumerable.Range(0, locations.arraySize).Select(_i => locations.GetArrayElementAtIndex(_i).FindPropertyRelative("letterId").stringValue).ToArray();
-        QuestField[] connected = Enumerable.Range(0, order.arraySize).Select(_i => (QuestField)order.GetArrayElementAtIndex(_i).objectReferenceValue).ToArray();
+        QuestField[] connected = fields;
         Assert.IsTrue(connected.All(_field => _field && _field.Entry), _path);
         string[] fieldIds = connected.Select(_field => _field.LetterId).ToArray();
         CollectionAssert.AllItemsAreUnique(fieldIds);
         CollectionAssert.AreEquivalent(fieldIds, boardIds);
         CollectionAssert.AreEquivalent(fieldIds, loadIds);
+        var hud = roots.SelectMany(_root => _root.GetComponentsInChildren<FieldHudView>(true)).Single();
+        var plans = new SerializedObject(hud).FindProperty("plans");
+        string[] mapIds = Enumerable.Range(0, plans.arraySize).Select(_i => plans.GetArrayElementAtIndex(_i).FindPropertyRelative("letterId").stringValue).ToArray();
+        CollectionAssert.AreEquivalent(fieldIds, mapIds);
         var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
         CollectionAssert.IsSubsetOf(fieldIds, QuestLetterReader.Read(csv.text).Select(_letter => _letter.Id).ToArray());
-        CheckField((QuestField)order.GetArrayElementAtIndex(0).objectReferenceValue, "13", 6, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(1).objectReferenceValue, "03", 6, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(2).objectReferenceValue, "66", 18, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(3).objectReferenceValue, "16", 10, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(4).objectReferenceValue, "19", 11, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(5).objectReferenceValue, "21", 14, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(6).objectReferenceValue, "18", 29, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(7).objectReferenceValue, "22", 57, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(8).objectReferenceValue, "64", 76, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(9).objectReferenceValue, "32", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(10).objectReferenceValue, "04", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(11).objectReferenceValue, "65", 86, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(12).objectReferenceValue, "07", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(13).objectReferenceValue, "40", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(14).objectReferenceValue, "09", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(15).objectReferenceValue, "12", 69, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(16).objectReferenceValue, "11", 80, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(17).objectReferenceValue, "59", 26, 34);
-        CheckField((QuestField)order.GetArrayElementAtIndex(18).objectReferenceValue, "53", 26, 23);
-        CheckField((QuestField)order.GetArrayElementAtIndex(19).objectReferenceValue, "05", 26, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(20).objectReferenceValue, "06", 20, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(21).objectReferenceValue, "23", 24, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(22).objectReferenceValue, "24", 25, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(23).objectReferenceValue, "25", 19, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(24).objectReferenceValue, "26", 29, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(25).objectReferenceValue, "27", 25, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(26).objectReferenceValue, "28", 34, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(27).objectReferenceValue, "29", 26, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(28).objectReferenceValue, "30", 18, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(29).objectReferenceValue, "31", 24, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(30).objectReferenceValue, "44", 16, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(31).objectReferenceValue, "46", 28, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(32).objectReferenceValue, "47", 10, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(33).objectReferenceValue, "48", 19, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(34).objectReferenceValue, "52", 28, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(35).objectReferenceValue, "08", 64, 30);
-        CheckField((QuestField)order.GetArrayElementAtIndex(36).objectReferenceValue, "33", 74, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(37).objectReferenceValue, "34", 75, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(38).objectReferenceValue, "35", 73, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(39).objectReferenceValue, "70", 20, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(40).objectReferenceValue, "71", 32, 10);
-        CheckField((QuestField)order.GetArrayElementAtIndex(41).objectReferenceValue, "36", 59, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(42).objectReferenceValue, "37", 61, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(43).objectReferenceValue, "38", 56, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(44).objectReferenceValue, "56", 34, 11);
-        CheckField((QuestField)order.GetArrayElementAtIndex(45).objectReferenceValue, "57", 30, 14);
-        CheckField((QuestField)order.GetArrayElementAtIndex(46).objectReferenceValue, "39", 65, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(47).objectReferenceValue, "58", 39, 16);
-        CheckField((QuestField)order.GetArrayElementAtIndex(48).objectReferenceValue, "60", 27, 16);
-        CheckField((QuestField)order.GetArrayElementAtIndex(49).objectReferenceValue, "41", 70, 20);
-        CheckField((QuestField)order.GetArrayElementAtIndex(50).objectReferenceValue, "42", 71, 20);
+        CheckField(connected[0], "13", 6, 10);
+        CheckField(connected[1], "03", 6, 10);
+        CheckField(connected[2], "66", 18, 10);
+        CheckField(connected[3], "16", 10, 10);
+        CheckField(connected[4], "19", 11, 10);
+        CheckField(connected[5], "21", 14, 10);
+        CheckField(connected[6], "18", 29, 10);
+        CheckField(connected[7], "22", 57, 10);
+        CheckField(connected[8], "64", 76, 10);
+        CheckField(connected[9], "32", 80, 20);
+        CheckField(connected[10], "04", 80, 20);
+        CheckField(connected[11], "65", 86, 10);
+        CheckField(connected[12], "07", 80, 20);
+        CheckField(connected[13], "40", 80, 20);
+        CheckField(connected[14], "09", 80, 20);
+        CheckField(connected[15], "12", 69, 20);
+        CheckField(connected[16], "11", 80, 20);
+        CheckField(connected[17], "59", 26, 34);
+        CheckField(connected[18], "53", 26, 23);
+        CheckField(connected[19], "05", 26, 10);
+        CheckField(connected[20], "06", 20, 10);
+        CheckField(connected[21], "23", 24, 10);
+        CheckField(connected[22], "24", 25, 10);
+        CheckField(connected[23], "25", 19, 10);
+        CheckField(connected[24], "26", 29, 10);
+        CheckField(connected[25], "27", 25, 20);
+        CheckField(connected[26], "28", 34, 10);
+        CheckField(connected[27], "29", 26, 10);
+        CheckField(connected[28], "30", 18, 20);
+        CheckField(connected[29], "31", 24, 10);
+        CheckField(connected[30], "44", 16, 10);
+        CheckField(connected[31], "46", 28, 20);
+        CheckField(connected[32], "47", 10, 10);
+        CheckField(connected[33], "48", 19, 10);
+        CheckField(connected[34], "52", 28, 10);
+        CheckField(connected[35], "08", 64, 30);
+        CheckField(connected[36], "33", 74, 20);
+        CheckField(connected[37], "34", 75, 20);
+        CheckField(connected[38], "35", 73, 20);
+        CheckField(connected[39], "70", 20, 10);
+        CheckField(connected[40], "71", 32, 10);
+        CheckField(connected[41], "36", 59, 20);
+        CheckField(connected[42], "37", 61, 20);
+        CheckField(connected[43], "38", 56, 20);
+        CheckField(connected[44], "56", 34, 11);
+        CheckField(connected[45], "57", 30, 14);
+        CheckField(connected[46], "39", 65, 20);
+        CheckField(connected[47], "58", 39, 16);
+        CheckField(connected[48], "60", 27, 16);
+        CheckField(connected[49], "41", 70, 20);
+        CheckField(connected[50], "42", 71, 20);
         // 빗자루가 없으면 도구 휠에서 골라도 먼지를 쓸 수 없다
         var hands = roots.SelectMany(_root => _root.GetComponentsInChildren<PlayerHands>(true)).Single();
         Assert.IsNotNull(new SerializedObject(hands).FindProperty("broomItem").objectReferenceValue);
@@ -1375,6 +1431,126 @@ public sealed class WorkCycleTests
     }
 
     // 집에서 일어나 집 게시판으로 의뢰를 맡고, 끝낼 때마다 집으로 돌아온다
+    // 이동과 정산은 실제 흐름을 거치고 긴 청소 입력만 대상별 완료 호출로 단축한다.
+    private static IEnumerator PressMenuKey(Keyboard _keyboard, Key _key)
+    {
+        InputSystem.QueueStateEvent(_keyboard, new KeyboardState(_key));
+        for (int i = 0; i < 5; i++)
+        {
+            yield return null;
+        }
+        InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+        yield return null;
+        yield return null;
+    }
+
+    [UnityTest]
+    public IEnumerator MovePauseSettingsAndResume()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        var menu = Object.FindAnyObjectByType<WorkCycle>().GetComponentInChildren<GamePauseMenu>(true);
+        var panel = (GameObject)new SerializedObject(menu).FindProperty("settings").objectReferenceValue;
+        var input = InputSystem.settings;
+        var behavior = input.editorInputBehaviorInPlayMode;
+        var keyboard = InputSystem.AddDevice<Keyboard>();
+        float timeScale = Time.timeScale;
+        try
+        {
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Assert.IsTrue(Application.isFocused);
+            Cursor.lockState = CursorLockMode.Locked;
+            yield return null;
+            Vector3 start = player.transform.position;
+            yield return PressMenuKey(keyboard, Key.S);
+            Vector3 offset = player.transform.position - start;
+            offset.y = 0f;
+            Assert.Greater(offset.magnitude, 0.01f, "후진");
+            yield return PressMenuKey(keyboard, Key.Escape);
+            Assert.IsTrue(menu.gameObject.activeInHierarchy, "일시정지");
+            Assert.AreEqual(0f, Time.timeScale);
+            yield return PressMenuKey(keyboard, Key.DownArrow);
+            yield return PressMenuKey(keyboard, Key.Enter);
+            Assert.IsTrue(panel.activeInHierarchy, "키보드 설정 진입");
+            yield return PressMenuKey(keyboard, Key.Escape);
+            Assert.IsFalse(panel.activeInHierarchy);
+            Assert.IsTrue(menu.gameObject.activeInHierarchy);
+            yield return PressMenuKey(keyboard, Key.Escape);
+            Assert.IsFalse(menu.gameObject.activeInHierarchy);
+            Assert.AreEqual(timeScale, Time.timeScale);
+            Assert.IsTrue(player.enabled);
+        }
+        finally
+        {
+            input.editorInputBehaviorInPlayMode = behavior;
+            InputSystem.RemoveDevice(keyboard);
+            Time.timeScale = timeScale;
+        }
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
+    public IEnumerator EveryFieldReturnsToBoardAndPaysOnce()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        QuestManager quest = QuestManager.Instance;
+        UserManager user = UserManager.Instance;
+        WorkCycle cycle = Object.FindAnyObjectByType<WorkCycle>();
+        FirstPersonPlayer player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        var order = quest.BoardLetters().Concat(quest.Letters).Distinct().ToArray();
+        Assert.AreEqual(51, order.Length);
+        foreach (QuestLetter letter in order)
+        {
+            int silver = user.Silver;
+            Assert.IsTrue(quest.Accept(letter.Id).Ok, letter.Id);
+            yield return WaitFor(EQuestPhase.Working);
+            QuestField field = Object.FindObjectsByType<QuestField>().Single();
+            Assert.AreEqual(letter.Id, field.LetterId);
+            foreach (FloorDirt spot in field.GetComponentsInChildren<FloorDirt>())
+            {
+                Call(spot, "Clean", Call(spot, "get_RequiredTool"), 1f);
+            }
+            foreach (WindowDirt pane in field.GetComponentsInChildren<WindowDirt>())
+            {
+                Call(pane, "Wipe", Vector2.zero, Vector2.zero, 10f);
+            }
+            HandItem[] items = field.GetComponentsInChildren<HandItem>();
+            foreach (HandItem item in items)
+            {
+                if (item.Kind == HandItem.EKind.Litter)
+                {
+                    Call(item, "Collect");
+                }
+                else if (item.Kind == HandItem.EKind.Body)
+                {
+                    HandItem cart = items.First(_item => _item.Kind == HandItem.EKind.Cart && (bool)Call(_item, "CanReceive", item));
+                    item.Hold(player.transform);
+                    Assert.IsTrue((bool)Call(item, "TryDeliverTo", cart), letter.Id);
+                }
+            }
+            foreach (PullAway pull in field.GetComponentsInChildren<PullAway>())
+            {
+                Call(pull, "Pull", 100f);
+            }
+            Assert.AreEqual(0, Call(field, "get_Remaining"), letter.Id);
+            Assert.AreEqual(EQuestPhase.Ready, quest.Phase, letter.Id);
+            Call(cycle, "Finish");
+            Assert.AreEqual(EQuestPhase.Result, quest.Phase, letter.Id);
+            Assert.IsFalse(quest.Settle().Ok, letter.Id);
+            Assert.AreEqual(silver + letter.RewardSilver, user.Silver, letter.Id);
+            Call(cycle, "CloseResult");
+            yield return WaitFor(EQuestPhase.Board);
+            Assert.IsTrue(field == null && player.enabled && quest.IsCompleted(letter.Id), letter.Id);
+        }
+        yield return new ExitPlayMode();
+    }
+
     [UnityTest]
     public IEnumerator HomeBoardRunsEachLetterAndReturnsHome()
     {
@@ -1383,11 +1559,7 @@ public sealed class WorkCycleTests
         yield return null;
         var morning = Object.FindAnyObjectByType<FirstMorning>();
         var player = Object.FindAnyObjectByType<FirstPersonPlayer>();
-        float limit = Time.realtimeSinceStartup + TravelLimit;
-        while (!player.enabled && Time.realtimeSinceStartup < limit)
-        {
-            yield return null;
-        }
+        yield return WaitForMovement(player);
         Assert.IsTrue(player.enabled, "일어난 뒤 움직일 수 있다");
         MoveTo(player, player.transform.position + Vector3.right, player.transform.rotation);
         yield return null;
@@ -1680,11 +1852,7 @@ public sealed class WorkCycleTests
         Assert.AreSame(door, Call(_entrance, "AimedExit"), _door);
         Call(_entrance, "BeginCrossing", door);
         yield return null;
-        float limit = Time.realtimeSinceStartup + TravelLimit;
-        while (!_player.enabled && Time.realtimeSinceStartup < limit)
-        {
-            yield return null;
-        }
+        yield return WaitForMovement(_player);
         Assert.IsTrue(_player.enabled);
         Assert.Less(Vector3.Distance(_player.transform.position, arrival.position), 0.5f, _arrival);
     }
@@ -1739,9 +1907,9 @@ public sealed class WorkCycleTests
         Call(cycle, "CloseResult");
         yield return WaitFor(EQuestPhase.Board);
         yield return null;
-        // 씬에 배치한 원본만 남고 사본과 주운 쓰레기는 쌓이지 않는다
-        Assert.AreEqual(51, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
-        Assert.AreEqual(767, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
+        // 복귀하면 현장과 주운 쓰레기가 씬에 남지 않는다
+        Assert.AreEqual(0, Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include).Count(_field => _field.gameObject.scene.IsValid()));
+        Assert.AreEqual(0, Object.FindObjectsByType<HandItem>(FindObjectsInactive.Include).Count(_item => _item.gameObject.scene.IsValid() && _item.Kind == HandItem.EKind.Litter));
         Assert.AreEqual(0, BundleCount());
         Assert.AreEqual(0, BagCount());
     }

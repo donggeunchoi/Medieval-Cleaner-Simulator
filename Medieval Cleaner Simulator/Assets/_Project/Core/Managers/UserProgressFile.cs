@@ -8,7 +8,7 @@ using System.Xml.Linq;
 // 로비에서 열고 매니저가 사라질 때 닫는다. 같은 프로필을 연 두 실행본의 쓰기를 막는다.
 internal sealed class UserProgressFile : IDisposable
 {
-    private const int SchemaVersion = 1;
+    private const int SchemaVersion = 2;
     private readonly string path;
     private readonly IReadOnlyDictionary<string, QuestLetter> letters;
     private FileStream sessionLock;
@@ -25,6 +25,11 @@ internal sealed class UserProgressFile : IDisposable
     {
         path = Path.Combine(_directory, "user-progress.xml");
         letters = _letters.ToDictionary(_letter => _letter.Id);
+    }
+
+    internal bool ContainsLetter(string _id)
+    {
+        return letters.ContainsKey(_id);
     }
 
     internal UserProgress Open()
@@ -70,7 +75,7 @@ internal sealed class UserProgressFile : IDisposable
         try
         {
             using FileStream input = File.OpenRead(_path);
-            XElement root = XElement.Load(input);
+            XElement root = ReadDocument(input);
             UserProgress result = Decode(root, out long number);
             revision = number;
             lastSaved = root.Element("user");
@@ -87,6 +92,19 @@ internal sealed class UserProgressFile : IDisposable
         }
     }
 
+    private static XElement ReadDocument(Stream _input)
+    {
+        var settings = new XmlReaderSettings
+        {
+            DtdProcessing = DtdProcessing.Prohibit,
+            XmlResolver = null,
+            IgnoreWhitespace = true,
+            MaxCharactersInDocument = 16 * 1024 * 1024
+        };
+        using XmlReader reader = XmlReader.Create(_input, settings);
+        return XElement.Load(reader);
+    }
+
     private UserProgress Decode(XElement _root, out long _revision)
     {
         UserProgress.Require(_root.Name == "progress", "파일 헤더");
@@ -96,8 +114,8 @@ internal sealed class UserProgressFile : IDisposable
             throw new NotSupportedException("더 최신 게임 버전으로 만든 저장입니다.");
         }
         _revision = (long)_root.Attribute("revision");
-        UserProgress.Require(version == SchemaVersion && _revision > 0, "저장 버전 또는 회차");
-        return UserProgress.Decode(_root.Elements("user").Single(), letters);
+        UserProgress.Require(version >= 1 && _revision > 0 && _revision < long.MaxValue, "저장 버전 또는 회차");
+        return UserProgress.Decode(_root.Elements("user").Single(), letters, version);
     }
 
     private static bool IsInvalid(Exception _error)
@@ -145,7 +163,7 @@ internal sealed class UserProgressFile : IDisposable
         }
         using (FileStream input = File.OpenRead(temporary))
         {
-            XElement written = XElement.Load(input);
+            XElement written = ReadDocument(input);
             Decode(written, out long number);
             UserProgress.Require(number == next && XNode.DeepEquals(snapshot, written.Element("user")), "기록 검증");
         }

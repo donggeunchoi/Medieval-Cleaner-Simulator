@@ -256,6 +256,10 @@ public sealed class PlayerHands : MonoBehaviour
         if (wheelMenu.HasWipingTool)
         {
             target = null;
+            if (interact && wheelMenu.BrushEquipped && UserManager.Instance && wheelMenu.TryGetFloorTarget(out FloorDirt stain) && UserManager.Instance.UseFieldCleaner(stain))
+            {
+                return;
+            }
             wheelMenu.Wipe(use);
             return;
         }
@@ -465,7 +469,7 @@ public sealed class PlayerHands : MonoBehaviour
 
         if (target.IsCargo)
         {
-            if (_click)
+            if (_click || (_interact && target.Kind == HandItem.EKind.Body && UserManager.Instance && UserManager.Instance.Has("LT-01")))
             {
                 PickUp(target);
             }
@@ -598,7 +602,12 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
-        if (pull != null)
+        if (wheelMenu.BrushEquipped && mess is FloorDirt stain && stain.CanUseCleaner && UserManager.Instance &&
+            UserManager.Instance.Has(EconomyConfig.CleanerId) && QuestManager.Instance && QuestManager.Instance.Phase == EQuestPhase.Working)
+        {
+            DrawHint("좌클릭   솔질     E   세정제 1개 사용", 0);
+        }
+        else if (pull != null)
         {
             DrawHint("좌클릭 길게   " + pull.Prompt, 0);
             DrawHint($"{Mathf.FloorToInt(pull.Progress * 100f)}%", 1);
@@ -632,7 +641,7 @@ public sealed class PlayerHands : MonoBehaviour
         }
         else if (target != null && target.Kind == HandItem.EKind.Body)
         {
-            DrawHint("좌클릭   시체 들기", 0);
+            DrawHint(UserManager.Instance && UserManager.Instance.Has("LT-01") ? "좌클릭 / E   들것으로 들기" : "좌클릭   시체 들기", 0);
         }
         else if (held != null && held.UsesPlacement)
         {

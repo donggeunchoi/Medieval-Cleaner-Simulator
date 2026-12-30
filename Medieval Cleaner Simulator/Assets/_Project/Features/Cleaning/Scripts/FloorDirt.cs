@@ -167,6 +167,8 @@ public sealed class FloorDirt : DirtSurface
     private Vector3 anchor;
     private int upAxis;
     // 거미줄은 바닥에 쌓인 것이 아니라 벽에 걸려 있다
+    internal bool CanUseCleaner => isActiveAndEnabled && progress < 1f && residue == EResidue.Crust;
+    internal bool IsLeaves => residue == EResidue.Leaves;
     internal bool IsPile => RequiredTool == ToolWheel.ETool.Broom && residue != EResidue.Cobweb;
     internal Color Powder => residue switch
     {

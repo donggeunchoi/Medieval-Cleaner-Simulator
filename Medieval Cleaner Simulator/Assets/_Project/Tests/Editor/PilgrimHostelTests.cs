@@ -171,7 +171,8 @@ public sealed class PilgrimHostelTests
         Assert.IsEmpty(faults, string.Join(", ", faults));
     }
 
-    [UnityTest]
+    // 오염 28곳의 개별 제한 시간과 씬 전환 여유 1분을 합산한다.
+    [UnityTest, Timeout((int)(28 * QuestCleanupDriver.TimeLimit + 60) * 1000)]
     public IEnumerator BroomStainsYieldOnlyToTheirTool()
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -217,7 +218,7 @@ public sealed class PilgrimHostelTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
-        Object.FindAnyObjectByType<CharacterController>().enabled = false;
+        yield return PrepareManualAim();
         yield return CollectEvery();
         yield return new ExitPlayMode();
     }
@@ -234,12 +235,7 @@ public sealed class PilgrimHostelTests
             Assert.IsTrue(AimFromClearSide(item.gameObject), item.name + ": 조준할 자리가 없다");
             QuestCleanupDriver.Use(true, true);
             Assert.IsTrue((bool)busy.GetValue(bag), "조준한 물건을 집지 못했다: " + item.name);
-            float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
-            while ((bool)busy.GetValue(bag) && Time.realtimeSinceStartup < limit)
-            {
-                QuestCleanupDriver.Call(bag, "Tick");
-                yield return null;
-            }
+            yield return QuestCleanupDriver.FinishCollection(bag, busy);
             Assert.IsFalse(item.gameObject.activeSelf, item.name);
         }
         Assert.AreEqual(LitterCount / BagCapacity, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));
@@ -253,8 +249,7 @@ public sealed class PilgrimHostelTests
     // 오염마다 맞지 않는 도구 셋에는 그대로이고 맞는 도구로만 사라진다
     private static IEnumerator CleanEvery(string _tool)
     {
-        // 시험은 카메라만 옮기므로 입구에 남은 몸통이 조준을 가리지 않게 끈다
-        Object.FindAnyObjectByType<CharacterController>().enabled = false;
+        yield return PrepareManualAim();
         string[] tools = { "Broom", "Mop", "Brush", "Cloth" };
         FloorDirt[] stains = Object.FindObjectsByType<FloorDirt>().Where(_dirt => ToolOf(_dirt) == _tool).ToArray();
         Assert.IsNotEmpty(stains);
@@ -284,7 +279,7 @@ public sealed class PilgrimHostelTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
-        Object.FindAnyObjectByType<CharacterController>().enabled = false;
+        yield return PrepareManualAim();
         foreach (PullAway target in Object.FindObjectsByType<PullAway>())
         {
             Assert.IsTrue(AimFromClearSide(target.gameObject), target.name + ": 조준할 자리가 없다");
@@ -334,6 +329,20 @@ public sealed class PilgrimHostelTests
     }
 
     // 둘레를 돌며 가리지 않는 쪽에 선다
+    // 미리보기의 조작 복구가 끝난 뒤 실제 마우스 입력과 검사 조준을 분리한다.
+    private static IEnumerator PrepareManualAim()
+    {
+        FirstPersonPlayer player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        double deadline = Time.realtimeSinceStartupAsDouble + QuestCleanupDriver.TimeLimit;
+        while (!player.enabled && Time.realtimeSinceStartupAsDouble < deadline)
+        {
+            yield return null;
+        }
+        Assert.IsTrue(player.enabled, "숙소 로딩 완료 후 조작 복구");
+        player.enabled = false;
+        player.GetComponent<CharacterController>().enabled = false;
+    }
+
     private static bool AimFromClearSide(GameObject _target)
     {
         Vector3 point = _target.GetComponent<BoxCollider>().bounds.center;

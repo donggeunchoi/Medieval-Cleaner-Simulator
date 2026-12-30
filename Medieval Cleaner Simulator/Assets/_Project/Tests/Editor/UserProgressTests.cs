@@ -114,6 +114,130 @@ public sealed class UserProgressTests
     }
 
     [Test]
+    public void CompletedLettersAndLedgerSurviveRestartWithoutReusingKeys()
+    {
+        Open();
+        quest.SetFields(new[] { "13", "03" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        string firstKey = store.Ledger.Single().Key;
+        Open();
+        quest.SetFields(new[] { "13", "03" });
+        Assert.IsTrue(quest.IsCompleted("13"));
+        Assert.AreEqual("03", quest.BoardLetters().Single().Id);
+        Assert.AreEqual(firstKey, store.Ledger.Single().Key);
+        Assert.IsTrue(quest.Accept("03").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.AreEqual(2, store.Ledger.Select(_row => _row.Key).Distinct().Count());
+        Open();
+        Assert.AreEqual(2, store.Ledger.Count);
+        store.StartNewGame();
+        Open();
+        Assert.IsFalse(quest.IsCompleted("13"));
+        Assert.IsEmpty(store.Ledger);
+    }
+
+    [Test]
+    public void LegacyProgressMigratesWithOriginalBackup()
+    {
+        Open();
+        user.AddEXP(25d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement legacy = XElement.Load(path);
+        legacy.SetAttributeValue("schemaVersion", 1);
+        XElement data = legacy.Element("user");
+        data.Attribute("day").Remove();
+        data.Attribute("tutorial").Remove();
+        data.Element("ledger").Remove();
+        data.Element("completed").Remove();
+        legacy.Save(path);
+        Open();
+        Assert.AreEqual(25d, user.GetEXP());
+        user.AddEXP(2d);
+        Assert.AreEqual(2, (int)XElement.Load(path).Attribute("schemaVersion"));
+        Assert.AreEqual(1, (int)XElement.Load(path + ".bak").Attribute("schemaVersion"));
+        Open();
+        Assert.AreEqual(27d, user.GetEXP());
+    }
+
+    [Test]
+    public void DuplicateLedgerRowRestoresBackup()
+    {
+        Open();
+        quest.SetFields(new[] { "13" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        double previous = user.GetEXP();
+        user.AddEXP(1d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement data = XElement.Load(path);
+        XElement ledger = data.Element("user").Element("ledger");
+        ledger.Add(new XElement(ledger.Elements("row").Single()));
+        data.Save(path);
+        Open();
+        Assert.AreEqual(previous, user.GetEXP());
+        Assert.AreEqual(1, store.Ledger.Count);
+        Assert.IsTrue(quest.IsCompleted("13"));
+    }
+
+    [Test]
+    public void BrokenXmlDoesNotReplaceGoodBackupOnNextSave()
+    {
+        Open();
+        user.AddEXP(10d);
+        user.AddEXP(5d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        byte[] backup = File.ReadAllBytes(path + ".bak");
+        File.WriteAllText(path, "<progress>");
+        Open();
+        Assert.AreEqual(10d, user.GetEXP());
+        user.AddEXP(2d);
+        Close();
+        CollectionAssert.AreEqual(backup, File.ReadAllBytes(path + ".bak"));
+        Open();
+        Assert.AreEqual(12d, user.GetEXP());
+    }
+
+    [Test]
+    public void InvalidQuestCannotEnterSave()
+    {
+        Open();
+        Assert.IsFalse(user.AddQuestLetter(null).Ok);
+        var invalid = new QuestLetter();
+        typeof(QuestLetter).GetProperty("Id").SetValue(invalid, "unknown");
+        Assert.IsFalse(user.AddQuestLetter(invalid).Ok);
+        Assert.IsEmpty(user.QuestLetters);
+        user.AddEXP(1d);
+        Open();
+        Assert.AreEqual(1d, user.GetEXP());
+        Assert.IsEmpty(user.QuestLetters);
+    }
+
+    [Test]
+    public void InvalidStackFallsBackToPreviousProgress()
+    {
+        Open();
+        user.AddEXP(10d);
+        user.AddEXP(5d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement data = XElement.Load(path);
+        data.Element("user").Element("items").Elements("item").First().SetAttributeValue("count", 2);
+        data.Save(path);
+        Open();
+        Assert.AreEqual(10d, user.GetEXP());
+    }
+
+    [Test]
     public void FailedNewGamePreservesPreviousSessionAndDisk()
     {
         Open();
@@ -151,7 +275,9 @@ public sealed class UserProgressTests
         Assert.IsTrue(user.AddQuestLetter(quest.Letters.First(_letter => _letter.Id == "13")).Ok);
         user.LearnControl("sweep");
         int silver = user.Silver;
+        int rows = store.Ledger.Count;
         Open();
+        Assert.AreEqual(rows, store.Ledger.Count);
         Assert.AreEqual(41, user.Gold);
         Assert.AreEqual(silver, user.Silver);
         Assert.AreEqual(4, user.Reputation);

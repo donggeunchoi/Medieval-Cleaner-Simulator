@@ -118,7 +118,7 @@ public sealed class BundleThrowTests
         yield return new EnterPlayMode();
         yield return null;
         Begin();
-        HandItem cart = Object.FindObjectsByType<HandItem>(FindObjectsSortMode.None).Single(_item => _item.Kind == HandItem.EKind.Cart);
+        HandItem cart = Object.FindObjectsByType<HandItem>().Single(_item => _item.Kind == HandItem.EKind.Cart);
         Bounds bed = cart.GetComponent<Collider>().bounds;
         HandItem bundle = PickUpNew();
         Throw(0f);
@@ -152,7 +152,7 @@ public sealed class BundleThrowTests
         var problems = new List<string>();
         int returned = 0;
         int total = 0;
-        foreach (QuestField field in Object.FindObjectsByType<QuestField>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (QuestField field in WorkCycleTests.LoadFields(cycle))
         {
             field.gameObject.SetActive(true);
             var bundles = new List<HandItem>();

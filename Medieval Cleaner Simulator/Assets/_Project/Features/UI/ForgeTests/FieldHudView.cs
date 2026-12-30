@@ -24,7 +24,7 @@ public sealed class FieldHudView : MonoBehaviour
     [System.Serializable]
     private class FieldPlan
     {
-        [SerializeField] internal QuestField source;
+        [SerializeField] internal string letterId;
         [SerializeField] internal GameObject drawing;
         [SerializeField] internal Vector2 center;
         [SerializeField] internal float scale;
@@ -51,8 +51,11 @@ public sealed class FieldHudView : MonoBehaviour
         fieldRoot = _field ? _field.transform : null;
         foreach (var plan in plans)
         {
-            bool selected = _field && plan.source.LetterId == _field.LetterId;
-            plan.drawing.SetActive(selected);
+            bool selected = _field && plan.letterId == _field.LetterId;
+            if (plan.drawing.activeSelf != selected)
+            {
+                plan.drawing.SetActive(selected);
+            }
             if (selected)
             {
                 currentPlan = plan;
@@ -207,7 +210,11 @@ public sealed class FieldHudView : MonoBehaviour
             Vector2 center = currentPlan == null ? origin : currentPlan.center;
             float scale = currentPlan == null ? pixelsPerUnit : currentPlan.scale;
             Vector2 point = (new Vector2(position.x, position.z) - center) * scale;
-            pins[i].anchoredPosition = new Vector2(Mathf.Clamp(point.x, -159, 159), Mathf.Clamp(point.y, -105, 105));
+            var anchor = new Vector2(Mathf.Clamp(point.x, -159, 159), Mathf.Clamp(point.y, -105, 105));
+            if (!pins[i].anchoredPosition.Equals(anchor))
+            {
+                pins[i].anchoredPosition = anchor;
+            }
             if (i == 0)
             {
                 pins[i].localRotation = Quaternion.Euler(0, 0, (fieldRoot ? fieldRoot.eulerAngles.y : 0f) - target.eulerAngles.y);

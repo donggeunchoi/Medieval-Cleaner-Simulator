@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public sealed class SeaThrift : MonoBehaviour
+public sealed class SeaThrift : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        view = _eyes;
+    }
+
     [SerializeField] private Transform view;
     [SerializeField] private Transform[] flowers;
     [SerializeField] private Text prompt;
@@ -47,20 +52,6 @@ public sealed class SeaThrift : MonoBehaviour
 
     private int FindPot()
     {
-        int best = -1;
-        float alignment = 0.78f;
-        for (int i = 0; i < flowers.Length; i++)
-        {
-            if (flowers[i].gameObject.activeSelf)
-                continue;
-            Vector3 delta = flowers[i].position - view.position;
-            float score = Vector3.Dot(view.forward, delta.normalized);
-            if (delta.sqrMagnitude <= 2.3f * 2.3f && score > alignment)
-            {
-                best = i;
-                alignment = score;
-            }
-        }
-        return best;
+        return QuestField.FindGardenTarget(view, flowers, 2.3f, false);
     }
 }

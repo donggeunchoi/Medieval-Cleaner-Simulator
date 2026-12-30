@@ -31,7 +31,9 @@ public sealed class GamePauseMenu : MonoBehaviour
     private Color borderColor;
     private Color fillColor;
     private Color labelColor;
+    internal const string SensitivityKey = "Player.LookSensitivity";
     private bool quitting;
+    private bool warnedAboutLoss;
     private int openedFrame;
 
     private void Awake()
@@ -53,6 +55,7 @@ public sealed class GamePauseMenu : MonoBehaviour
     internal void Open(FirstPersonPlayer _player, bool _canAbandon, Action<bool> _closed)
     {
         player = _player;
+        UserManager.Instance?.RetrySave();
         closed = _closed;
         previousTimeScale = Time.timeScale;
         openedFrame = Time.frameCount;
@@ -67,6 +70,7 @@ public sealed class GamePauseMenu : MonoBehaviour
         abandonLabel.color = _canAbandon ? labelColor : new Color32(185, 185, 185, 255);
         Cursor.lockState = CursorLockMode.None;
         Cursor.visible = true;
+        resume.Select();
     }
 
     internal void HandleInput(bool _escape, bool _use)
@@ -89,6 +93,7 @@ public sealed class GamePauseMenu : MonoBehaviour
     {
         main.SetActive(false);
         settings.SetActive(true);
+        volume.Select();
         volume.SetValueWithoutNotify(AudioListener.volume * 100f);
         sensitivity.SetValueWithoutNotify(player.LookSensitivity * 100f);
         volumeValue.text = $"{volume.value:0}%";
@@ -105,6 +110,7 @@ public sealed class GamePauseMenu : MonoBehaviour
     private void SetSensitivity(float _value)
     {
         player.LookSensitivity = _value / 100f;
+        PlayerPrefs.SetFloat(SensitivityKey, player.LookSensitivity);
         sensitivityValue.text = $"{_value:0}%";
     }
 
@@ -115,12 +121,13 @@ public sealed class GamePauseMenu : MonoBehaviour
             return;
         }
         quitting = _quit;
+        warnedAboutLoss = false;
         question.text = _quit ? "게임을 종료하시겠습니까?" : "의뢰를 포기하시겠습니까?";
         if (_quit)
         {
             detail.text = UserManager.Instance && UserManager.Instance.SavePending
                 ? "저장 실패 · 종료 시 다시 시도합니다.\n최근 진행을 잃을 수 있습니다."
-                : "수락한 의뢰는 처음부터 시작합니다.\n게시판 해금 단계는 초기화됩니다.";
+                : "수락한 의뢰는 처음부터 시작합니다.\n게시판 해금 단계는 유지됩니다.";
         }
         else
         {
@@ -129,6 +136,7 @@ public sealed class GamePauseMenu : MonoBehaviour
         action.text = _quit ? "게임 종료" : "의뢰 포기";
         main.SetActive(false);
         confirmation.SetActive(true);
+        cancel.Select();
     }
 
     private void Confirm()
@@ -139,6 +147,17 @@ public sealed class GamePauseMenu : MonoBehaviour
         }
         if (quitting)
         {
+            if (UserManager.Instance && UserManager.Instance.SavePending)
+            {
+                UserManager.Instance.RetrySave();
+                if (UserManager.Instance.SavePending && !warnedAboutLoss)
+                {
+                    detail.text = "저장 실패 · 종료하면 최근 진행을 잃을 수 있습니다. 취소 후 다시 시도하세요.";
+                    warnedAboutLoss = true;
+                    action.text = "저장 없이 종료";
+                    return;
+                }
+            }
             LobbyUIManagers.ExitGame();
             return;
         }
@@ -159,6 +178,7 @@ public sealed class GamePauseMenu : MonoBehaviour
         settings.SetActive(false);
         confirmation.SetActive(false);
         main.SetActive(true);
+        resume.Select();
     }
 
     private void Close(bool _abandon)

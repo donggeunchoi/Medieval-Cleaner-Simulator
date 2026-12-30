@@ -80,3 +80,15 @@ Player_Test에서 대걸레로 젖은 피를 조준하고 좌클릭을 유지한
 DirtSurface의 닦기 마스크 변경과 FloorDirt의 오염 제거량 변경 때 ProgressChanged로 [테스트 씬 HUD](ui.md)에 알린다. 바닥은 누적 제거량, 창문은 제거 픽셀 비율을 사용한다. SouthStable_Test에서 대걸레로 한 묶음 제거 시 남은 오염 5/6과 16%, 여섯 묶음 모두 제거 시 100%를 확인한다.
 
 `WindowCleaning.cs`는 창문에서 제거한 오염 비율로 초록 막대 폭을 계산한다. Player_Test에서 닦기 전·부분 제거·완료 시 잔량 100%·약 82%·0%와 자동 복귀를 확인했다. `PullAway.cs`는 걷는 동작의 진행량이 달라질 때 [현장 HUD](ui.md#4성-단독-현장-hud)에 알린다.
+
+## 안정성 개선 검증 기준
+
+한 프레임의 같은 오염면 변경은 한 번만 업로드한다. 완료 판정과 진척 알림은 즉시 유지한다.
+
+DirtSurface와 FloorDirt 변경 후 42개 현장의 완료 판정 통과. 업로드 횟수는 별도 프로파일링 필요.
+
+### 오염면 초기화 비용
+
+화면에 사용하는 마스크 텍스처는 기존처럼 오염면마다 독립적이어야 한다. 초기 CPU 픽셀과 초기 오염 개수만 같은 패턴에서 공유한다. 실제로 처음 닦이는 픽셀이 있을 때 해당 표면에만 배열을 복사한다. 다른 오염면의 픽셀·진척·판정에는 영향을 주지 않는다.
+
+DirtSurface의 첫 변경 시 배열 분리와 텍스처 독립성을 FerrymanCottageTests에서 검사한다. 동일 무늬 두 표면 중 한쪽을 닦은 뒤 나머지 배열의 참조와 전체 픽셀이 유지되는지 확인했다. FirstWipeSeparatesOnlyTheTouchedPixels와 DirtSharesLinearNormalsButKeepsIndependentWipeMasks 모두 통과했다.

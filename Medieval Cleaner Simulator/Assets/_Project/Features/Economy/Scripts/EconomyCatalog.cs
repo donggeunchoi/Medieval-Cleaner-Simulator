@@ -6,7 +6,6 @@ using System.Collections.Generic;
 // 웹 시제품 web/economy/data.js와 같은 값이다. 판매 상품은 ShopData.csv에서 읽는다.
 public static class EconomyConfig
 {
-    public const int TaxPeriodDays = 7;
     public const int MonthDays = 28;
     // 월세는 정수 백분율로 계산해 부동소수 반올림 차이를 막는다(웹: Math.floor(잔액 × 0.10)).
     public const int RentPercent = 10;
@@ -20,7 +19,6 @@ public static class EconomyConfig
 
     public static readonly int[] DepotSlots = { 6, 12 };
     public static readonly int[] HomeCells = { 4, 8 };
-    public static readonly int[] TaxByTier = { 20, 40 };
     public static readonly string[] TierNames = { "초기 작은 집", "확장된 집" };
 }
 

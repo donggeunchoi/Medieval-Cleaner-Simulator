@@ -37,7 +37,7 @@ public sealed class PalaceKitchenTests
                 $"Assets/_Project/Art/House/HarborInn/M_{asset}.mat");
             Assert.IsNotNull(material);
             Assert.IsNotNull(material.GetTexture("_BaseMap"));
-            var furniture = Object.FindObjectsByType<MeshRenderer>(FindObjectsSortMode.None)
+            var furniture = Object.FindObjectsByType<MeshRenderer>()
                 .Where(r => r.sharedMaterial == material).ToArray();
             Assert.AreEqual(asset == "PantryShelf" ? 2 : 1, furniture.Length);
             foreach (var item in furniture)

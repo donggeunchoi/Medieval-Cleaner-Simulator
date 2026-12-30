@@ -2,7 +2,7 @@ using System.Linq;
 using UnityEngine;
 
 // Economy_Test 씬 전용. Play하면 기획서의 도달 검산 7건을 두 매니저로 진행하고 단계별 잔액을 Console에 남긴다.
-// 기대값은 7일, 955금화, 평판 65, 미납 0이다(features/systems.md 도달 검산).
+// 기대값은 7일, 975금화, 평판 65이다(features/systems.md 도달 검산).
 public sealed class EconomyTest : MonoBehaviour
 {
     private static readonly string[][] Steps =
@@ -31,9 +31,9 @@ public sealed class EconomyTest : MonoBehaviour
                     Debug.LogError("[Economy_Test] " + itemId + " 구매 실패: " + purchase.Message);
                 }
             }
-            Debug.Log("[Economy_Test] " + string.Join(", ", step) + " → " + store.Day + "일, " + user.Gold + "금화, 평판 " + user.Reputation + ", 미납 " + store.Arrears);
+            Debug.Log("[Economy_Test] " + string.Join(", ", step) + " → " + store.Day + "일, " + user.Gold + "금화, 평판 " + user.Reputation);
         }
-        bool matched = store.Day == 7 && user.Gold == 955 && user.Reputation == 65 && store.Arrears == 0;
+        bool matched = store.Day == 7 && user.Gold == 975 && user.Reputation == 65;
         if (matched)
         {
             Debug.Log("[Economy_Test] 통과");

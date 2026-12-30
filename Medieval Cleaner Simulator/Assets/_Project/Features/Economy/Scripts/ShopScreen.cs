@@ -242,6 +242,15 @@ public sealed class ShopScreen : MonoBehaviour
     private void Sell()
     {
         ItemDef item = EconomyCatalog.Items[selected.ItemId];
+        if (item.Kind == EItemKind.Furniture)
+        {
+            ActionResult placement = user.ToggleFurniture(item.Id);
+            if (!placement.Ok)
+            {
+                ShowMessage(placement.Errors[0], BlockedColor);
+            }
+            return;
+        }
         if (store.Sell(item.Id))
         {
             (int gold, int silver) = StoreManager.SaleValue(item);
@@ -256,6 +265,10 @@ public sealed class ShopScreen : MonoBehaviour
         if (result.Ok)
         {
             ShowMessage(EconomyCatalog.Items[selected.ItemId].Name + " 구매 완료", SuccessColor);
+        }
+        else
+        {
+            ShowMessage(result.Message, BlockedColor);
         }
     }
 
@@ -282,7 +295,10 @@ public sealed class ShopScreen : MonoBehaviour
                 card.SetSelected(card == selected);
             }
         }
-        sellButton.gameObject.SetActive(current.Kind == EShopPage.Items && store.CanSell(selected.ItemId));
+        if (current.Kind == EShopPage.LicenseOffice || current.Kind == EShopPage.LicenseShop)
+        {
+            sellButton.gameObject.SetActive(false);
+        }
         switch (current.Kind)
         {
             case EShopPage.LicenseShop:
@@ -403,7 +419,17 @@ public sealed class ShopScreen : MonoBehaviour
         ShowRow(depotLabel, depotText, "거점 보관", user.DepotUsed + " / " + user.DepotCapacity + "칸");
         bool locked = check.Reason == EPurchaseFailReason.License;
         (int saleGold, int saleSilver) = StoreManager.SaleValue(item);
-        sellLabel.text = "판매 " + ShopItemCard.PriceLabel(saleGold, saleSilver);
+        bool furniture = user.Furniture.TryGetValue(item.Id, out int? placed);
+        sellButton.gameObject.SetActive(furniture || store.CanSell(item.Id));
+        if (furniture)
+        {
+            sellLabel.text = placed.HasValue ? "가구 회수" : "빈칸에 배치";
+            ownedText.text = placed.HasValue ? $"집 {placed.Value + 1}번 칸" : "미배치";
+        }
+        else
+        {
+            sellLabel.text = "판매 " + ShopItemCard.PriceLabel(saleGold, saleSilver);
+        }
         buyButton.interactable = check.Ok || locked;
         buyLabel.text = locked ? "필요 자격 보기" : check.Reason == EPurchaseFailReason.Limit ? "보유 중" : "구매";
         ShowMessage(check.Ok ? "" : check.Message, check.Reason == EPurchaseFailReason.Limit ? InfoColor : BlockedColor);
@@ -411,7 +437,7 @@ public sealed class ShopScreen : MonoBehaviour
 
     private void ShowMessage(string _message, Color _color)
     {
-        messageText.text = _message;
-        messageText.color = _color;
+        messageText.text = user.SavePending ? "저장 대기 · ESC 메뉴에서 재시도" : _message;
+        messageText.color = user.SavePending ? BlockedColor : _color;
     }
 }

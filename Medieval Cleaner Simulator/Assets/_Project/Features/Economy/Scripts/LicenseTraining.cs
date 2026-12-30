@@ -97,14 +97,17 @@ public sealed class LicenseTraining : MonoBehaviour
     private void OnProgress()
     {
         string licenseId = course.LicenseId;
-        int[] done = Enumerable.Range(0, course.StepCount).Where(course.IsDone).ToArray();
-        foreach (int step in done)
+        int done = 0;
+        for (int step = 0; step < course.StepCount; step++)
         {
-            user.LearnControl(course.Control(step));
-            user.CompleteTrainingStep(licenseId, step);
+            if (course.IsDone(step))
+            {
+                done++;
+                user.RecordTraining(licenseId, step, course.Control(step));
+            }
         }
         ShowProgress();
-        finished = done.Length == course.StepCount;
+        finished = done == course.StepCount;
     }
 
     private void ShowProgress()
@@ -119,8 +122,14 @@ public sealed class LicenseTraining : MonoBehaviour
         string text = Time.time < warnedUntil ? warning : tools.Message;
         if (text == "")
         {
-            int next = Enumerable.Range(0, course.StepCount).FirstOrDefault(_step => !course.IsDone(_step) && !user.KnowsControl(course.Control(_step)));
-            text = course.IsDone(next) || user.KnowsControl(course.Control(next)) ? "" : course.Hint(next);
+            for (int step = 0; step < course.StepCount; step++)
+            {
+                if (!course.IsDone(step) && !user.KnowsControl(course.Control(step)))
+                {
+                    text = course.Hint(step);
+                    break;
+                }
+            }
         }
         hint.text = text;
     }

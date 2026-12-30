@@ -67,6 +67,7 @@ public sealed class DaylightPanoramaTests
     {
         string[] expected = { "03", "04", "07", "09", "12", "13", "16", "19", "21", "40", "53", "59", "64", "65", "66" };
         var found = new List<string>();
+        var sources = new HashSet<QuestField>();
         var landscapes = new HashSet<Texture>();
         foreach (string guid in AssetDatabase.FindAssets("t:Prefab", new[] { QuestFolder }))
         {
@@ -76,8 +77,18 @@ public sealed class DaylightPanoramaTests
             {
                 continue;
             }
+            QuestField source = PrefabUtility.GetCorrespondingObjectFromSource(field);
+            if (!source)
+            {
+                source = field;
+            }
+            Assert.AreEqual(source.LetterId, field.LetterId, field.name);
             Transform vista = field.transform.Find("Daylight panorama");
-            if (!expected.Contains(field.LetterId))
+            // 선택 조경의 직조 길드와 게시판의 시장 빵집은 서로 다른 66번 현장이다.
+            bool needsPanorama = field.LetterId == "66"
+                ? AssetDatabase.GetAssetPath(source.gameObject) == $"{QuestFolder}/BakeryField.prefab"
+                : expected.Contains(field.LetterId);
+            if (!needsPanorama)
             {
                 Assert.IsNull(vista, field.name);
                 continue;
@@ -97,7 +108,11 @@ public sealed class DaylightPanoramaTests
             Assert.IsNull(vista.GetComponent<Collider>(), field.name);
             Assert.Greater(vista.GetComponent<MeshFilter>().sharedMesh.vertexCount, 0, field.name);
             landscapes.Add(texture);
-            found.Add(field.LetterId);
+            // 로딩 배리언트도 위에서 전부 검사하되 원본 현장 하나당 한 번만 집계한다.
+            if (sources.Add(source))
+            {
+                found.Add(field.LetterId);
+            }
         }
         CollectionAssert.AreEquivalent(expected, found);
         Assert.AreEqual(5, landscapes.Count);

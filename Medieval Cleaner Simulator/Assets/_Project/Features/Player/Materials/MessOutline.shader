@@ -172,12 +172,12 @@ Shader "Hidden/Medieval/MessOutline"
                 {
                     return mask;
                 }
-                [loop] for (int j = 0; j < directions; j++)
+                // 앞에서 검사한 네 축 사이의 세 방향씩, 기존 순서대로 검사한다.
+                [loop] for (int j = 1; j < directions; j += 4)
                 {
-                    if (j % 4 != 0)
-                    {
-                        hits += reaches(input.uv, j);
-                    }
+                    hits += reaches(input.uv, j);
+                    hits += reaches(input.uv, j + 1);
+                    hits += reaches(input.uv, j + 2);
                 }
                 // 메운 곳은 둘레가 보이면 보이는 곳으로 친다.
                 return hits.g >= surrounded ? half4(hits.r * 2 >= hits.g, 1, 0, 0) : mask;
