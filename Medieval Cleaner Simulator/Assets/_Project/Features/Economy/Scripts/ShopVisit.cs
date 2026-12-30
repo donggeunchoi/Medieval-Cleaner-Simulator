@@ -42,9 +42,9 @@ public sealed class ShopVisit : MonoBehaviour
     {
         hands.enabled = true;
         movement.enabled = true;
-        if (pending != null && entrance.Place != training.PlaceOf(pending))
+        if (pending != null)
         {
-            entrance.Enter(training.PlaceOf(pending));
+            entrance.EnterTraining(pending);
         }
     }
 

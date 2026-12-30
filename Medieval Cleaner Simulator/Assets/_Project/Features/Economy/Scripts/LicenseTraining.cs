@@ -29,6 +29,7 @@ public sealed class LicenseTraining : MonoBehaviour
     private string warning;
     private float warnedUntil;
 
+    internal string ActiveId => Running ? course.LicenseId : null;
     public bool Running => course != null;
 
     private void Start()

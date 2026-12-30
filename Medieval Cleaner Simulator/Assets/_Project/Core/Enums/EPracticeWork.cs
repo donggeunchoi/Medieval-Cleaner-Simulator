@@ -21,4 +21,11 @@ public enum EPracticeWork
     Strike,
     Quench,
     Grind,
+    AssessFoal,
+    CalmFoal,
+    CleanCoat,
+    GroomCoat,
+    PickHoof,
+    FeedFoal,
+    CallFoal,
 }

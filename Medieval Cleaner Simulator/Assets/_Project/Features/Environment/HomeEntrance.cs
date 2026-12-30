@@ -25,18 +25,20 @@ public sealed class HomeEntrance : MonoBehaviour
     [SerializeField] private Transform shopArrival;
     [SerializeField] private Transform shopDoor;
     [SerializeField] private Transform shopReturn;
-    // 상점에서 고른 실습을 하는 곳. 안에 있을 때만 켜고, 나가면 상점으로 돌아온다
     [Serializable]
-    private sealed class PracticeGround
+    private sealed class Station
     {
-        [SerializeField] internal EPlace place;
-        [SerializeField] internal string label;
-        [SerializeField] internal GameObject root;
+        [SerializeField] internal TrainingCourse course;
         [SerializeField] internal Transform arrival;
-        [SerializeField] internal Transform exit;
+        [SerializeField] internal GameObject display;
     }
 
-    [SerializeField] private PracticeGround[] grounds;
+    [SerializeField] private GameObject hall;
+    [SerializeField] private Transform hallExit;
+    [SerializeField] private ShopVisit shopVisit;
+    [SerializeField] private LicenseTraining training;
+    [SerializeField] private Station[] stations;
+    private string displayedCourse;
     [SerializeField] private float reach = 2.35f;
     [SerializeField] private Image fade;
     [SerializeField] private GameObject prompt;
@@ -61,16 +63,32 @@ public sealed class HomeEntrance : MonoBehaviour
 
     internal EPlace Place => place;
 
-    // 간판이나 문을 조준하지 않고도 실습 장소로 옮긴다
-    internal void Enter(EPlace _place)
+    internal void EnterTraining(string _licenseId)
     {
-        PracticeGround ground = GroundAt(_place);
-        CrossTo(_place, ground == null ? shopArrival : ground.arrival);
+        Station station = Array.Find(stations, _entry => _entry.course.LicenseId == _licenseId);
+        CrossTo(EPlace.GuildHall, station.arrival);
     }
 
-    private PracticeGround GroundAt(EPlace _place)
+    // 실습 중에는 조작 가능한 교구가 같은 자리의 전시물을 대신한다.
+    private void RefreshDisplays()
     {
-        return Array.Find(grounds, _ground => _ground.place == _place);
+        if (displayedCourse == training.ActiveId)
+        {
+            return;
+        }
+        displayedCourse = training.ActiveId;
+        foreach (Station station in stations)
+        {
+            if (station.display != null)
+            {
+                station.display.SetActive(station.course.LicenseId != displayedCourse);
+            }
+        }
+    }
+
+    private Station StationAt(Transform _point)
+    {
+        return Array.Find(stations, _station => _station.arrival == _point);
     }
 
     private void Start()
@@ -101,16 +119,14 @@ public sealed class HomeEntrance : MonoBehaviour
     private void ShowPlace()
     {
         shop.SetActive(place == EPlace.Shop);
-        foreach (PracticeGround ground in grounds)
-        {
-            ground.root.SetActive(place == ground.place);
-        }
+        hall.SetActive(place == EPlace.GuildHall);
         villageMap.SetActive(place == EPlace.Village);
         placeName.text = place switch
         {
             EPlace.Home => HomeName,
             EPlace.Shop => ShopName,
-            _ => GroundAt(place)?.label ?? villageName
+            EPlace.GuildHall => "길드 실습관",
+            _ => villageName
         };
         areaName.text = place == EPlace.Village ? villageArea : HomeArea;
     }
@@ -121,6 +137,10 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             Cross(Time.deltaTime);
             return;
+        }
+        if (place == EPlace.GuildHall)
+        {
+            RefreshDisplays();
         }
         Transform next = CanCross() ? AimedExit() : null;
         if (aimed != next)
@@ -150,7 +170,19 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             return IsAimingAt(insideDoor) ? insideDoor : IsAimingAt(shopSign) ? shopSign : null;
         }
-        Transform exit = place == EPlace.Shop ? shopDoor : GroundAt(place)?.exit ?? outsideDoor;
+        if (place == EPlace.GuildHall)
+        {
+            foreach (Station station in stations)
+            {
+                Vector3 offset = station.arrival.InverseTransformPoint(body.transform.position);
+                if (station.course.LicenseId != training.ActiveId && Mathf.Abs(offset.x) < 1.7f && Mathf.Abs(offset.z) < 1.15f)
+                {
+                    return station.arrival;
+                }
+            }
+            return IsAimingAt(hallExit) ? hallExit : null;
+        }
+        Transform exit = place == EPlace.Shop ? shopDoor : outsideDoor;
         return IsAimingAt(exit) ? exit : null;
     }
 
@@ -164,8 +196,13 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             return "[E]  집으로 돌아가기";
         }
-        if (GroundAt(place) != null)
+        if (place == EPlace.GuildHall)
         {
+            Station station = StationAt(_exit);
+            if (station != null)
+            {
+                return "[E]  " + EconomyCatalog.Licenses[station.course.LicenseId].Name + " 실습 선택";
+            }
             return "[E]  상점으로 돌아가기";
         }
         return _exit == insideDoor ? "[E]  마을로 나가기" : "[E]  집으로 들어가기";
@@ -185,7 +222,18 @@ public sealed class HomeEntrance : MonoBehaviour
 
     private void BeginCrossing(Transform _exit)
     {
-        if (_exit == shopSign || GroundAt(place) != null)
+        if (place == EPlace.GuildHall && _exit != hallExit)
+        {
+            Station station = StationAt(_exit);
+            if (station != null)
+            {
+                aimed = null;
+                prompt.SetActive(false);
+                shopVisit.OpenLicense(station.course.LicenseId);
+            }
+            return;
+        }
+        if (_exit == shopSign || _exit == hallExit)
         {
             CrossTo(EPlace.Shop, shopArrival);
         }
