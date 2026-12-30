@@ -19,6 +19,27 @@ public sealed class ToolTierTests
     private static readonly Vector3 origin = new Vector3(200f, 0f, 200f);
 
     [UnityTest]
+    public IEnumerator PurchaseAndSaleRefreshActualTools()
+    {
+        EditorSceneManager.OpenScene(Scene);
+        yield return new EnterPlayMode();
+        yield return null;
+        var user = UserManager.Instance;
+        typeof(UserManager).GetProperty("Silver").SetValue(user, 100);
+        ToolWheel wheel = Object.FindAnyObjectByType<ToolWheel>();
+        Type tool = typeof(ToolWheel).GetNestedType("ETool", Hidden);
+        foreach (string id in new[] { "BR-02", "SB-01" })
+        {
+            object kind = Enum.Parse(tool, id == "BR-02" ? "Broom" : "Brush");
+            Assert.IsTrue(StoreManager.Instance.Purchase(id).Ok);
+            Assert.AreEqual("Super", typeof(ToolWheel).GetMethod("TierOf", Hidden).Invoke(wheel, new[] { kind }).ToString());
+            Assert.IsTrue(StoreManager.Instance.Sell(id));
+            Assert.AreEqual("Basic", typeof(ToolWheel).GetMethod("TierOf", Hidden).Invoke(wheel, new[] { kind }).ToString());
+        }
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator HigherTierCleansFaster()
     {
         EditorSceneManager.OpenScene(Scene);

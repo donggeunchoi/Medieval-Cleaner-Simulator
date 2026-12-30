@@ -105,3 +105,5 @@ Test Runner의 EditMode에서 FerrymanCottageTests와 WorkCycleTests를 실행�
 ### 생선 창고 통로와 부엌 양탄자
 
 `FerrymanCottageInterior.prefab`의 훈제 걸이 A와 B를 충돌체와 함께 옮겼다. `FerrymanCottageField.prefab`의 쏟은 음식은 양탄자 오른쪽 마룻바닥으로 옮겼다. `FerrymanCottageTests`에서 찬장 옆 쓰레기까지 왕복하고 두 걸이 사이를 통과한다. [통로 및 양탄자 검사](../troubleshooting/ferryman-aisles-and-rug.md)
+
+FirstPersonPlayer.Move에서 충돌체 비활성 중 이동을 생략한다. 오두막 청소와 계단 이동, 상점 보행, 키보드 복귀 재검증 통과. [비활성 컨트롤러 오류](../troubleshooting/player-inactive-controller.md)

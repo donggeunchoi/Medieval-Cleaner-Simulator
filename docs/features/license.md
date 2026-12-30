@@ -172,3 +172,17 @@ TrainingCourse.cs는 실습 쓰레기의 Changed를 구독하고 IsCollected로 
 Main에서 상점 → 자격 관리 → 실습 시작을 누른다. 야외 길드 훈련장 정문에서 왼쪽은 관리인, 오른쪽은 대장장이, 건너편은 왼쪽부터 말 조련사, 조경, 마차 정비사다. 각 간판 아래의 러그에 서서 E를 누르면 해당 라이선스 화면이 열린다. 진행 중인 실습은 다른 실습을 시작할 때 중단된다. 중앙 흙길을 따라 도구 상점 표지 아래 정문으로 돌아가 E로 나간다. 일반 의뢰 맵은 그대로 둔다.
 
 마구간에서는 빈손으로 표시를 겨냥하고 좌클릭을 유지한다. 망아지 관찰 → 진정 → 세척 → 빗질 → 발굽 손질 → 맞은편 여물통에 먹이와 물 채우기 → 망아지에게 기다려 명령 순으로 진행한다. 각 단계에서 표시가 다음 위치로 옮겨가며 별도 동물 애니메이션은 없다. 출입문에서 E로 상점에 돌아온 뒤 이어하기와 재교육을 확인한다. 자동 검증은 LicenseShopTests의 StableTrainingResumesAndGrantsLicenseAfterSevenSteps를 사용한다.
+
+## 상점 연동 검증
+
+LicenseTraining 변경 후 LicenseShopTests.BuyTrainLeaveResumeAndEarnLicense에서 구매, 실습 중 이탈, 재개, 취득 통과.
+
+미등록 라이선스와 소유하지 않은 실습, 유효 범위를 벗어난 단계는 진행과 학습 조작을 변경하지 않는다.
+
+[미등록·미구매 실습의 조작 이력 검증](../troubleshooting/training-invalid-id.md)
+
+5fa55c9e 야외 길드 훈련장 적용 후 LicenseShopTests 플레이 검사 7건 통과. 관리인 실습 재개, 조경, 훈련장 간 전환, 마차 정비, 대장간 온도, 말 조련 7단계와 잠긴 의뢰의 자격 안내를 포함한다.
+
+번호가 없는 실습도 미보유로 조회하며 이수 단계 수는 0이다.
+
+[미등록 거래·적재 ID 예외](../troubleshooting/store-invalid-catalog-id.md) — EconomyManagersTests와 LicenseShopTests의 잘못된 입력 9건 중 수정 전 7건 실패, 수정 후 9건 통과. 거래 전후 잔액·장부, 계약 미시작 확인.

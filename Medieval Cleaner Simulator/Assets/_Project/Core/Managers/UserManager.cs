@@ -14,6 +14,7 @@ public sealed class UserManager : MonoBehaviour
     private UserProgress progress = new UserProgress();
     private UserProgressFile progressFile;
     private bool savePending;
+    internal UserProgress Progress => progress;
     internal bool SavePending => savePending;
     internal UserProgressFile ProgressFile => progressFile;
     private readonly Subject<Unit> changed = new Subject<Unit>();
@@ -160,7 +161,7 @@ public sealed class UserManager : MonoBehaviour
 
     public bool OwnsLicense(string _licenseId)
     {
-        return progress.Trainings.ContainsKey(_licenseId);
+        return !string.IsNullOrEmpty(_licenseId) && progress.Trainings.ContainsKey(_licenseId);
     }
 
     // 구매만 하고 실습을 마치지 않은 라이선스는 거짓이다
@@ -171,28 +172,52 @@ public sealed class UserManager : MonoBehaviour
 
     public int TrainedSteps(string _licenseId)
     {
-        return progress.Trainings.TryGetValue(_licenseId, out HashSet<int> steps) ? steps.Count : 0;
+        return !string.IsNullOrEmpty(_licenseId) && progress.Trainings.TryGetValue(_licenseId, out HashSet<int> steps) ? steps.Count : 0;
     }
 
     public bool IsStepTrained(string _licenseId, int _step)
     {
-        return progress.Trainings.TryGetValue(_licenseId, out HashSet<int> steps) && steps.Contains(_step);
+        return !string.IsNullOrEmpty(_licenseId) && progress.Trainings.TryGetValue(_licenseId, out HashSet<int> steps) && steps.Contains(_step);
     }
 
     // 실습 단계를 기록하고, 모든 단계를 마치면 자격을 준다. 재교육처럼 이미 마친 단계는 바꾸지 않는다.
     public bool CompleteTrainingStep(string _licenseId, int _step)
     {
-        int count = EconomyCatalog.Licenses[_licenseId].Steps.Count;
-        if (!OwnsLicense(_licenseId) || _step < 0 || _step >= count || !progress.Trainings[_licenseId].Add(_step))
+        return CompleteTrainingStep(_licenseId, _step, null);
+    }
+
+    private bool CompleteTrainingStep(string _licenseId, int _step, string _control)
+    {
+        if (string.IsNullOrEmpty(_licenseId) || !progress.Trainings.TryGetValue(_licenseId, out var trained) ||
+            !EconomyCatalog.Licenses.TryGetValue(_licenseId, out var license) || _step < 0 || _step >= license.Steps.Count)
         {
             return false;
         }
-        if (progress.Trainings[_licenseId].Count == count)
+        bool learned = !string.IsNullOrEmpty(_control) && progress.Controls.Add(_control);
+        if (!trained.Add(_step))
+        {
+            if (learned)
+            {
+                SaveProgress();
+            }
+            return false;
+        }
+        if (trained.Count == license.Steps.Count)
         {
             progress.Licenses.Add(_licenseId);
         }
         NotifyChanged();
         return true;
+    }
+
+    internal int OwnedQuantity(string _itemId)
+    {
+        return Has(_itemId) ? Math.Max(1, CountOf(_itemId)) : 0;
+    }
+
+    internal void RecordTraining(string _licenseId, int _step, string _control)
+    {
+        CompleteTrainingStep(_licenseId, _step, _control);
     }
 
     public bool KnowsControl(string _control)
@@ -216,6 +241,11 @@ public sealed class UserManager : MonoBehaviour
     public ActionResult AddQuestLetter(QuestLetter _letter)
     {
         ActionResult result = new ActionResult();
+        if (_letter == null || string.IsNullOrEmpty(_letter.Id) || (progressFile != null && !progressFile.ContainsLetter(_letter.Id)))
+        {
+            result.Errors.Add("의뢰서 번호를 확인할 수 없습니다");
+            return result;
+        }
         if (HasQuestLetter(_letter.Id))
         {
             result.Errors.Add("이미 받은 의뢰서입니다");
@@ -227,6 +257,24 @@ public sealed class UserManager : MonoBehaviour
     }
 
     // 배치와 회수는 금화를 다시 쓰지 않는다
+    internal ActionResult ToggleFurniture(string _itemId)
+    {
+        if (progress.Furniture.TryGetValue(_itemId, out int? current) && current.HasValue)
+        {
+            return RetrieveFurniture(_itemId);
+        }
+        for (int cell = 0; cell < HomeCells; cell++)
+        {
+            if (!progress.Furniture.ContainsValue(cell))
+            {
+                return PlaceFurniture(_itemId, cell);
+            }
+        }
+        ActionResult result = new ActionResult();
+        result.Errors.Add("집에 빈칸이 없습니다");
+        return result;
+    }
+
     public ActionResult PlaceFurniture(string _itemId, int _cell)
     {
         ActionResult result = new ActionResult();
@@ -337,6 +385,22 @@ public sealed class UserManager : MonoBehaviour
         Silver += _silver;
     }
 
+    internal bool UseFieldCleaner(FloorDirt _target)
+    {
+        if (!_target || !_target.CanUseCleaner || CountOf(EconomyConfig.CleanerId) <= 0 ||
+            !QuestManager.Instance || QuestManager.Instance.Phase != EQuestPhase.Working)
+        {
+            return false;
+        }
+        if (!_target.Clean(ToolWheel.ETool.Brush, 1f))
+        {
+            return false;
+        }
+        progress.Items[EconomyConfig.CleanerId]--;
+        NotifyChanged();
+        return true;
+    }
+
     internal void ApplySettlement(int _gold, int _reputation, int _cleanerUsed)
     {
         Gold = _gold;
@@ -381,6 +445,23 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
+    internal void RetrySave()
+    {
+        if (savePending)
+        {
+            SaveProgress();
+        }
+    }
+
+    internal void FinishTutorial()
+    {
+        if (!progress.TutorialDone)
+        {
+            progress.TutorialDone = true;
+            SaveProgress();
+        }
+    }
+
     private void SaveProgress()
     {
         if (progressFile == null)
@@ -389,10 +470,15 @@ public sealed class UserManager : MonoBehaviour
         }
         try
         {
+            if (progressFile.Blocked || progressFile.NeedsReset)
+            {
+                savePending = true;
+                return;
+            }
             progressFile.Save(progress);
             savePending = false;
         }
-        catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException || error is System.IO.InvalidDataException || error is ArgumentException || error is InvalidOperationException || error is OverflowException)
+        catch (Exception error) when (error is System.IO.IOException || error is UnauthorizedAccessException || error is System.IO.InvalidDataException || error is ArgumentException || error is InvalidOperationException || error is OverflowException || error is System.Xml.XmlException || error is NotSupportedException)
         {
             savePending = true;
             Debug.LogError("사용자 진행 저장 실패 · " + error.GetType().Name);

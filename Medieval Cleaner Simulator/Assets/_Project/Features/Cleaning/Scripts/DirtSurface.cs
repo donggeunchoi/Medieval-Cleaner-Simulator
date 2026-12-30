@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Rendering;
 
 [ExecuteAlways]
 [RequireComponent(typeof(MeshRenderer), typeof(BoxCollider))]
@@ -16,11 +17,12 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         internal Color32[] colors;
         internal Texture2D normals;
         internal int users;
+        internal int dirtyCount;
     }
 
     private static readonly Dictionary<int, Pattern> patterns = new Dictionary<int, Pattern>();
     private Pattern activePattern;
-    private readonly Color32[] pixels = new Color32[resolution * resolution];
+    private Color32[] pixels;
     private Texture2D surface;
     private Vector2 size;
     private Color32 clean;
@@ -85,11 +87,17 @@ public abstract class DirtSurface : MonoBehaviour, IMess
             surface.wrapMode = TextureWrapMode.Clamp;
             surface.hideFlags = HideFlags.DontSave;
         }
-        remaining = 0;
         clean = CleanColor;
         if (!patterns.TryGetValue(PatternId, out Pattern shared))
         {
             shared = new Pattern { colors = DrawPattern() };
+            foreach (Color32 pixel in shared.colors)
+            {
+                if (pixel.a != clean.a)
+                {
+                    shared.dirtyCount++;
+                }
+            }
             patterns.Add(PatternId, shared);
         }
         if (activePattern != shared)
@@ -102,15 +110,9 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         {
             shared.normals = BuildNormalMap(shared.colors, clean.a);
         }
-        Color32[] pattern = shared.colors;
-        for (int i = 0; i < pattern.Length; i++)
-        {
-            pixels[i] = pattern[i];
-            if (pattern[i].a != clean.a)
-            {
-                remaining++;
-            }
-        }
+        // 초기 픽셀은 읽기 전용으로 공유하고 실제 마스크 텍스처는 표면마다 유지한다.
+        pixels = shared.colors;
+        remaining = shared.dirtyCount;
         cachedCells = 0;
         initialDirty = remaining;
         Upload();
@@ -243,6 +245,18 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         return (float)dirty / samples;
     }
 
+    private bool uploadPending;
+
+    private void FlushUpload(ScriptableRenderContext _context, Camera _camera)
+    {
+        RenderPipelineManager.beginCameraRendering -= FlushUpload;
+        uploadPending = false;
+        if (surface)
+        {
+            Upload();
+        }
+    }
+
     private void Upload()
     {
         surface.SetPixels32(pixels);
@@ -263,6 +277,8 @@ public abstract class DirtSurface : MonoBehaviour, IMess
         int xMax = Mathf.Min(resolution, Mathf.CeilToInt(max.x / cell.x));
         int yMax = Mathf.Min(resolution, Mathf.CeilToInt(max.y / cell.y));
         bool changed = false;
+        float pathLengthSquared = path.sqrMagnitude;
+        float radiusSquared = _radius * _radius;
         for (int y = yMin; y < yMax; y++)
         {
             for (int x = xMin; x < xMax; x++)
@@ -274,26 +290,45 @@ public abstract class DirtSurface : MonoBehaviour, IMess
                 }
 
                 Vector2 offset = new Vector2((x + 0.5f) * cell.x, (y + 0.5f) * cell.y) - start;
-                float t = path.sqrMagnitude > 0f ? Mathf.Clamp01(Vector2.Dot(offset, path) / path.sqrMagnitude) : 0f;
-                if ((offset - path * t).sqrMagnitude <= _radius * _radius)
+                float t = pathLengthSquared > 0f ? Mathf.Clamp01(Vector2.Dot(offset, path) / pathLengthSquared) : 0f;
+                if ((offset - path * t).sqrMagnitude <= radiusSquared)
                 {
-                    cachedCells = 0;
+                    if (!changed)
+                    {
+                        if (ReferenceEquals(pixels, activePattern.colors))
+                        {
+                            pixels = (Color32[])pixels.Clone();
+                        }
+                        cachedCells = 0;
+                        changed = true;
+                    }
                     pixels[index] = clean;
                     remaining--;
-                    changed = true;
                 }
             }
         }
 
         if (changed)
         {
-            Upload();
+            if (!Application.IsPlaying(this) || SystemInfo.graphicsDeviceType == GraphicsDeviceType.Null)
+            {
+                Upload();
+            }
+            else if (!uploadPending)
+            {
+                uploadPending = true;
+                RenderPipelineManager.beginCameraRendering += FlushUpload;
+            }
             NotifyProgressChanged();
         }
     }
 
     protected void OnDestroy()
     {
+        if (uploadPending)
+        {
+            RenderPipelineManager.beginCameraRendering -= FlushUpload;
+        }
         ReleasePattern();
         if (Application.IsPlaying(this))
         {

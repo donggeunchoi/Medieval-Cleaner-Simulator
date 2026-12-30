@@ -265,7 +265,7 @@ public sealed class WatchtowerTests
     public void FieldIsOutOfSightOfOtherPlaces()
     {
         var roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
-        QuestField[] fields = roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)).ToArray();
+        QuestField[] fields = WorkCycleTests.LoadFields(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single()).ToArray();
         QuestField tower = fields.Single(_field => _field.LetterId == "22");
         FirstPersonPlayer player = roots.SelectMany(_root => _root.GetComponentsInChildren<FirstPersonPlayer>(true)).Single();
         float sight = player.GetComponentInChildren<Camera>(true).farClipPlane;

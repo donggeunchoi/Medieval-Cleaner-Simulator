@@ -4,7 +4,7 @@ using System.Linq;
 using UniRx;
 using UnityEngine;
 
-// 경제 전체(가격, 의뢰, 작업일, 세금, 월세, 장부)를 관리하고 구매와 정산을 처리한다.
+// 경제 전체(가격, 의뢰, 작업일, 월세, 장부)를 관리하고 구매와 정산을 처리한다.
 // 모든 동작은 검사를 끝낸 뒤 한 번에 반영한다. 실패하면 금화, 보유품, 장부가 그대로 남는다.
 // 기준: features/systems.md의 ECO-01과 계약 원장
 public sealed class StoreManager : MonoBehaviour
@@ -18,19 +18,16 @@ public sealed class StoreManager : MonoBehaviour
 
     // 판매가는 구매가의 절반이고 소수점은 버린다
     private const int SaleDivisor = 2;
-    private readonly List<LedgerRow> ledger = new List<LedgerRow>();
+    private List<LedgerRow> ledger => user.Progress.Ledger;
     private readonly Dictionary<int, SettleResult> settled = new Dictionary<int, SettleResult>();
     private readonly Subject<Unit> changed = new Subject<Unit>();
     private readonly Subject<string> purchased = new Subject<string>();
     private readonly Subject<SettleResult> settlements = new Subject<SettleResult>();
     // 새 게임 전의 지연된 진행·취소 요청이 새 계약에 적용되지 않도록 번호를 이어 간다.
     private int nextRunId = 1;
-    private int nextPurchaseId;
-    private int nextSaleId;
-    private int nextQuestId;
 
-    public int Day { get; private set; }
-    public int Arrears { get; private set; }
+
+    public int Day { get => user.Progress.Day; private set => user.Progress.Day = value; }
     public EContractPhase Phase { get; private set; }
     // 진행 중인 의뢰. 없으면 null
     public ContractRun Run { get; private set; }
@@ -69,13 +66,7 @@ public sealed class StoreManager : MonoBehaviour
         EconomyCatalog.LoadLicenses(licenseData.text);
         EconomyCatalog.LoadShop(shopData.text);
         UserProgress next = user.PrepareNewGame();
-        ledger.Clear();
         settled.Clear();
-        nextPurchaseId = 1;
-        nextSaleId = 1;
-        nextQuestId = 1;
-        Day = 0;
-        Arrears = 0;
         Phase = EContractPhase.Base;
         Run = null;
         user.ResetToStart(next);
@@ -88,7 +79,10 @@ public sealed class StoreManager : MonoBehaviour
     // 검사 순서: 장소, 소유 한도, 자격, 보관 칸, 금화, 은화
     public PurchaseResult CheckPurchase(string _itemId)
     {
-        ItemDef item = EconomyCatalog.Items[_itemId];
+        if (string.IsNullOrEmpty(_itemId) || !EconomyCatalog.Items.TryGetValue(_itemId, out ItemDef item))
+        {
+            return Reject(EPurchaseFailReason.NotReady, "상품 정보를 확인할 수 없습니다");
+        }
         if (Phase != EContractPhase.Base)
         {
             return Reject(EPurchaseFailReason.Place, "구매는 거점에서만 가능합니다");
@@ -139,16 +133,16 @@ public sealed class StoreManager : MonoBehaviour
             return CheckPurchase(_itemId);
         }
         user.ApplyPurchase(item);
-        string key = "buy-" + nextPurchaseId;
+        string key = "buy-" + user.Progress.NextPurchase;
         if (result.Price > 0 || result.SilverPrice == 0)
         {
-            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, gold, -result.Price, 0, Arrears, item.Name));
+            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, gold, -result.Price, 0, item.Name));
         }
         if (result.SilverPrice > 0)
         {
-            ledger.Add(CreateRow(key, result.Price > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, silver, -result.SilverPrice, 0, Arrears, item.Name));
+            ledger.Add(CreateRow(key, result.Price > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, silver, -result.SilverPrice, 0, item.Name));
         }
-        nextPurchaseId++;
+        user.Progress.NextPurchase++;
         NotifyChanged();
         purchased.OnNext(_itemId);
         return result;
@@ -157,7 +151,10 @@ public sealed class StoreManager : MonoBehaviour
     // 보유한 장비와 소모품만 되판다. 기본 지급품, 확장, 가구는 팔 수 없다.
     public bool CanSell(string _itemId)
     {
-        ItemDef item = EconomyCatalog.Items[_itemId];
+        if (string.IsNullOrEmpty(_itemId) || !EconomyCatalog.Items.TryGetValue(_itemId, out ItemDef item))
+        {
+            return false;
+        }
         bool sellable = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
         if (Phase != EContractPhase.Base || !sellable || item.Starter || user.CountOf(_itemId) == 0)
         {
@@ -180,18 +177,18 @@ public sealed class StoreManager : MonoBehaviour
         }
         ItemDef item = EconomyCatalog.Items[_itemId];
         (int gold, int silver) = SaleValue(item);
-        string key = "sell-" + nextSaleId;
+        string key = "sell-" + user.Progress.NextSale;
         string note = item.Name + " 판매";
         if (gold > 0 || silver == 0)
         {
-            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, user.Gold, gold, 0, Arrears, note));
+            ledger.Add(CreateRow(key, 1, Day, _itemId, ECurrency.Gold, user.Gold, gold, 0, note));
         }
         if (silver > 0)
         {
-            ledger.Add(CreateRow(key, gold > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, user.Silver, silver, 0, Arrears, note));
+            ledger.Add(CreateRow(key, gold > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, user.Silver, silver, 0, note));
         }
         user.ApplySale(_itemId, gold, silver);
-        nextSaleId++;
+        user.Progress.NextSale++;
         NotifyChanged();
         return true;
     }
@@ -201,7 +198,10 @@ public sealed class StoreManager : MonoBehaviour
     // 검사 순서: 장소, 소유, 실습 준비, 레벨, 은화
     public PurchaseResult CheckLicense(string _licenseId)
     {
-        LicenseDef license = EconomyCatalog.Licenses[_licenseId];
+        if (string.IsNullOrEmpty(_licenseId) || !EconomyCatalog.Licenses.TryGetValue(_licenseId, out LicenseDef license))
+        {
+            return Reject(EPurchaseFailReason.NotReady, "라이선스 정보를 확인할 수 없습니다");
+        }
         if (Phase != EContractPhase.Base)
         {
             return Reject(EPurchaseFailReason.Place, "구매는 거점에서만 가능합니다");
@@ -242,8 +242,8 @@ public sealed class StoreManager : MonoBehaviour
             return CheckLicense(_licenseId);
         }
         user.ApplyLicense(_licenseId);
-        ledger.Add(CreateRow("buy-" + nextPurchaseId, 1, Day, _licenseId, ECurrency.Silver, silver, -result.SilverPrice, 0, Arrears, EconomyCatalog.Licenses[_licenseId].Name + " 라이선스"));
-        nextPurchaseId++;
+        ledger.Add(CreateRow("buy-" + user.Progress.NextPurchase, 1, Day, _licenseId, ECurrency.Silver, silver, -result.SilverPrice, 0, EconomyCatalog.Licenses[_licenseId].Name + " 라이선스"));
+        user.Progress.NextPurchase++;
         NotifyChanged();
         purchased.OnNext(_licenseId);
         return result;
@@ -253,7 +253,11 @@ public sealed class StoreManager : MonoBehaviour
 
     public List<UnlockCondition> UnlockConditions(string _contractId)
     {
-        return UnlockConditions(EconomyCatalog.ContractById[_contractId], user.Reputation);
+        if (string.IsNullOrEmpty(_contractId) || !EconomyCatalog.ContractById.TryGetValue(_contractId, out ContractDef contract))
+        {
+            return new List<UnlockCondition> { new UnlockCondition { Label = "의뢰", Current = "미등록", Required = "등록", Met = false } };
+        }
+        return UnlockConditions(contract, user.Reputation);
     }
 
     public bool IsUnlocked(string _contractId)
@@ -287,13 +291,27 @@ public sealed class StoreManager : MonoBehaviour
     public ActionResult CheckLoadout(string _contractId, IReadOnlyCollection<string> _equipment, int _cleaner = 0)
     {
         ActionResult result = new ActionResult();
+        if (string.IsNullOrEmpty(_contractId) || !EconomyCatalog.ContractById.TryGetValue(_contractId, out ContractDef contract))
+        {
+            result.Errors.Add("의뢰 정보를 확인할 수 없습니다");
+            return result;
+        }
+        if (_equipment == null)
+        {
+            result.Errors.Add("장비 목록을 확인할 수 없습니다");
+            return result;
+        }
         if (_equipment.Distinct().Count() != _equipment.Count)
         {
             result.Errors.Add("같은 장비를 두 번 담을 수 없습니다");
         }
         foreach (string id in _equipment)
         {
-            ItemDef item = EconomyCatalog.Items[id];
+            if (string.IsNullOrEmpty(id) || !EconomyCatalog.Items.TryGetValue(id, out ItemDef item))
+            {
+                result.Errors.Add("장비 정보를 확인할 수 없습니다");
+                continue;
+            }
             if (item.Kind != EItemKind.Equipment || !user.Has(id))
             {
                 result.Errors.Add("가져갈 수 없는 장비: " + item.Name);
@@ -309,7 +327,7 @@ public sealed class StoreManager : MonoBehaviour
             result.Errors.Add("적재 초과 (" + slots + "/" + user.CarryCapacity + "칸)");
         }
         // 그룹마다 하나 이상의 도구가 필요하다
-        foreach (string[] group in EconomyCatalog.ContractById[_contractId].Tools.Where(_group => !_group.Any(_equipment.Contains)))
+        foreach (string[] group in contract.Tools.Where(_group => !_group.Any(_equipment.Contains)))
         {
             result.Errors.Add("필요 장비 미적재: " + string.Join(" 또는 ", group.Select(_id => EconomyCatalog.Items[_id].Name)));
         }
@@ -334,6 +352,7 @@ public sealed class StoreManager : MonoBehaviour
         {
             return result;
         }
+        nextRunId = Math.Max(nextRunId, user.Progress.NextRun);
         Run = new ContractRun(nextRunId, EconomyCatalog.ContractById[_contractId], _equipment, _cleaner);
         Phase = EContractPhase.Field;
         result.RunId = nextRunId;
@@ -394,7 +413,7 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 정산 ----------
 
-    // 순서: 보수, 작업일 +1, 미납 상환, 재산세, 월세. 같은 번호로 다시 부르면 저장된 결과를 돌려주고 다시 지급하지 않는다.
+    // 순서: 보수, 작업일 +1, 월세. 같은 번호로 다시 부르면 저장된 결과를 돌려주고 다시 지급하지 않는다.
     public ActionResult Settle(int _runId, out SettleResult _result)
     {
         ActionResult outcome = new ActionResult { RunId = _runId };
@@ -432,48 +451,28 @@ public sealed class StoreManager : MonoBehaviour
         string key = "run-" + _runId;
         List<LedgerRow> rows = new List<LedgerRow>();
         int gold = startGold;
-        int arrears = Arrears;
         int day = Day;
 
         void Record(string _item, int _delta, int _repDelta, string _note)
         {
-            rows.Add(CreateRow(key, rows.Count + 1, day, _item, ECurrency.Gold, gold, _delta, _repDelta, arrears, _note));
+            rows.Add(CreateRow(key, rows.Count + 1, day, _item, ECurrency.Gold, gold, _delta, _repDelta, _note));
             gold += _delta;
         }
 
         Record(contract.Id, rewardGold, repDelta, bonusGold > 0 ? "기본 " + contract.Gold + " + 추가 " + bonusGold : "기본 보수");
         day++;
 
-        int repaid = Math.Min(gold, arrears);
-        if (repaid > 0)
-        {
-            arrears -= repaid;
-            Record("ARREARS", -repaid, 0, "미납금 상환");
-        }
-
-        int taxAssessed = 0;
-        int taxPaid = 0;
-        if (day % EconomyConfig.TaxPeriodDays == 0)
-        {
-            int period = day / EconomyConfig.TaxPeriodDays;
-            taxAssessed = EconomyConfig.TaxByTier[user.HomeTier];
-            taxPaid = Math.Min(gold, taxAssessed);
-            arrears += taxAssessed - taxPaid;
-            Record("TAX-P" + period, -taxPaid, 0, "재산세 " + period + "주기 (" + EconomyConfig.TierNames[user.HomeTier] + ")");
-        }
-
         int rentPaid = 0;
         if (day % EconomyConfig.MonthDays == 0)
         {
             int month = day / EconomyConfig.MonthDays;
-            rentPaid = (int)((long)gold * EconomyConfig.RentPercent / 100);
+            rentPaid = MonthlyRent(gold);
             Record("RENT-M" + month, -rentPaid, 0, month + "월 월세 " + EconomyConfig.RentPercent + "%");
         }
 
         user.ApplySettlement(gold, startReputation + repDelta, Run.CleanerUsed);
         ledger.AddRange(rows);
         Day = day;
-        Arrears = arrears;
         Run = null;
         Phase = EContractPhase.Result;
         _result = new SettleResult
@@ -483,12 +482,8 @@ public sealed class StoreManager : MonoBehaviour
             Day = day,
             StartGold = startGold,
             BonusGold = bonusGold,
-            Repaid = repaid,
-            TaxAssessed = taxAssessed,
-            TaxPaid = taxPaid,
             RentPaid = rentPaid,
             EndGold = gold,
-            Arrears = arrears,
             StartReputation = startReputation,
             EndReputation = user.Reputation,
             NewlyUnlocked = UnlockedIds(user.Reputation).Except(unlockedBefore).ToList(),
@@ -518,7 +513,7 @@ public sealed class StoreManager : MonoBehaviour
     // ---------- 의뢰서 ----------
 
     // 은화를 지급하고 의뢰서를 목록에서 뺀다. 빠진 의뢰서는 다시 지급하지 않는다.
-    // 작업일과 세금은 유지하고 경험치로 오른 평판만 장부에 기록한다.
+    // 금화 계약 작업일은 유지하고 경험치로 오른 평판만 장부에 기록한다.
     public ActionResult CompleteQuestLetter(string _letterId)
     {
         ActionResult result = new ActionResult();
@@ -542,8 +537,8 @@ public sealed class StoreManager : MonoBehaviour
         int previousReputation = user.GetReputation();
         user.ApplyQuestReward(letter);
         int reputationDelta = user.GetReputation() - previousReputation;
-        ledger.Add(CreateRow("quest-" + nextQuestId, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, Arrears, letter.Title));
-        nextQuestId++;
+        ledger.Add(CreateRow("quest-" + user.Progress.NextQuest, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, letter.Title));
+        user.Progress.NextQuest++;
         quest.NotifyProgress();
         NotifyChanged();
         user.NotifyRewardCompleted();
@@ -552,12 +547,15 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 예정 지출 ----------
 
+    private static int MonthlyRent(int _gold)
+    {
+        return (int)((long)_gold * EconomyConfig.RentPercent / 100);
+    }
+
     public UpcomingCosts Upcoming()
     {
         return new UpcomingCosts
         {
-            NextTaxDay = (Day / EconomyConfig.TaxPeriodDays + 1) * EconomyConfig.TaxPeriodDays,
-            TaxAmount = EconomyConfig.TaxByTier[user.HomeTier],
             NextRentDay = (Day / EconomyConfig.MonthDays + 1) * EconomyConfig.MonthDays,
             RentPercent = EconomyConfig.RentPercent,
         };
@@ -574,8 +572,8 @@ public sealed class StoreManager : MonoBehaviour
         return new PurchaseResult { Reason = _reason, Message = _message };
     }
 
-    private static LedgerRow CreateRow(string _key, int _seq, int _day, string _item, ECurrency _currency, int _before, int _delta, int _repDelta, int _arrears, string _note)
+    private static LedgerRow CreateRow(string _key, int _seq, int _day, string _item, ECurrency _currency, int _before, int _delta, int _repDelta, string _note)
     {
-        return new LedgerRow { Key = _key, Seq = _seq, Day = _day, Item = _item, Currency = _currency, Before = _before, Delta = _delta, After = _before + _delta, RepDelta = _repDelta, Arrears = _arrears, Note = _note };
+        return new LedgerRow { Key = _key, Seq = _seq, Day = _day, Item = _item, Currency = _currency, Before = _before, Delta = _delta, After = _before + _delta, RepDelta = _repDelta, Note = _note };
     }
 }

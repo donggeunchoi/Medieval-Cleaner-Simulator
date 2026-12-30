@@ -238,12 +238,7 @@ public sealed class EstuaryShipyardTests
             Assert.IsTrue(AimFromClearSide(item.gameObject), item.name + ": 조준할 자리가 없다");
             QuestCleanupDriver.Use(true, true);
             Assert.IsTrue((bool)busy.GetValue(bag), "조준한 물건을 집지 못했다: " + item.name);
-            float limit = Time.realtimeSinceStartup + QuestCleanupDriver.TimeLimit;
-            while ((bool)busy.GetValue(bag) && Time.realtimeSinceStartup < limit)
-            {
-                QuestCleanupDriver.Call(bag, "Tick");
-                yield return null;
-            }
+            yield return QuestCleanupDriver.FinishCollection(bag, busy);
             Assert.IsFalse(item.gameObject.activeSelf, item.name);
         }
         Assert.AreEqual(LitterCount / BagCapacity, Object.FindObjectsByType<HandItem>().Count(_item => _item.Kind == HandItem.EKind.Bundle));

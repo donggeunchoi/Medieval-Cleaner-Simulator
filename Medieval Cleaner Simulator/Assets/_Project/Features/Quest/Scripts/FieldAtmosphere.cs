@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.Rendering;
 
 // 야외 현장의 하늘과 안개, 환경광을 입장한 동안만 씬에 적용하고 떠날 때 마을의 설정을 되돌린다.
-public sealed class FieldAtmosphere : MonoBehaviour
+public sealed class FieldAtmosphere : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        villageSun = _sun;
+    }
+
     [SerializeField] private Material sky;
     [SerializeField] private Color ambient;
     [SerializeField] private Color fogColor;

@@ -3,7 +3,12 @@ using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 
-// 의뢰서 한 장의 현장. 씬에 꺼 둔 원본은 그대로 두고 입장할 때마다 사본을 켠다.
+internal interface IFieldSceneBinding
+{
+    void BindScene(Light _sun, Transform _eyes);
+}
+
+// 의뢰서 한 장의 현장. 선택한 배리언트만 불러와 씬 참조를 전달한 뒤 활성화한다.
 public sealed class QuestField : MonoBehaviour
 {
     [SerializeField] private string letterId;
@@ -14,20 +19,121 @@ public sealed class QuestField : MonoBehaviour
     // 맨손으로 걷어야 하는 천막과 꽃줄. 없으면 비워 둔다
     [SerializeField] private PullAway[] pulls = Array.Empty<PullAway>();
 
+    [SerializeField] private MonoBehaviour[] sceneBindings = Array.Empty<MonoBehaviour>();
+
+    // 조경은 카메라 기준을 한 번 읽고 작업 거리 안의 후보만 정렬 점수를 계산한다.
+    internal static int FindGardenTarget(Transform _view, Transform[] _targets, float _reach, bool _active, float _alignment = 0.78f, float _minHorizontalSquared = 0f, Transform[] _states = null)
+    {
+        Vector3 origin = _view.position;
+        Vector3 forward = _view.forward;
+        float reachSquared = _reach * _reach;
+        int best = -1;
+        _states ??= _targets;
+        for (int i = 0; i < _targets.Length; i++)
+        {
+            if (_states[i].gameObject.activeSelf != _active)
+            {
+                continue;
+            }
+            Vector3 delta = _targets[i].position - origin;
+            if (delta.sqrMagnitude > reachSquared || (_minHorizontalSquared > 0f && delta.x * delta.x + delta.z * delta.z < _minHorizontalSquared))
+            {
+                continue;
+            }
+            float score = Vector3.Dot(forward, delta.normalized);
+            if (score > _alignment)
+            {
+                _alignment = score;
+                best = i;
+            }
+        }
+        return best;
+    }
+
+    internal void BindScene(Light _sun, Transform _eyes)
+    {
+        foreach (MonoBehaviour target in sceneBindings)
+        {
+            ((IFieldSceneBinding)target).BindScene(_sun, _eyes);
+        }
+    }
+
     public string LetterId => letterId;
     public Transform Entry => entry;
     internal IReadOnlyList<DirtSurface> Surfaces => surfaces;
     internal IReadOnlyList<HandItem> Litter => litter;
     internal IReadOnlyList<PullAway> Pulls => pulls;
-    internal bool IsPlayable => entry && surfaces != null && litter != null && pulls != null && Total > 0 &&
+    internal bool IsPlayable => entry && sceneBindings.All(_target => _target && _target is IFieldSceneBinding) && surfaces != null && litter != null && pulls != null && Total > 0 &&
         surfaces.All(_surface => _surface) && litter.All(_item => _item) && pulls.All(_pull => _pull);
     internal int Total => surfaces.Length + litter.Length + pulls.Length;
-    internal int Remaining => surfaces.Count(_surface => _surface.Progress < 1f) + litter.Count(_item => !_item.IsCollected) + pulls.Count(_pull => !_pull.IsCleared);
-    internal float Progress => Total == 0 ? 0f : (surfaces.Sum(_surface => _surface.Progress) + litter.Count(_item => _item.IsCollected) + pulls.Sum(_pull => _pull.Progress)) / Total;
+    private bool totalsValid;
+    private int remaining;
+    private float progress;
+
+    internal int Remaining
+    {
+        get
+        {
+            RefreshTotals();
+            return remaining;
+        }
+    }
+
+    internal float Progress
+    {
+        get
+        {
+            RefreshTotals();
+            return progress;
+        }
+    }
+
+    // 변경 알림을 받는 동안 HUD와 완료 판정이 같은 집계를 공유한다.
+    private void RefreshTotals()
+    {
+        if (totalsValid)
+        {
+            return;
+        }
+        remaining = 0;
+        float sum = 0f;
+        foreach (DirtSurface surface in surfaces)
+        {
+            float value = surface.Progress;
+            sum += value;
+            if (value < 1f)
+            {
+                remaining++;
+            }
+        }
+        foreach (HandItem item in litter)
+        {
+            if (item.IsCollected)
+            {
+                sum++;
+            }
+            else
+            {
+                remaining++;
+            }
+        }
+        foreach (PullAway pull in pulls)
+        {
+            sum += pull.Progress;
+            if (!pull.IsCleared)
+            {
+                remaining++;
+            }
+        }
+        progress = Total == 0 ? 0f : sum / Total;
+        totalsValid = isActiveAndEnabled;
+    }
+
     internal event Action ProgressChanged;
 
     private void OnEnable()
     {
+        totalsValid = false;
         foreach (DirtSurface surface in surfaces)
         {
             surface.ProgressChanged += OnProgressChanged;
@@ -44,6 +150,7 @@ public sealed class QuestField : MonoBehaviour
 
     private void OnDisable()
     {
+        totalsValid = false;
         foreach (DirtSurface surface in surfaces)
         {
             surface.ProgressChanged -= OnProgressChanged;
@@ -70,6 +177,7 @@ public sealed class QuestField : MonoBehaviour
 
     private void OnProgressChanged()
     {
+        totalsValid = false;
         ProgressChanged?.Invoke();
     }
 }

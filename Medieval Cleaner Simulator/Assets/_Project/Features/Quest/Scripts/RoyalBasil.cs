@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public sealed class RoyalBasil : MonoBehaviour
+public sealed class RoyalBasil : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        view = _eyes;
+    }
+
     [SerializeField] private Transform view;
     [SerializeField] private Transform[] herbs;
     [SerializeField] private Text prompt;
@@ -47,20 +52,6 @@ public sealed class RoyalBasil : MonoBehaviour
 
     private int FindBed()
     {
-        int best = -1;
-        float alignment = 0.78f;
-        for (int i = 0; i < herbs.Length; i++)
-        {
-            if (herbs[i].gameObject.activeSelf)
-                continue;
-            Vector3 delta = herbs[i].position - view.position;
-            float score = Vector3.Dot(view.forward, delta.normalized);
-            if (delta.sqrMagnitude <= 2.55f * 2.55f && score > alignment)
-            {
-                best = i;
-                alignment = score;
-            }
-        }
-        return best;
+        return QuestField.FindGardenTarget(view, herbs, 2.55f, false);
     }
 }

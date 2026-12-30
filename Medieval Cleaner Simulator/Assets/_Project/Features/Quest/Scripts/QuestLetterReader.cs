@@ -12,11 +12,21 @@ public static class QuestLetterReader
     public static List<QuestLetter> Read(string _csv)
     {
         List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
+        if (rows.Count < 2 || rows[0].Length != ColumnCount || rows[0][0] != "id" || rows[0][RewardXpColumn] != "rewardXp" || rows[0][LicenseColumn] != "license")
+        {
+            throw new FormatException("의뢰서 열 이름 또는 목록 오류");
+        }
+        HashSet<string> ids = new HashSet<string>();
         List<QuestLetter> letters = new List<QuestLetter>();
         // 첫 행은 열 이름이다
         for (int i = 1; i < rows.Count; i++)
         {
-            letters.Add(ToLetter(rows[i], i + 1));
+            QuestLetter letter = ToLetter(rows[i], i + 1);
+            if (string.IsNullOrWhiteSpace(letter.Id) || !ids.Add(letter.Id) || letter.Objectives.Count == 0 || letter.RewardSilver < 0 || letter.RewardXp < 0)
+            {
+                throw new FormatException($"의뢰서 {i + 1}행의 번호, 목표 또는 보상 오류");
+            }
+            letters.Add(letter);
         }
         return letters;
     }

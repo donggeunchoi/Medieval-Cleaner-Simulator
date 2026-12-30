@@ -78,7 +78,7 @@ public sealed class BoardSheetTests
         yield return Frames();
         player.enabled = false;
         var quest = QuestManager.Instance;
-        var completed = (HashSet<string>)typeof(QuestManager).GetField("completed", Hidden).GetValue(quest);
+        var completed = (HashSet<string>)typeof(QuestManager).GetProperty("completed", Hidden).GetValue(quest);
         completed.Add("13");
         completed.Add("03");
         typeof(QuestManager).GetMethod("NotifyProgress", Hidden).Invoke(quest, null);

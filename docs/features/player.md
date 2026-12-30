@@ -186,3 +186,5 @@ PR 검증 시 main 37d2097 기준으로 Unity 6000.4.0f1 배치 Play 모드에�
 ### Main 일시 정지
 
 FirstPersonPlayer.cs는 조작 중 ESC를 [일시 정지 메뉴](pause-menu.md)에 전달한다. 다른 창을 닫아 조작이 복구된 프레임에는 같은 ESC 입력을 다시 처리하지 않는다. 구독자가 없는 단독 씬에서는 기존 잠금 해제를 유지한다.
+
+FirstPersonPlayer.Move에서 충돌체 비활성 중 이동을 생략한다. 오두막 청소와 계단 이동, 상점 보행, 키보드 복귀 재검증 통과. [비활성 컨트롤러 오류](../troubleshooting/player-inactive-controller.md)

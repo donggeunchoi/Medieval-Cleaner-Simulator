@@ -95,12 +95,12 @@
 
 - `Core/Managers/QuestManager.cs`: 단계와 완료 기록을 관리한다. EconomyManagers.prefab에 있어 Lobby에서 Main으로 넘어가도 유지된다. 현재 의뢰가 Ready일 때만 `TryFinish`에서 완료 기록을 남기고 Current를 비운 뒤 Result로 바꾼다. `UserManager`가 목록 제거와 은화·경험치 지급을 맡고 `StoreManager`는 장부 기록 후 진행도·잔액·보상 순서로 알림을 보낸다. [정산 순서와 우회 차단](../troubleshooting/quest-settlement-order.md)
 - `Features/Quest/Scripts/WorkCycle.cs`: 화면 전환, 플레이어 이동, 완료 안내와 결과 화면을 맡는다. `Prefabs/Quest/WorkCycle.prefab`에 UI가 함께 있다.
-- `Features/Quest/Scripts/QuestField.cs`: 의뢰서 번호, 입장 위치, 오염과 쓰레기, 걷어야 하는 물건 목록을 가진 현장이다. `Prefabs/Quest/`에 의뢰별 프리팹이 있다. 씬에 놓은 원본은 항상 꺼 두고, 입장할 때 WorkCycle이 사본을 만들어 켠 뒤 복귀할 때 지운다. 원본을 치우지 않으므로 같은 의뢰를 다시 맡아도 처음 상태로 시작한다. 한 번에 사본 하나만 있고 화면이 어두울 때 바뀌어 풀링은 하지 않는다.
+- `Features/Quest/Scripts/QuestField.cs`: 의뢰서 번호, 입장 위치, 오염과 쓰레기, 걷어야 하는 물건 목록을 가진 현장이다. `Prefabs/Quest/`에 의뢰별 프리팹이 있다. WorkCycle이 입장할 때 해당 의뢰의 배리언트를 비동기로 읽어 사본을 활성화하고 복귀할 때 지운다. 원본을 치우지 않으므로 같은 의뢰를 다시 맡아도 처음 상태로 시작한다. 한 번에 사본 하나만 있고 화면이 어두울 때 바뀌어 풀링은 하지 않는다.
 
 ## 현장 추가 방법
 
 1. 현장 프리팹 루트에 `QuestField`를 붙이고 의뢰서 번호, 입장 위치, 오염(Surfaces), 쓰레기(Litter), 걷어야 하는 물건(Pulls)을 Inspector에 연결한다.
-2. Main 씬에 비활성 상태로 놓고 WorkCycle의 Fields에 추가한다. 등록된 번호만 수락 가능하다. 게시판의 letterIds와 현장 도면 연결도 확인한다. 첫 칸이 처음 맡는 의뢰이고, 추가한 의뢰는 첫 의뢰를 끝낸 뒤 함께 열린다.
+2. 원본을 상속하는 비활성 배리언트를 Prefabs/Quest/Resources/QuestFields/Field번호.prefab에 배치한다. 위치와 회전을 지정하고 필요한 경우 Scene Bindings에 FieldAtmosphere와 시점을 사용하는 작업 컴포넌트를 연결한다. Main과 WorkCycle_Test의 WorkCycle.fieldIds, FieldHudView.plans의 letterId에 같은 두 자리 번호를 입력한다. 등록된 번호만 수락 가능하다. 게시판의 letterIds와 현장 도면 연결도 확인한다. 첫 칸이 처음 맡는 의뢰이고, 추가한 의뢰는 첫 의뢰를 끝낸 뒤 함께 열린다.
 3. 오염 게이지는 WorkCycle이 입장한 현장을 `SurfaceProgressView.Follow`로 넘겨 자동으로 바뀐다. HUD에 따로 연결할 필요가 없다.
 4. 보자기는 10개가 차면 수레에 실을 보따리가 된다. 마을로 돌아올 때 WorkCycle이 보자기와 그 현장에서 묶은 보따리를 비우므로 다음 현장에는 남지 않는다.
 
@@ -111,9 +111,9 @@
 - 03번 의뢰서 원문의 도구는 `빗자루+작은 솔`이지만 깃털은 기존 [종탑 소품](bell-tower.md) 결정대로 손으로 줍는다. 원문은 고치지 않았다.
 - 2026-12-22 개발자 결정: 세 번째 현장은 빵집이며 28곳을 모두 치워야 완료한다. 맞는 의뢰서가 없어 66번을 새로 썼다. 번호, 문구, 별 2개, 은화 32닢은 초안이다.
 - 게시판 10종 열람과 현장 3종 수락 조건을 구분한다. 금화 계약의 동작은 유지한다.
-- 은화 의뢰는 작업일과 세금을 유지한다. 수령 시 100 XP마다 평판 1을 더한다. `WorkCycle.cs`는 정산 성공 시에만 결과 화면에 은화와 XP를 표시한다.
+- 은화 의뢰는 금화 계약의 작업일을 바꾸지 않는다. 수령 시 100 XP마다 평판 1을 더한다. `WorkCycle.cs`는 정산 성공 시에만 결과 화면에 은화와 XP를 표시한다.
 - 반복 보상은 첫 보상과 같은 금액이다. 줄이거나 횟수를 제한하는 규칙은 정하지 않았다.
-- 완료 기록은 실행 중에만 유지된다. [수락한 의뢰](user-progress.md)는 재실행 후 거점 게시판에서 다시 출발할 수 있다. 현장에서 포기를 확정하면 해당 의뢰가 수락 목록과 저장 파일에서 빠진다.
+- 완료 기록은 저장 형식 2부터 복원된다. [수락한 의뢰](user-progress.md)는 재실행 후 거점 게시판에서 다시 출발할 수 있다. 현장에서 포기를 확정하면 해당 의뢰가 수락 목록과 저장 파일에서 빠진다.
 
 ## 직접 확인 방법
 
@@ -235,7 +235,7 @@ WorkCycleTests와 Unity 플레이로 마구간·종탑·빵집의 의뢰서, 재
 - Main의 복귀 지점(boardReturn)을 집 게시판 앞으로 옮겼다. 2026-12-28 사용자 결정에 따라 Main에서는 집 게시판만 쓴다. [마을 게시판 정리](#마을-게시판-정리) [집에서 시작하는 흐름](first-morning.md#집에서-시작하는-작업-사이클)
 - VillageInteractionView가 `QuestManager.BoardLetters`에 없는 의뢰서를 숨기고 조준 대상에서도 뺀다. 새 현장을 WorkCycle의 Fields에 추가하면 의뢰서도 함께 나타난다.
 - 의뢰서 자리는 HUD에 가려지지 않게 정했다. [해결 기록](../troubleshooting/board-letter-behind-hud.md)
-- 완료 이력은 저장하지 않으므로 Play를 다시 시작하면 13번부터 진행한다.
+- 새 게임은 13번부터 시작하고 이어하기는 완료한 의뢰에 맞춰 게시판을 복원한다.
 
 ## 04번 대장간과 65번 나무통 공방 연결
 
@@ -517,3 +517,39 @@ WorkCycleTests.SceneConnectsTheWholeCycle에서 Main과 WorkCycle_Test의 게시
 ## 정산과 귀환 검사
 
 WorkCycleTests에서 정산과 초기화 후 실제 두 프레임 경과를 확인한다. 귀환 시 시선 선택이 바뀌기 전에 기본 의뢰 번호를 기록한다. Unity 의뢰 반복 검사 통과. [검사 시점 수정 기록](../troubleshooting/work-cycle-observation.md)
+
+## 안정성 개선 검증 기준
+
+현장 이동 중 취소·실패 후 입력 복구, 준비 전 완료 표시 금지. 재시작 시 완료 이력과 수락 의뢰를 함께 복원한다.
+
+Unity 6000.4.0f1에서 WorkCycleTests의 EveryFieldReturnsToBoardAndPaysOnce, HomeBoardRunsEachLetterAndReturnsHome, AbandonKeepsLetterAndRestartsFieldWithoutRewards 통과. WorkCycle·QuestField·QuestLetterReader의 전환과 정산을 확인했다. 8ac39649 기준 게시판 46개 현장 전체와 신규 의뢰 37·38·56·57의 별도 보상 검사도 통과했다. 전체 현장 검사는 청소 메서드를 직접 호출하며 수동 조작과 이동 동선은 검증하지 않는다.
+
+## 현장별 독립 로딩 계약
+
+Main과 WorkCycle_Test는 게시판 순서와 지도에 의뢰 ID만 보관한다. 현장 51개는 기존 프리팹을 상속한 Resources/QuestFields의 비활성 배리언트로 두 씬이 공유한다. 기존 위치·회전과 시점·마을 햇빛 연결을 유지한다. 수락한 ID만 비동기로 읽고, 인스턴스가 준비된 뒤 씬 참조를 전달하고 활성화한다. 로딩 취소나 잘못된 ID는 보상 없이 기존 복귀 경로로 처리한다. 복귀 뒤 현장 인스턴스는 0개여야 한다. 지도·보상·완료·다시 수락 동작은 유지한다.
+
+- WorkCycle.cs에서 Resources.LoadAsync로 해당 번호의 프리팹을 불러온다. QuestField.BindScene에서 배리언트에 연결된 FieldAtmosphere와 시점을 쓰는 작업에만 씬의 햇빛과 카메라를 넘긴다. FieldHudView는 같은 번호의 도면을 선택한다.
+- 5fa55c9e 기준 두 씬의 비활성 인스턴스 100개를 기존 프리팹을 상속하는 배리언트 50개로 전환했다. 각 씬의 햇빛 연결 44곳과 시점 연결 9곳을 유지했다. [진입 전후 측정](visual-effects.md#독립-로딩-전후-비교)
+- WorkCycleTests.SceneConnectsTheWholeCycle은 진입 전 현장이 비어 있는지와 참조를 검사한다. MapBoundaryTests와 BundleThrowTests 등 현장 실물이 필요한 검사만 테스트용 사본을 사용한다. [게시판 R키 검사](../troubleshooting/board-completion-access.md)
+
+8ac39649에서 독립 로딩 적용 후 플레이 검사 8건 통과. 현장 46개 순회, 집 게시판 귀환, 여관 4개 층 도면, 의뢰 포기·재시작, 로딩 도중 비활성화, 게시판 R키, 상점 방문 E키, 마구간 진입 측정이다. 전체 순회는 청소 메서드를 직접 호출한다. R·E 검사는 Unity 가상 입력이다.
+
+## 공통 실행 비용 검증 기준
+
+게시판은 의뢰 상태 변경 시 게시 목록을 갱신한다. 조준 이동과 장 넘기기에는 저장된 목록을 사용하고 현재 장의 편지만 검사한다. 빈 장 건너뛰기·수락 순서·보상·지도와 입력은 유지한다. 조경은 기존 거리 및 정면 판정 기준을 그대로 적용하고 범위 밖의 후보는 방향 계산 전에 제외한다.
+
+02f4f349 기준 편집 모드 회귀 검사 90건 통과. 플레이 검사 20건 중 19건이 처음 통과했다. 49개 의뢰 전체 순회, 39·58·60번 추가 보상, 메인씬 복귀, 지도, 조경 8종, 게시판과 저장 검사가 포함됐다. 오두막 청소에서 발생한 [비활성 충돌체 오류](../troubleshooting/player-inactive-controller.md)를 수정한 뒤 실패 항목과 이동 관련 3건을 다시 검사해 모두 통과했다.
+
+5fa55c9e에서 풍차 기계실 41번을 독립 로딩 배리언트로 연결했다. 로비·저장·게시판·로딩·길드·상점·작업 흐름 플레이 검사 20건 통과. WorkCycleTests의 풍차 두 층 도면·보상, 후진과 설정 복귀, 의뢰 포기 후 재시작, 상자 반출 방지를 확인했다.
+
+5fa55c9e 기준 Unity 6000.4.0f1에서 동기 검사 410건과 일회성 씬 누락 검사 1건 통과. 플레이 검사 중복 제외 40건 통과. EveryFieldReturnsToBoardAndPaysOnce에서 50개 현장별 목표 처리와 보상 중복 방지, HomeBoardRunsEachLetterAndReturnsHome에서 집 게시판 출발과 귀환, 금화 계약 중 은화 의뢰 차단 확인. 자동 목표 처리는 직접 손으로 모든 오염을 치우는 검사와 구분한다. [조선소 수거 검사 수정](../troubleshooting/litter-double-tick.md) 후 수거 9곳과 길드·상점도 통과했다.
+
+bc419afa의 강어귀 조선소 42번을 Field42.prefab으로 분리했다. Main과 WorkCycle_Test의 51번째 현장 ID와 두 층 지도, 마을 햇빛 참조를 연결했다. 집 안 현관문의 마을 이동 제거와 직조 길드 검사실의 별도 검증 씬을 유지한다.
+
+bc419afa 통합 후 편집 모드 동기 검사 417건과 전체 씬 검사 1건 통과. [66번 배경 검사 수정](../troubleshooting/daylight-shared-letter-id.md)
+
+[백그라운드 전환 검사 시간 초과](../troubleshooting/work-cycle-editor-timeout.md) — 조선소 진입 측정 1.73초와 1.06초. 최종 WorkCycleTests의 현장 순회·집 복귀·빵집·금화 계약·조선소 지도와 보상 6건 통과.
+
+[Play 전환 시 변수 유실 방지](../troubleshooting/unity-test-domain-reload-closure.md). 통합 버전에서 로비 입력·저장 복원·게시판·가구 경계·로딩 취소·조선소 수거·직조 길드 수거와 이동 8건 및 작업 순환 6건 통과.
+
+Windows x64 Lobby·Main 빌드 성공. 오류 0건, Unity 서비스 네이티브 심볼 업로드 HTTP 403 경고 1건.

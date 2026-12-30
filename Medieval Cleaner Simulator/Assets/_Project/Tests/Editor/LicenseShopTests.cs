@@ -42,6 +42,45 @@ public sealed class LicenseShopTests
         }
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("LC-unknown")]
+    public void UnknownTrainingCannotModifyProgress(string _license)
+    {
+        CreateManagers();
+        Assert.IsFalse(user.CompleteTrainingStep(_license, 0));
+        Assert.IsFalse(user.OwnsLicense(_license));
+        Assert.IsFalse(user.IsStepTrained(_license, 0));
+        Assert.AreEqual(0, user.TrainedSteps(_license));
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("unknown-id")]
+    public void InvalidCatalogIdsLeaveBalancesAndLedgerUntouched(string _id)
+    {
+        CreateManagers();
+        int gold = user.Gold;
+        int silver = user.Silver;
+        int entries = store.Ledger.Count;
+        Assert.IsFalse(store.Purchase(_id).Ok);
+        Assert.IsFalse(store.PurchaseLicense(_id).Ok);
+        Assert.IsFalse(store.Sell(_id));
+        Assert.AreEqual(gold, user.Gold);
+        Assert.AreEqual(silver, user.Silver);
+        Assert.AreEqual(entries, store.Ledger.Count);
+    }
+
+    [Test]
+    public void InvalidTrainingDoesNotTeachControls()
+    {
+        CreateManagers();
+        var record = typeof(UserManager).GetMethod("RecordTraining", BindingFlags.Instance | BindingFlags.NonPublic);
+        record.Invoke(user, new object[] { Manager, 0, "unowned-control" });
+        Assert.IsFalse(user.KnowsControl("unowned-control"));
+        Assert.IsFalse(user.HasLicense(Manager));
+    }
+
     [Test]
     public void LicenseIsPaidOnceAndNeedsTraining()
     {

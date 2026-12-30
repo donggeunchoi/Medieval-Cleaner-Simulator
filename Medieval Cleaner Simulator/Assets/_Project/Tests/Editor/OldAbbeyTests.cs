@@ -12,7 +12,7 @@ public sealed class OldAbbeyTests
     public void OpenAbbey()
     {
         var scene = EditorSceneManager.OpenScene("Assets/_Project/Scenes/TestScenes/OldAbbey_Test.unity");
-        player = Object.FindFirstObjectByType<CharacterController>();
+        player = Object.FindAnyObjectByType<CharacterController>();
         abbey = scene.GetRootGameObjects().Single(_go => _go.name == "OldAbbey").transform;
         Physics.SyncTransforms();
     }

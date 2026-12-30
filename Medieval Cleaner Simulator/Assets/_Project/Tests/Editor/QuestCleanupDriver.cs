@@ -72,6 +72,31 @@ internal static class QuestCleanupDriver
         return Object.FindObjectsByType<HandItem>().Where(_item => _item.Kind == HandItem.EKind.Litter).ToArray();
     }
 
+    // 수동 Tick과 LateUpdate가 동시에 마지막 물건을 처리하면 보따리가 손에 남는다.
+    internal static IEnumerator FinishCollection(object _bag, PropertyInfo _busy)
+    {
+        PlayerHands hands = Hands();
+        bool enabled = hands.enabled;
+        hands.enabled = false;
+        try
+        {
+            float limit = Time.realtimeSinceStartup + TimeLimit;
+            while ((bool)_busy.GetValue(_bag) && Time.realtimeSinceStartup < limit)
+            {
+                Call(_bag, "Tick");
+                yield return null;
+            }
+            Assert.IsFalse((bool)_busy.GetValue(_bag), "수거 시간 초과");
+        }
+        finally
+        {
+            if (hands != null)
+            {
+                hands.enabled = enabled;
+            }
+        }
+    }
+
     // 씬의 줍는 물건을 하나씩 보자기에 담는다
     internal static IEnumerator CollectAll(float _distance)
     {
@@ -85,12 +110,7 @@ internal static class QuestCleanupDriver
             AimAtLitter(items[i].GetComponent<BoxCollider>(), _distance);
             Use(true, true);
             Assert.IsTrue((bool)busy.GetValue(bag), "조준한 물건을 집지 못했다: " + items[i].name);
-            float limit = Time.realtimeSinceStartup + TimeLimit;
-            while ((bool)busy.GetValue(bag) && Time.realtimeSinceStartup < limit)
-            {
-                Call(bag, "Tick");
-                yield return null;
-            }
+            yield return FinishCollection(bag, busy);
             // 가득 차면 보자기가 저절로 보따리로 묶이고 다시 비어 있다
             Assert.AreEqual((i + 1) % BagCapacity, (int)count.GetValue(bag));
             Assert.IsFalse(items[i].gameObject.activeSelf);

@@ -1,4 +1,5 @@
 using UnityEngine;
+using UniRx;
 
 public sealed class ToolWheel : MonoBehaviour
 {
@@ -81,6 +82,40 @@ public sealed class ToolWheel : MonoBehaviour
     private void Awake()
     {
         body = GetComponentInParent<CharacterController>();
+    }
+
+    private const float WideBroomRadius = 0.5f;
+    private bool wideBroom;
+    private bool smallBrush;
+    private bool rake;
+    internal bool BrushEquipped => equipped == ETool.Brush;
+
+    private void Start()
+    {
+        UserManager user = UserManager.Instance;
+        if (!user)
+        {
+            return;
+        }
+        RefreshEquipment(user);
+        user.Changed.Subscribe(_ => RefreshEquipment(user)).AddTo(this);
+    }
+
+    private void RefreshEquipment(UserManager _user)
+    {
+        rake = _user.Has("RK-01");
+        bool boughtBroom = _user.Has("BR-02");
+        bool boughtBrush = _user.Has("SB-01");
+        if (wideBroom != boughtBroom)
+        {
+            wideBroom = boughtBroom;
+            SetTier(ETool.Broom, wideBroom ? ETier.Super : ETier.Basic);
+        }
+        if (smallBrush != boughtBrush)
+        {
+            smallBrush = boughtBrush;
+            SetTier(ETool.Brush, smallBrush ? ETier.Super : ETier.Basic);
+        }
     }
 
     private ToolTierLook LookOf(ETool _tool)
@@ -345,7 +380,7 @@ public sealed class ToolWheel : MonoBehaviour
     private void CleanFloor(ETool _tool)
     {
         float amount = Time.deltaTime / CleaningSeconds(_tool);
-        float radius = tierRadii[(int)TierOf(_tool)];
+        float radius = _tool == ETool.Broom && wideBroom ? WideBroomRadius : tierRadii[(int)TierOf(_tool)];
         if (radius <= 0f)
         {
             if (TryAim(out RaycastHit touched) && touched.collider.TryGetComponent(out FloorDirt dirt))
@@ -431,7 +466,7 @@ public sealed class ToolWheel : MonoBehaviour
         {
             scrubbedFloor = IsOnFloor(_dirt);
         }
-        _dirt.Clean(_tool, _amount);
+        _dirt.Clean(_tool, rake && _dirt.IsLeaves && _tool == ETool.Broom ? 1f : _amount);
     }
 
     // 벽에 붙은 오염과 가구 위의 오염은 서서 닦는다.

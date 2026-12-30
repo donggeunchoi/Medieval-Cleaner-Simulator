@@ -47,6 +47,20 @@ public sealed class EconomyManagersTests
         }
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("unknown-id")]
+    public void InvalidContractOrEquipmentCannotStartRun(string _id)
+    {
+        Assert.IsFalse(store.IsUnlocked(_id));
+        Assert.IsFalse(store.CheckLoadout(_id, new string[0]).Ok);
+        Assert.IsFalse(store.Accept(_id, new string[0]).Ok);
+        Assert.IsFalse(store.Accept("ST-01", new[] { _id }).Ok);
+        Assert.IsFalse(store.Accept("ST-01", null).Ok);
+        Assert.AreEqual(EContractPhase.Base, store.Phase);
+        Assert.IsNull(store.Run);
+    }
+
     private void UseShop(string _path)
     {
         SerializedObject settings = new SerializedObject(store);
@@ -85,9 +99,9 @@ public sealed class EconomyManagersTests
         }
     }
 
-    private void AssertStatus(int _day, int _gold, int _reputation, int _arrears = 0)
+    private void AssertStatus(int _day, int _gold, int _reputation)
     {
-        Assert.AreEqual(new[] { _day, _gold, _reputation, _arrears }, new[] { store.Day, user.Gold, user.Reputation, store.Arrears });
+        Assert.AreEqual(new[] { _day, _gold, _reputation }, new[] { store.Day, user.Gold, user.Reputation });
     }
 
     [Test]
@@ -225,9 +239,9 @@ public sealed class EconomyManagersTests
         Inject(user, "Gold", int.MaxValue - 100);
         Inject(store, "Day", 27);
         SettleResult result = Play("ST-01");
-        int afterTax = int.MaxValue - result.TaxPaid;
-        Assert.AreEqual(afterTax / 10, result.RentPaid);
-        Assert.AreEqual(afterTax - result.RentPaid, user.Gold);
+        int beforeRent = int.MaxValue;
+        Assert.AreEqual(beforeRent / 10, result.RentPaid);
+        Assert.AreEqual(beforeRent - result.RentPaid, user.Gold);
     }
 
     [Test]
@@ -347,30 +361,28 @@ public sealed class EconomyManagersTests
     }
 
     [Test]
-    public void T41_T43_TaxByHomeTier()
+    public void T41_T43_NoWeeklyChargeByHomeTier()
     {
         Inject(store, "Day", 6);
         Play("ST-01");
-        AssertStatus(7, 80, 5);
+        AssertStatus(7, 100, 5);
         store.StartNewGame();
         Inject(store, "Day", 6);
         Inject(user, "Gold", 240);
         Buy("HOME");
-        Assert.AreEqual(40, store.Upcoming().TaxAmount);
+        Assert.AreEqual(28, store.Upcoming().NextRentDay);
         Play("ST-01");
-        AssertStatus(7, 60, 5);
+        AssertStatus(7, 100, 5);
     }
 
     [Test]
-    public void T42_T44_ArrearsGrowThenRepaid()
+    public void T42_T44_WeekBoundaryKeepsFullRewards()
     {
         Inject(store, "Day", 6);
-        Inject(store, "Arrears", 95);
-        SettleResult result = Play("ST-01");
-        Assert.AreEqual(new[] { 95, 20, 5 }, new[] { result.Repaid, result.TaxAssessed, result.TaxPaid });
-        AssertStatus(7, 0, 5, 15);
         Play("ST-01");
-        AssertStatus(8, 85, 10);
+        AssertStatus(7, 100, 5);
+        Play("ST-01");
+        AssertStatus(8, 200, 10);
     }
 
     [Test]
@@ -401,17 +413,16 @@ public sealed class EconomyManagersTests
         Buy("SB-01");
         AssertStatus(6, 625, 50);
         Play("PL-01");
-        AssertStatus(7, 955, 65);
+        AssertStatus(7, 975, 65);
     }
 
     [Test]
-    public void T58_RepayThenTax()
+    public void T58_OnlyRewardOnSecondWeek()
     {
         Inject(store, "Day", 13);
-        Inject(store, "Arrears", 15);
         Play("ST-01");
-        AssertStatus(14, 65, 5);
-        Assert.AreEqual(new[] { "ST-01", "ARREARS", "TAX-P2" }, store.Ledger.Select(_row => _row.Item).ToArray());
+        AssertStatus(14, 100, 5);
+        Assert.AreEqual(new[] { "ST-01" }, store.Ledger.Select(_row => _row.Item).ToArray());
     }
 
     [Test]
@@ -439,8 +450,8 @@ public sealed class EconomyManagersTests
         Assert.AreEqual(1, user.CountOf("CL-01"));
     }
 
-    [TestCase(0, 2448, 272)]
-    [TestCase(1, 2376, 264)]
+    [TestCase(0, 2520, 280)]
+    [TestCase(1, 2520, 280)]
     public void T70_TwentyEightDays(int _homeTier, int _gold, int _rent)
     {
         Inject(user, "HomeTier", _homeTier);
@@ -691,7 +702,7 @@ public sealed class EconomyManagersTests
         EditorSceneManager.OpenScene(TestScene);
         yield return new EnterPlayMode();
         yield return null;
-        Assert.AreEqual(955, UserManager.Instance.Gold);
+        Assert.AreEqual(975, UserManager.Instance.Gold);
         Assert.AreEqual(7, StoreManager.Instance.Day);
         GameObject original = StoreManager.Instance.gameObject;
         SceneManager.LoadScene("Main");
@@ -702,7 +713,7 @@ public sealed class EconomyManagersTests
         Object.Instantiate(original);
         yield return null;
         Assert.AreEqual(1, Object.FindObjectsByType<StoreManager>().Length);
-        Assert.AreEqual(955, UserManager.Instance.Gold);
+        Assert.AreEqual(975, UserManager.Instance.Gold);
         Assert.AreEqual(7, StoreManager.Instance.Day);
         yield return new ExitPlayMode();
     }

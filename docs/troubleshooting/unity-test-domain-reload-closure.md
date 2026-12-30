@@ -17,3 +17,5 @@ Unity 6000.4.0f1에서 `ForgeSceneTests.PlayerHudIncludesNewDirtAndReachesComple
 재발 확인: 도메인 재로드를 켠 상태에서 위 UnityTest를 실행한다. Play 전환을 추가하는 검사에서는 이후 실행할 람다가 지역 변수를 캡처하는지 확인한다.
 
 [오류 해결 기록 목차](README.md) · [씬 병합 통합 검사](lobby-economy-ui-merge.md)
+
+WorkCycleTests.HomeBoardRunsEachLetterAndReturnsHome의 기상 대기 변경 시 플레이어 할당에서 같은 오류가 발생했다. 캡처를 Play 진입 후 호출되는 WaitForMovement로 옮겼다. 해당 검사와 작업 순환 5건 재검사 통과.

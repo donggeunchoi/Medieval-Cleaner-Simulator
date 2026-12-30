@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public sealed class BallroomRosePlacement : MonoBehaviour
+public sealed class BallroomRosePlacement : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        view = _eyes;
+    }
+
     [SerializeField] private Transform view;
     [SerializeField] private Transform[] pots;
     [SerializeField] private Transform[] starts;

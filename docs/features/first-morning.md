@@ -68,3 +68,7 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 2026-12-24 게시판을 가리던 물통과 빗자루 2개를 현관 동쪽 구석으로 옮겼다. 한 메시로 합쳐진 `Sweeping kit`을 `Art/House/CottageInterior`의 `HomeBroomTall`, `HomeBroomShort`, `HomeBucket`, `HomeBucketWindow`로 나누고 FirstMorning.prefab의 `Home/Cleaning corner`에 따로 배치했다. Main과 Tutorial_Test에 함께 적용된다. 원래의 `Sweeping kit`은 이 프리팹에서 꺼 두었다.
 
 Main과 Tutorial_Test가 공유하는 FirstMorning.prefab에서 Wall quilt의 로컬 Z를 1.68로 조정했다. Main에서 기상 후 침대 쪽을 돌아봤을 때 목재가 천을 가리지 않는 것을 확인했다. [침대 옆 벽걸이 겹침 해결](../troubleshooting/first-morning-quilt.md)
+
+## 이어하기 검증
+
+FirstMorning과 UserProgress에서 튜토리얼 완료 여부를 연동한다. Unity의 HomeBoardRunsEachLetterAndReturnsHome에서 새 게임의 기상·이동·바닥 청소·게시판 사용 통과.
