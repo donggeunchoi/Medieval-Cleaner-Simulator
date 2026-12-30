@@ -38,6 +38,7 @@
   - [의뢰 35번 북쪽 봉화탑 전령실 맵](beacon-messenger.md)
   - [의뢰 36번 방파제 소금 창고 맵](breakwater-salthouse.md)
   - [의뢰 37번 마상 시합장 탈의막](tournament-pavilion.md)
+  - [의뢰 38번 성 밖 구휼소 부엌](almshouse-kitchen.md)
   - [의뢰 40번 수도원 양봉장 현장](monastery-apiary.md)
   - [의뢰 33번 왕실 문장 공방 맵](royal-heraldry.md)
   - [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md)
