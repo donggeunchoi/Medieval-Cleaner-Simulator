@@ -79,6 +79,25 @@ public sealed class UserProgressTests
     }
 
     [Test]
+    public void EditorLevelUpPersistsAndPreservesExperience()
+    {
+        Open();
+        user.AddEXP(25.5d);
+        Assert.IsNull(user.RaiseLevelForEditor(10));
+        Assert.AreEqual(10, user.Level);
+        Assert.AreEqual(25.5d, user.GetEXP());
+        Assert.IsNotNull(user.RaiseLevelForEditor(10));
+        Assert.IsNotNull(user.RaiseLevelForEditor(0));
+        Assert.AreEqual(10, user.Level);
+        Open();
+        Assert.AreEqual(10, user.Level);
+        Assert.AreEqual(25.5d, user.GetEXP());
+        Assert.IsNull(user.RaiseLevelForEditor(int.MaxValue));
+        Assert.AreEqual(int.MaxValue, user.Level);
+        Assert.IsNotNull(user.RaiseLevelForEditor(int.MaxValue));
+    }
+
+    [Test]
     public void InterruptedTravelRetainsAcceptanceWithoutReward()
     {
         Open();
