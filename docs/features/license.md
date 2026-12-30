@@ -39,6 +39,9 @@
 | `Features/Economy/Scripts/TrainingCourse.cs` | 직업별 실습 단계, 완료 비율, 처음 쓰는 조작의 안내 |
 | `Features/Economy/Scripts/PracticeTarget.cs`, `PracticeTools.cs` | 조준해서 작업하는 실습 대상과 대여 도구. 직업이 달라도 함께 쓴다 |
 | `Features/Economy/Scripts/LicenseNotice.cs` | 요구 레벨 도달 알림 |
+| `Features/Economy/Scripts/LicenseBoard.cs` | 집 벽의 자격증 게시판. 얻은 자격만 증서로 표시 |
+| `Prefabs/Economy/LicenseBoard.prefab` | 게시판 틀과 다섯 자리의 증서·빈자리·글자 |
+| `Art/House/LicenseBoard` | Blender 5.2로 만든 게시판 틀, 증서 5종, 빈자리 |
 | `Features/Cleaning/Scripts/LitterBin.cs` | 쓰레기를 넣는 지정 수거함 |
 | `Prefabs/Economy/ManagerTraining.prefab` | 관리인 실습 배치. 먼지 5, 쓰레기 5와 수거함, 얼룩 3 |
 | `Prefabs/Economy/LandscapeTraining.prefab` | 조경 실습 배치. 잡초 10, 잔디 42포기(90%), 가지 9, 모종 3과 남겨 둘 라벤더 4 |
@@ -186,3 +189,19 @@ LicenseTraining 변경 후 LicenseShopTests.BuyTrainLeaveResumeAndEarnLicense에
 번호가 없는 실습도 미보유로 조회하며 이수 단계 수는 0이다.
 
 [미등록 거래·적재 ID 예외](../troubleshooting/store-invalid-catalog-id.md) — EconomyManagersTests와 LicenseShopTests의 잘못된 입력 9건 중 수정 전 7건 실패, 수정 후 9건 통과. 거래 전후 잔액·장부, 계약 미시작 확인.
+
+## 집의 자격증 게시판
+
+2026-12-30 개발자 결정: 라이선스 발급은 지금처럼 상점 구매와 실습 완료로 하고, 집에는 얻은 자격을 보여 주는 게시판만 더한다. 의뢰 게시판은 그대로 두고 집의 빈 벽에 따로 단다.
+
+- 위치는 Main의 `Home board and door/LicenseBoard`다. 의뢰 게시판과 서쪽 창 사이의 빈 벽이며, 옮기려면 이 오브젝트의 Transform을 바꾼다. Tutorial_Test에는 달지 않았다.
+- 자리는 관리인, 조경, 마차 정비사, 대장장이, 말 조련사 순서로 다섯 개다.
+- 실습을 모두 마친 자격은 직업 문양과 봉인이 있는 증서로 걸린다. 아직 얻지 못한 자격은 실습 중이어도 이름 없이 `?` 하나만 표시한다(2026-12-30 개발자 결정).
+- 이름과 작업 설명은 `LicenseData.csv`에서 읽는다. 라이선스를 추가하면 프리팹에 자리를 만들고 `LicenseBoard`의 `slots`에 할당한다.
+- 보기만 하는 게시판이라 E 조작과 충돌체가 없다. 저장 구조, 상점, 실습은 바꾸지 않았다.
+
+확인 방법: `LicenseBoard_Test` 씬에서 Play를 누르고 숫자 1~5를 누르면 해당 라이선스가 구매 → 실습 한 단계씩 진행된다. 마지막 단계에서 증서가 걸리고, 0을 누르면 모두 비워진다. 이 씬은 저장 파일을 열지 않는다.
+
+집은 `CottageInterior`를 가로 1.45배, 세로 1.5배로 키워 쓴다. 테스트 씬에 원래 크기의 방을 넣었을 때 게시판이 벽 너머에 걸려 보이지 않았다. 지금은 `FirstMorning.prefab`의 `Home`을 그대로 쓰고, LicenseBoardTests의 `TestSceneStartsInFrontOfTheVisibleBoard`가 시작 시점에서 게시판이 보이는지 확인한다.
+
+Unity 6000.4.0f1에서 LicenseBoardTests 6건과 라이선스·상점 화면·저장·첫 아침 검사를 합쳐 43건 통과. 미리보기는 `Art/House/Previews/LicenseBoard-Home.png`에 있다.
