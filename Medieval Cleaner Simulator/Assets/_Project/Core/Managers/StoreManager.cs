@@ -523,7 +523,10 @@ public sealed class StoreManager : MonoBehaviour
             result.Errors.Add("받지 않은 의뢰서입니다");
             return result;
         }
-        if (!user.CanApplyQuestReward(letter))
+        QuestValuables finds = quest.Finds;
+        int silver = finds != null && !finds.Returning ? finds.Silver : 0;
+        int reputation = finds != null && finds.Returning ? finds.Reputation : 0;
+        if (!user.CanApplyQuestReward(letter, silver, reputation))
         {
             result.Errors.Add("보상 수량이 허용 범위를 벗어났습니다");
             return result;
@@ -535,9 +538,14 @@ public sealed class StoreManager : MonoBehaviour
         }
         int before = user.Silver;
         int previousReputation = user.GetReputation();
-        user.ApplyQuestReward(letter);
-        int reputationDelta = user.GetReputation() - previousReputation;
-        ledger.Add(CreateRow("quest-" + user.Progress.NextQuest, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, letter.Title));
+        user.ApplyQuestReward(letter, silver, reputation);
+        int reputationDelta = user.GetReputation() - previousReputation - reputation;
+        string key = "quest-" + user.Progress.NextQuest;
+        ledger.Add(CreateRow(key, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, letter.Title));
+        if (finds != null && finds.Found > 0)
+        {
+            ledger.Add(CreateRow(key, 2, Day, letter.Id, ECurrency.Silver, before + letter.RewardSilver, silver, reputation, finds.Names + " · " + finds.Receipt));
+        }
         user.Progress.NextQuest++;
         quest.NotifyProgress();
         NotifyChanged();

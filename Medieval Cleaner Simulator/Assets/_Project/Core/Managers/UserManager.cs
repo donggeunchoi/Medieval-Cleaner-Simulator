@@ -411,10 +411,10 @@ public sealed class UserManager : MonoBehaviour
         }
     }
 
-    internal bool CanApplyQuestReward(QuestLetter _letter)
+    internal bool CanApplyQuestReward(QuestLetter _letter, int _silver, int _reputation)
     {
-        return _letter.RewardSilver >= 0 && _letter.RewardSilver <= int.MaxValue - Silver
-            && _letter.RewardXp >= 0 && Math.Floor((progress.Experience + _letter.RewardXp) / ExperiencePerReputation) <= int.MaxValue - Reputation;
+        return _letter.RewardSilver >= 0 && (long)_letter.RewardSilver + _silver <= int.MaxValue - Silver
+            && _letter.RewardXp >= 0 && Math.Floor((progress.Experience + _letter.RewardXp) / ExperiencePerReputation) + _reputation <= int.MaxValue - Reputation;
     }
 
     internal bool RemoveQuestLetter(QuestLetter _letter)
@@ -422,10 +422,11 @@ public sealed class UserManager : MonoBehaviour
         return progress.QuestLetters.Remove(_letter);
     }
 
-    internal void ApplyQuestReward(QuestLetter _letter)
+    internal void ApplyQuestReward(QuestLetter _letter, int _silver = 0, int _reputation = 0)
     {
         RemoveQuestLetter(_letter);
-        Silver += _letter.RewardSilver;
+        Silver += _letter.RewardSilver + _silver;
+        Reputation += _reputation;
         AddEXP(_letter.RewardXp, false);
     }
 

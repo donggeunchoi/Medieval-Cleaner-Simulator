@@ -23,6 +23,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private Text finishLabel;
     private string readyLabel;
+    private float noticeUntil;
+    private const float NoticeSeconds = 2.5f;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
     [SerializeField] private Text resultClient;
@@ -98,10 +100,8 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void OnQuestChanged()
     {
-        if (quest.Phase != EQuestPhase.Ready)
-        {
-            finishLabel.text = readyLabel;
-        }
+        noticeUntil = 0f;
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 ? quest.Finds.Choice : readyLabel;
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
         if (quest.Phase == EQuestPhase.Traveling)
         {
@@ -116,6 +116,11 @@ public sealed class WorkCycle : MonoBehaviour
             Cross(Time.deltaTime);
             return;
         }
+        if (noticeUntil > 0f && Time.unscaledTime >= noticeUntil)
+        {
+            noticeUntil = 0f;
+            finishPrompt.SetActive(false);
+        }
         Keyboard keys = Keyboard.current;
         if (!Application.isFocused || keys == null)
         {
@@ -123,6 +128,11 @@ public sealed class WorkCycle : MonoBehaviour
         }
         bool use = keys.eKey.wasPressedThisFrame;
         bool escape = keys.escapeKey.wasPressedThisFrame;
+        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
+        {
+            FinishWithChoice(true);
+            return;
+        }
         if (use || escape)
         {
             HandleInput(use, escape);
@@ -139,29 +149,45 @@ public sealed class WorkCycle : MonoBehaviour
         {
             CloseResult();
         }
-        else if (_use && quest.Phase == EQuestPhase.Ready && Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen && !hands.Window.Active)
+        else if (_use && quest.Phase == EQuestPhase.Ready && CanFinish())
         {
             Finish();
         }
     }
 
+    private bool CanFinish()
+    {
+        return Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen && !hands.Window.Active;
+    }
+
     private void Finish()
+    {
+        FinishWithChoice(false);
+    }
+
+    private void FinishWithChoice(bool _return)
     {
         QuestLetter letter = quest.Current;
         if (letter == null)
         {
             return;
         }
+        QuestValuables finds = quest.Finds;
+        finds.Returning = _return;
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + "  [E] 재시도";
+            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 판매 / [G] 반환" : "  [E] 재시도");
             return;
         }
         resultTitle.text = letter.Title;
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
+        if (finds.Found > 0)
+        {
+            resultObjective.text += "\n" + finds.Names + "  /  " + finds.Receipt;
+        }
         bool pending = UserManager.Instance && UserManager.Instance.SavePending;
         resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
         SetControls(false);
@@ -294,6 +320,7 @@ public sealed class WorkCycle : MonoBehaviour
         }
         field = spawning.Result[0];
         spawning = null;
+        field.PrepareValuables(quest.Finds);
         field.BindScene(villageSun, eyes);
         field.gameObject.SetActive(true);
         return field.gameObject;
@@ -337,9 +364,20 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void CheckField()
     {
+        if (quest.Phase != EQuestPhase.Working)
+        {
+            return;
+        }
+        string item = field.RevealValuables(quest.Finds);
         if (field.Remaining == 0)
         {
             quest.ReportFieldClean();
+        }
+        else if (item != null && !pauseMenu.gameObject.activeSelf)
+        {
+            finishLabel.text = item + " 발견  ·  완료 후 정산";
+            noticeUntil = Time.unscaledTime + NoticeSeconds;
+            finishPrompt.SetActive(true);
         }
     }
 
