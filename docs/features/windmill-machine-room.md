@@ -51,14 +51,14 @@
 
 - 새 오염 종류는 만들지 않았다. 왕겨는 기존 DoorwaySand, 기름은 AxleGrease에 새 모델을 입혔고, 노끈은 기존 걷기 기능(PullAway)을 쓴다. 밀가루는 39번의 석고 가루 모델을 다시 쓴다.
 - 화면의 장소 이름은 칸을 넘지 않도록 "풍차 기계실"로 줄였다. 지도는 1층과 회랑 두 장이 높이에 따라 바뀐다.
-- 의뢰 41번은 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 조경 목표만 `QuestOptionalLandscaping.csv`에 있다.
+- 의뢰 41번은 집 게시판 다섯째 장에서 받는다. [현장 연결](work-cycle.md#풍차-기계실-연결) 조경 목표는 `QuestOptionalLandscaping.csv`에 있다.
 
 ## 에셋
 
 - VARCO 3D 12개: 맷돌, 기름받이, 기름 작업대, 가루 체, 자루 도르래, 부러진 톱니바퀴, 톱니 수리대, 왕겨 바구니, 꼬리 감개, 예비 날개, 낫 걸이, 곡식 수레. 맷돌 윗돌의 벌어진 틈은 Blender에서 돌로 메웠다.
 - Blender: 탑, 곁채, 회랑, 계단, 톱니 장치, 날개, 마당, 언덕과 성, 방울, 간판, 밧줄.
 - 재사용: 물레방앗간, 뱃사공 오두막, 통 공방, 구휼소, 도구 상점 등의 가구와 기존 재질. 원본은 바꾸지 않았다.
-- 새 파일은 `Art/House/WindmillMachineRoom`, `Prefabs/Art/House/WindmillMachineRoom`, `Scenes/TestScenes/WindmillMachineRoom_Test`에 있다. 오염 모델은 `Art/Quests/Star3/41`, 오염 프리팹은 `Prefabs/Art/41`, 현장 프리팹은 `Prefabs/Quest/WindmillMachineRoomField`다. Main 씬과 게시판에는 연결하지 않았고 빌드 목록에도 없다.
+- 새 파일은 `Art/House/WindmillMachineRoom`, `Prefabs/Art/House/WindmillMachineRoom`, `Scenes/TestScenes/WindmillMachineRoom_Test`에 있다. 오염 모델은 `Art/Quests/Star3/41`, 오염 프리팹은 `Prefabs/Art/41`, 현장 프리팹은 `Prefabs/Quest/WindmillMachineRoomField`다. 현장 프리팹은 2026-12-30 Main 씬과 게시판에 연결했다. [현장 연결](work-cycle.md#풍차-기계실-연결) 테스트 씬은 빌드 목록에 없다.
 - 탑이 팔각형이라 충돌체 일부를 45도씩 돌려 놓았다. 회랑 바닥 충돌체는 계단 끝을 덮지 않도록 동쪽 칸을 짧게 했다.
 
 ## 확인 방법
