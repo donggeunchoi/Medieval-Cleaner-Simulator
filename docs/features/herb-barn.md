@@ -15,7 +15,7 @@
 - 젖은 약초는 진한 녹색에 물방울이 있고 마른 약초는 누렇다. 젖은 것만 조준할 때 파란 윤곽이 보인다.
 - 잎과 씨앗은 색이 여러 가지라 FloorDirt가 밝은 바탕을 칠하고 모델의 정점 색이 색을 정한다.
 - EResidue는 BasketLeaves 37, SpilledSeeds 38이다.
-- 순서는 자유다. 게시판 의뢰, 목표 진척 집계, 보상, 테스트 씬 공용 HUD와는 연결하지 않았다. 약초를 말려 다시 거는 동작은 없다.
+- 순서는 자유다. 테스트 씬은 게시판 의뢰, 보상과 연결하지 않았다. 의뢰 현장은 아래 ‘의뢰 현장 연결’에 적었다. 약초를 말려 다시 거는 동작은 없다.
 
 ## 에셋
 
@@ -42,3 +42,9 @@ Assets/_Project/Scenes/TestScenes/HerbalistBarn_Test.unity는 기존 HerbBarn_Te
 시작 지점 오른쪽 마당에서 묘상 위 모종을 바라보고 F키를 누른다. 맞은편 큰 화분의 흙을 바라보고 F키를 눌러 심는다. 박하는 흰 띠 한 개, 라벤더는 두 개, 금잔화는 세 개다. 순서는 자유이며 다른 화분에 시도하면 모종을 유지한다. 조준 거리는 2.5m다. 세 곳에 심으면 HerbTransplant.IsComplete가 참이 된다. 진행도는 씬을 다시 열면 초기화하며 게시판, 보상 및 필수 청소 목표와 독립적이다.
 
 기존 VARCO 3D 모델은 Art/House/MonasteryApiary의 HerbBed, HoneyShelf, HoneyCart, AppleTree, AbbeyWell, HoneyStore와 Art/House/AlmshouseKitchen의 HerbRack을 참조한다. 건물과 이식용 약초는 Blender에서 제작했다. HerbalistBarnTests로 기존 청소 동작과 약초 옮겨 심기를 확인한다.
+
+## 의뢰 현장 연결
+
+2026-12-30 게시판, Main, 작업 사이클에 연결했다. [현장 연결](work-cycle.md#천장화-작업장과-약초-헛간-등대-연결)
+
+현장은 `Prefabs/Quest/HerbalistBarnField.prefab`이다. 원래 청소 대상에 시든 꽃·깨진 단지·잔가지 11개와 먼지·마른 잎·짚·씨앗·낙엽·빗물·발자국·촛농·이끼·꿀 자국 24곳을 더해 치울 것은 모두 57개다. 선택 조경은 완료 조건에 들어가지 않는다.
