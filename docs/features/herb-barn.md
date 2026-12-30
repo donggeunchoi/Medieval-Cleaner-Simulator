@@ -34,3 +34,11 @@ Test Runner의 EditMode에서 HerbBarnTests를 실행하면 같은 항목을 자
 
 - 첫 검사에서 씨앗 한 곳이 지워지지 않았다. 쓰러진 자루의 충돌 상자가 쏟아진 씨앗까지 덮어 조준을 막은 것이 원인이었다. 상자를 자루 몸통에 맞추고 씨앗을 옮긴 뒤 통과했다. 오염 옆에 소품을 놓을 때는 충돌 상자가 오염을 덮지 않는지 확인한다.
 - Unity 6000.4.0f1에서 HerbBarnTests 4건이 통과했다. 눈높이 1.62m에서 대상 앞 0.9~1m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성과 솔잎이 걷히는 모양을 확인했다. 실제 마우스 입력으로 다섯 목표를 수행하는 검사는 하지 않았다.
+
+## 확장 건조 헛간과 종류별 약초 옮겨 심기
+
+Assets/_Project/Scenes/TestScenes/HerbalistBarn_Test.unity는 기존 HerbBarn_Test와 별도로 실행한다. 약 23m × 17m 울타리 안에 14m × 12m의 헛간과 작업 마당이 있다. 남쪽 문과 동쪽 개방부는 단차가 없다. 바구니와 잎, 시렁과 물기, 빗물받이와 솔잎을 각각 함께 이동했다.
+
+시작 지점 오른쪽 마당에서 묘상 위 모종을 바라보고 F키를 누른다. 맞은편 큰 화분의 흙을 바라보고 F키를 눌러 심는다. 박하는 흰 띠 한 개, 라벤더는 두 개, 금잔화는 세 개다. 순서는 자유이며 다른 화분에 시도하면 모종을 유지한다. 조준 거리는 2.5m다. 세 곳에 심으면 HerbTransplant.IsComplete가 참이 된다. 진행도는 씬을 다시 열면 초기화하며 게시판, 보상 및 필수 청소 목표와 독립적이다.
+
+기존 VARCO 3D 모델은 Art/House/MonasteryApiary의 HerbBed, HoneyShelf, HoneyCart, AppleTree, AbbeyWell, HoneyStore와 Art/House/AlmshouseKitchen의 HerbRack을 참조한다. 건물과 이식용 약초는 Blender에서 제작했다. HerbalistBarnTests로 기존 청소 동작과 약초 옮겨 심기를 확인한다.
