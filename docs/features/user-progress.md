@@ -2,6 +2,8 @@
 
 [기능 목차](README.md) · [사용자 정보](user.md) · [의뢰 진행](work-cycle.md) · [저장 계약](../../features/technical.md#저장-계약)
 
+에디터에서 테스트용 은화를 추가하는 방법은 [은화 충전 도구](silver-charge-editor.md)를 참고한다.
+
 ## 저장 범위
 
 | 구분 | 다음 실행에 가져오는 값 |
