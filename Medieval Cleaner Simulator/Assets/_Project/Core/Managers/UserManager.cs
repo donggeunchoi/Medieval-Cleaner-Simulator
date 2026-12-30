@@ -421,6 +421,23 @@ public sealed class UserManager : MonoBehaviour
         changed.OnNext(Unit.Default);
     }
 
+#if UNITY_EDITOR
+    public string AddSilverForEditor(int _amount)
+    {
+        if (progressFile == null || progressFile.Blocked || progressFile.NeedsReset || !progressFile.HasProgress)
+        {
+            return "게임을 시작하거나 이어하기로 저장을 불러온 뒤 다시 시도하세요.";
+        }
+        if (_amount <= 0 || _amount > 1000000000 || _amount > int.MaxValue - Silver)
+        {
+            return "충전 금액 또는 충전 후 잔액이 허용 범위를 벗어났습니다.";
+        }
+        Silver += _amount;
+        NotifyChanged();
+        return savePending ? "은화가 변경되었지만 저장에 실패했습니다. Console을 확인하세요." : null;
+    }
+#endif
+
     private void ApplyUpgrade(string _itemId)
     {
         switch (_itemId)

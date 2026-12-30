@@ -91,6 +91,7 @@
 - 사용자와 화면
   - [사용자 정보 · UserManager](user.md)
   - [사용자 진행 저장·복원](user-progress.md)
+  - [은화 충전 에디터 도구](silver-charge-editor.md)
   - [UI · UIManager](ui.md)
   - [일시 정지와 의뢰 포기](pause-menu.md)
   - [게시판 의뢰서 데이터](quest-letters.md)
