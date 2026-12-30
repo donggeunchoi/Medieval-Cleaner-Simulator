@@ -28,7 +28,7 @@ public sealed class MapBoundaryTests
         }
         var home = (Transform)Reference(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single(), "boardReturn");
         HomeEntrance entrance = roots.SelectMany(_root => _root.GetComponentsInChildren<HomeEntrance>(true)).Single();
-        var village = (Transform)Reference(entrance, "outsideArrival");
+        Transform village = roots.SelectMany(_root => _root.GetComponentsInChildren<Transform>(true)).Single(_point => _point.name == "Outside arrival");
         var shop = (GameObject)Reference(entrance, "shop");
         var counter = (Transform)Reference(entrance, "shopArrival");
         var holes = new List<string>();

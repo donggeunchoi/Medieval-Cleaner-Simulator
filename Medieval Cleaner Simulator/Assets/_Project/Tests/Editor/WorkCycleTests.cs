@@ -1515,11 +1515,13 @@ public sealed class WorkCycleTests
         Assert.AreEqual(sky, RenderSettings.skybox, "납골당의 어둠이 집까지 따라오지 않는다");
         Assert.AreEqual("03,04,13,16,18,19,21,22,32,64,65,66", VisiblePapers(), "현장이 없는 의뢰서는 끝까지 보이지 않는다");
 
-        // 현관문으로 마을에 나갔다가 돌아온다
-        yield return UseDoor(entrance, player, "insideDoor", "outsideArrival");
-        Assert.AreEqual("버들나루", place.text);
-        Assert.IsTrue(map.activeSelf);
-        yield return UseDoor(entrance, player, "outsideDoor", "insideArrival");
+        // 의뢰를 마치고 돌아와도 현관문은 이동 대상이 아니다.
+        Transform door = GameObject.Find("Inside door").transform;
+        Vector3 spot = door.position - door.forward * 1.5f;
+        MoveTo(player, new Vector3(spot.x, player.transform.position.y, spot.z), door.rotation);
+        player.GetComponentInChildren<Camera>().transform.LookAt(door.position);
+        Assert.IsTrue((bool)Call(entrance, "IsAimingAt", door));
+        Assert.IsNull(Call(entrance, "AimedExit"));
         Assert.AreEqual("내 집", place.text);
         Assert.IsFalse(map.activeSelf);
 
@@ -1674,6 +1676,8 @@ public sealed class WorkCycleTests
         Assert.IsTrue((bool)Call(_entrance, "IsAimingAt", door), _door);
         eyes.Rotate(0f, 60f, 0f);
         Assert.IsFalse((bool)Call(_entrance, "IsAimingAt", door), "문 밖을 보면 반응하지 않는다");
+        eyes.LookAt(door.position);
+        Assert.AreSame(door, Call(_entrance, "AimedExit"), _door);
         Call(_entrance, "BeginCrossing", door);
         yield return null;
         float limit = Time.realtimeSinceStartup + TravelLimit;
