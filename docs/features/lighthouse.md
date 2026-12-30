@@ -41,3 +41,11 @@ Test Runner의 EditMode에서 LighthouseTests를 실행하면 같은 항목과 �
 ## 작업 기록
 
 Unity 6000.4.0f1에서 LighthouseTests 5건이 통과했다. 걷기 검사는 CharacterController를 직접 움직여 문턱과 계단을 지나 등실 바닥에 서는지 확인했다. 나머지는 대상 앞 0.9~1.2m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성, 해초와 물, 심지가 바뀌는 모습을 확인했다. 실제 키보드와 마우스 입력으로 하는 검사는 하지 않았다.
+
+## 60번 확장 테스트 씬
+
+`Assets/_Project/Scenes/TestScenes/CoastBeacon_Test.unity`를 열고 Play로 실행한다. 기존 Lighthouse_Test와 빌드 목록은 유지했다. 방파제는 17 × 12m, 계단 폭은 3.4m, 상부 데크는 13 × 6.66m다. 외관의 등탑은 배경이며 플레이 구역은 방파제에서 상부 등실과 전망 난간까지다. Blender로 구조와 해안 배경을 제작하고 VARCO 항구 여관의 선원 궤짝(SM_SeaChest)을 재사용했다.
+
+선택 조경은 방파제 오른쪽 토분 세 곳에 아르메리아를 심는 작업이다. 각 토분에서 2.3m 이내로 접근해 흙을 바라보고 F를 누른다. 목표 문구는 QuestOptionalLandscaping.csv에 추가했다. 진행도는 테스트 씬에서만 표시하며 저장과 보상에는 연결하지 않았다.
+
+Unity 6000.4.0f1에서 CoastBeaconTests 6건 통과. 조경은 가상 키보드로 거리 제한, 중복 방지 및 세 곳 완료를 검사했다. 별도로 CharacterController로 방파제, 계단 왕복, 등실 뒤편과 동쪽 및 남쪽 난간 충돌을 확인했다.
