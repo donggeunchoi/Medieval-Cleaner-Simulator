@@ -51,9 +51,11 @@ Main에서는 집 안 바닥 청소를 마치면 연습 마구간 대신 집 게
 1. 바닥 청소 전에는 집 게시판이 비어 있다. 청소를 마치면 HUD가 켜지고 게시판 쪽에 표시가 나타난다.
 2. 게시판에는 13번 마구간 한 장만 보인다. 수락하면 첫 아침 안내가 끝난다.
 3. 의뢰를 마치면 집 게시판 앞으로 돌아온다. [공개 순서](work-cycle.md#게시판-공개-순서)에 따라 다음 의뢰서가 나타난다.
-4. 현관문을 조준하고 E를 누르면 마을로 나간다. 마을 쪽 현관문에서 다시 E를 누르면 집으로 들어온다.
+4. 집 안에서 현관문을 조준해도 이동 안내가 뜨지 않고 E를 눌러도 마을로 나가지 않는다. 의뢰를 마치고 돌아와도 같다. 왼쪽 도구 상점 간판은 E로 이용할 수 있다.
 
-`Features/Environment/HomeEntrance.cs`가 현관문 이동과 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 Board에 연결했다.
+`Features/Environment/HomeEntrance.cs`가 상점 이동과 마을에서 집으로 들어오는 동작, 장소 이름, 마을 지도의 표시를 맡는다. 집 게시판은 Main의 `Home board and door` 아래에 배치하고 VillageInteractionView의 Board에 연결했다.
+
+현관 변경 후 Unity Main의 실제 배치에서 문 앞 1.5m 조준 시 이동 대상이 없고, 문을 이동 처리에 직접 전달해도 이동이 시작되지 않음을 확인했다. 상점 간판과 상점 출구, 마을 쪽 현관은 각각 기존 안내를 반환했다. WorkCycleTests의 현관 왕복 검사는 집에 남는 검사로 변경했다. MapBoundaryTests는 기존 마을 기준점을 씬에서 찾아 경계 검사를 유지한다.
 
 2026-12-23 WorkCycleTests의 HomeBoardRunsEachLetterAndReturnsHome에서 바닥 청소, 13·16·19·21·18·22번 수락과 완료, 집 복귀, 현관문 왕복을 확인했다. 청소와 문 이동은 메서드를 직접 호출했고 실제 마우스·키보드 입력은 검사하지 않았다.
 
