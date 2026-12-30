@@ -43,6 +43,7 @@
   - [의뢰 41번 서쪽 언덕 풍차 기계실](windmill-machine-room.md)
   - [의뢰 42번 강어귀 조선소](estuary-shipyard.md)
   - [의뢰 66번 직조 길드 검사실](weaver-inspection-room.md)
+  - [의뢰 67번 남쪽 순례자 숙소](pilgrim-hostel.md)
   - [의뢰 40번 수도원 양봉장 현장](monastery-apiary.md)
   - [의뢰 33번 왕실 문장 공방 맵](royal-heraldry.md)
   - [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md)
