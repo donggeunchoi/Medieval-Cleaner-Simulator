@@ -52,7 +52,7 @@
 
 - 새 오염 종류는 만들지 않았다. 숯은 기존 WindowSoot에 새 모델을 입혔고, 먼지와 털실은 기존 걷기 기능(PullAway)을 쓴다.
 - 지도는 아래층과 다락 두 장이 높이에 따라 바뀐다.
-- 의뢰 66번은 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 조경 목표만 `QuestOptionalLandscaping.csv`에 있다.
+- **의뢰 번호가 겹친다.** `QuestLetters.csv`의 66번은 시장 빵집(첫 빵은 해 뜨기 전에)이고, `QuestOptionalLandscaping.csv`의 66번은 직조 길드 검사실이다. 이 현장의 `letterId`도 66이다. 직조 길드의 의뢰서는 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 게시판에 연결하기 전에 한쪽 번호를 바꿔야 한다.
 
 ## 에셋
 
