@@ -34,3 +34,11 @@ Test Runner의 EditMode에서 RoyalKitchenTests를 실행하면 같은 항목을
 ## 작업 기록
 
 Unity 6000.4.0f1에서 RoyalKitchenTests 4건이 통과했다. 눈높이 1.62m에서 대상 앞 0.9~1m에 선 조건으로 메서드를 직접 호출했다. 카메라 렌더링으로 씬 구성과 보리가 모이는 모습을 확인했다. 실제 마우스 입력으로 다섯 목표를 수행하는 검사는 하지 않았다.
+
+## 확장 조리실과 바질 화단
+
+Assets/_Project/Scenes/TestScenes/PalaceKitchen_Test.unity는 원본 RoyalKitchen_Test를 보존한 별도 씬이다. 16m × 11m 실내와 약 16m × 7m 안뜰을 같은 높이로 연결했다. 중앙과 양쪽 아치를 이용해 이동할 수 있다.
+
+시작 지점에서 뒤돌아 안뜰로 나간다. 빈 화단의 흙을 2.55m 이내에서 바라보고 F키를 누른다. 서로 다른 화단 세 곳에 수프용 바질을 심으면 RoyalBasil.IsComplete가 참이 된다. 이 선택 목표는 필수 청소 다섯 가지와 독립적이다. 별도 보상과 저장은 없으며 씬을 다시 열면 초기화된다.
+
+항구 여관의 VARCO 3D 모델인 SM_PantryShelf와 SM_PrepTable 및 해당 재질을 재사용한다. PalaceKitchenTests로 가구 재질과 바닥 배치, 기존 도구별 청소와 바질 심기의 거리 제한, 중복 입력 및 완료 처리를 검증한다.
