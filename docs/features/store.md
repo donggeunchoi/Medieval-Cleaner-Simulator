@@ -1,4 +1,4 @@
-StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부와 구매·정산 처리를 기록한다.
+StoreManager가 담당하는 가격, 의뢰, 작업일, 월세, 장부와 구매·정산 처리를 기록한다.
 
 [기능 목차](README.md) · [사용자 정보](user.md) · [경제 웹 시제품](economy.md) · [경제 기획](../../features/systems.md#eco-01--경제와-성장)
 
@@ -7,7 +7,7 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 | 매니저 | 정보 | 동작 |
 |---|---|---|
 | [UserManager](user.md) | 금화, 은화, 의뢰서 목록, 평판, 장비·세정제·가구, 집·거점·마차 단계 | 보유 확인, 보관·적재 칸, 가구 배치·회수 |
-| StoreManager | 작업일, 미납금, 장부, 진행 중 의뢰, 정산 결과 | 구매, 해금, 수락, 진척, 정산, 포기, 예정 지출 |
+| StoreManager | 작업일, 장부, 진행 중 의뢰, 정산 결과 | 구매, 해금, 수락, 진척, 정산, 포기, 예정 지출 |
 
 금화와 보유품은 장부와 함께 바뀌어야 하므로 구매와 정산은 StoreManager를 호출한다. 판매 상품의 가격은 ShopData.csv에서, 계약 수치는 `Features/Economy/Scripts/EconomyCatalog.cs`에서 고친다.
 
@@ -28,7 +28,7 @@ StoreManager가 담당하는 가격, 의뢰, 작업일, 세금·월세, 장부�
 | 청소·운반 | 수락 때 받은 `RunId`로 `ReportProgress(runId, targetId, 현재 누적량)`, `UseCleaner(runId)` |
 | 은화 의뢰서 | `QuestManager.Accept(id)`로 수락. `StoreManager.CompleteQuestLetter(id)`도 현재 의뢰와 Ready 단계를 확인한 뒤 은화·경험치를 지급하고 `RepDelta`에 실제 평판 증가량 기록 |
 | 정산·포기 | `Settle(runId, out result)`, `CloseResult()`, `Abandon(runId)` |
-| HUD | `UserManager.Instance.Gold` 등 읽기, `Upcoming()`으로 다음 세금·월세 |
+| HUD | `UserManager.Instance.Gold` 등 읽기, `Upcoming()`으로 다음 월세 |
 
 ```csharp
 private void Start()
@@ -42,7 +42,7 @@ private void Start()
 
 ## 검증 방법
 
-- `Economy_Test` 씬에서 Play하면 도달 검산 7건을 자동 진행한다. Console 마지막 줄이 `[Economy_Test] 통과`이고 직전 단계가 7일, 955금화, 평판 65, 미납 0이면 정상이다.
+- `Economy_Test` 씬에서 Play하면 도달 검산 7건을 자동 진행한다. Console 마지막 줄이 `[Economy_Test] 통과`이고 직전 단계가 7일, 975금화, 평판 65이면 정상이다.
 - `Shop_Test` 씬에서 Play하고 `마구간 의뢰 완료`를 누르면 100은화가 생긴다. 넓은 빗자루를 사면 40은화가 남고 카드와 버튼이 `보유 중`으로 바뀐다. 은화가 모자란 상품은 부족액을 표시하고 구매 버튼이 잠긴다.
 - Test Runner의 EditMode에서 `EconomyManagersTests`와 `ShopScreenTests`를 실행한다.
 
@@ -96,3 +96,24 @@ Village_Test에서 [현장 게이지와 마을 상호작용](ui.md#24-이후-현
 [새 게임에서 이전 계약 요청이 새 계약에 적용됨](../troubleshooting/contract-run-reset.md) · [은화 의뢰 중 금화 계약 동시 수락](../troubleshooting/contract-overlap.md) · [판매 대금이 잔액 상한을 넘으면 음수로 표시](../troubleshooting/sale-balance-overflow.md)
 
 Unity 6000.4.0f1에서 EconomyManagersTests.cs의 신규 경계값 검사 8건을 포함한 경제 검사 36건이 통과했다. Main에서 StoreManager를 직접 호출해 이전 요청의 거부, 중복 수락 방지, 판매 실패 시 보유품과 잔액 유지를 확인했다.
+
+## 안정성 개선 검증 기준
+
+재산세와 미납금 상환은 제거한다. 기존 금화 계약 28일마다 금화 잔액의 10% 월세를 유지한다. 은화 의뢰는 금화 계약 작업일에 포함하지 않는다. 구매·판매 후 실제 도구 상태와 진열대 수량을 갱신한다. 가구는 상점에서 빈칸에 배치하거나 회수하며 가구 배치 칸을 저장한다. 정산과 구매 내역은 재실행 후 복원한다.
+
+StoreManager·UserManager·ShopScreen·EconomyLedgerView 수정. EconomyManagersTests와 [상점 구매·배치·회수 검사](../troubleshooting/shop-layout-click.md) 통과. 배치는 저장 칸과 상점 표시에 한정한다.
+
+features의 시스템·저장 계약·인수표·화면·제작·사업 문서와 목차에서 게임 내 정기 지출을 월세로 통일했다. EconomyManagersTests의 28일 기본 계약 반복은 주택 등급 0과 1 모두 월세 280, 잔액 2,520으로 통과했다.
+
+## 미등록 거래와 적재 입력
+
+상품·라이선스 ID가 없거나 카탈로그에 없으면 구매·판매를 거부한다. 금화·은화와 장부는 바뀌지 않는다. 등록되지 않은 금화 계약은 잠금 상태로 다루며 장비 목록이 null이거나 미등록 항목이 포함되면 출발할 수 없다. 정상 계약의 해금과 정산 조건은 유지한다.
+
+[미등록 거래·적재 ID 예외](../troubleshooting/store-invalid-catalog-id.md) — EconomyManagersTests와 LicenseShopTests의 잘못된 입력 9건 중 수정 전 7건 실패, 수정 후 9건 통과. 거래 전후 잔액·장부, 계약 미시작 확인.
+
+### 2026-12-30 · 가방 연동
+
+- 소모품 구매는 거점 보관 칸 대신 [가방](inventory.md) 공간을 검사한다. 가격, 세정제 한도 5개, 장비 판매 규칙은 그대로다.
+- `CanSell`은 은화 의뢰로 현장에 나가 있을 때도 거짓이다. 귀중품의 `SaleValue`는 절반이 아니라 자료의 판매가다.
+- 상점 상세 화면은 소모품을 고르면 `거점 보관` 대신 `가방` 사용 칸을 보여 준다.
+- 상인에게서 연 상점 화면에는 `가방 판매` 단추가 있다. [가방](inventory.md)에서 고른 물품을 판다.

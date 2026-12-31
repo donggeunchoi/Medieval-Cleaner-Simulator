@@ -33,6 +33,8 @@ public sealed class ShopScreen : MonoBehaviour
 
     [SerializeField] private GameObject content;
     [SerializeField] private Button closeButton;
+    [SerializeField] private Button bagButton;
+    [SerializeField] private CanvasGroup shopGroup;
 
     [Header("상단 정보")]
     [SerializeField] private Text goldText;
@@ -72,6 +74,7 @@ public sealed class ShopScreen : MonoBehaviour
 
     private readonly Subject<Unit> closed = new Subject<Unit>();
     private readonly Subject<string> trainingRequested = new Subject<string>();
+    private readonly Subject<Unit> bagRequested = new Subject<Unit>();
     private StoreManager store;
     private UserManager user;
     private ShopItemCard selected;
@@ -81,8 +84,27 @@ public sealed class ShopScreen : MonoBehaviour
 
     public bool IsOpen => content.activeSelf;
     public IObservable<Unit> Closed => closed;
+    // 상인에게 팔 물품을 가방에서 고르겠다고 알린다
+    public IObservable<Unit> BagRequested => bagRequested;
+    // 가방이 열린 동안 상점 선택은 유지하고 포인터와 제출 입력을 함께 막는다.
+    internal bool Covered
+    {
+        get => !shopGroup.interactable;
+        set
+        {
+            shopGroup.interactable = !value;
+            shopGroup.blocksRaycasts = !value;
+            // 입력 차단으로 구매 가능한 상품까지 잠금 아이콘으로 바뀌지 않게 한다.
+            if (value && buyButton.interactable)
+            {
+                buyButton.image.overrideSprite = null;
+            }
+        }
+    }
     // 실습을 시작할 라이선스 번호. 화면을 닫은 뒤 발행한다
     public IObservable<string> TrainingRequested => trainingRequested;
+
+    private bool CanInteract => IsOpen && !Covered && !confirmPanel.activeSelf;
 
     private void Start()
     {
@@ -90,27 +112,28 @@ public sealed class ShopScreen : MonoBehaviour
         user = UserManager.Instance;
         foreach (Tab tab in tabs)
         {
-            tab.Button.OnClickAsObservable().Subscribe(_ => ShowTab(tab)).AddTo(this);
+            tab.Button.OnClickAsObservable().Where(_ => CanInteract).Subscribe(_ => ShowTab(tab)).AddTo(this);
             foreach (ShopItemCard card in tab.Cards)
             {
-                card.Clicked.Subscribe(_ => Select(card)).AddTo(this);
+                card.Clicked.Where(_ => CanInteract && current == tab).Subscribe(_ => Select(card)).AddTo(this);
             }
         }
-        buyButton.OnClickAsObservable().Subscribe(_ => Act()).AddTo(this);
-        sellButton.OnClickAsObservable().Subscribe(_ => Sell()).AddTo(this);
-        confirmButton.OnClickAsObservable().Subscribe(_ => BuyLicense()).AddTo(this);
+        buyButton.OnClickAsObservable().Where(_ => CanInteract).Subscribe(_ => Act()).AddTo(this);
+        sellButton.OnClickAsObservable().Where(_ => CanInteract).Subscribe(_ => Sell()).AddTo(this);
+        confirmButton.OnClickAsObservable().Where(_ => IsOpen && !Covered && confirmPanel.activeSelf).Subscribe(_ => BuyLicense()).AddTo(this);
         cancelButton.OnClickAsObservable().Subscribe(_ => confirmPanel.SetActive(false)).AddTo(this);
-        closeButton.OnClickAsObservable().Subscribe(_ => Close()).AddTo(this);
+        closeButton.OnClickAsObservable().Where(_ => CanInteract).Subscribe(_ => Close()).AddTo(this);
+        bagButton.OnClickAsObservable().Where(_ => CanInteract).Subscribe(_ => bagRequested.OnNext(Unit.Default)).AddTo(this);
         UIManager.BindReward(user, () => reputationText.text = "평판  " + user.GetReputation()).AddTo(this);
         // 구매와 정산은 물론 실습 기록까지 모두 알린다
-        user.Changed.Subscribe(_ => Refresh()).AddTo(this);
+        user.Changed.Where(_ => IsOpen).Subscribe(_ => Refresh()).AddTo(this);
         user.GameReset.Subscribe(_ => viewed.Clear()).AddTo(this);
         ShowTab(tabs[0]);
     }
 
     private void Update()
     {
-        if (!IsOpen || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
+        if (!IsOpen || Covered || Keyboard.current == null || !Keyboard.current.escapeKey.wasPressedThisFrame)
         {
             return;
         }
@@ -126,25 +149,36 @@ public sealed class ShopScreen : MonoBehaviour
     {
         closed.Dispose();
         trainingRequested.Dispose();
+        bagRequested.Dispose();
     }
 
+    // 가방이 없는 씬에서는 단추를 숨긴다
     public void Open()
     {
+        ShowContent(true);
+        if (selected != null)
+        {
+            Refresh();
+        }
+    }
+
+    private void ShowContent(bool _merchant)
+    {
         content.SetActive(true);
+        bagButton.gameObject.SetActive(_merchant && bagRequested.HasObservers);
     }
 
     // 잠긴 장비에서 바로 필요한 자격을 보여 준다. 이미 샀다면 실습을 고르는 탭을 연다.
     public void OpenLicense(string _licenseId)
     {
-        Open();
+        ShowContent(false);
         ShowLicense(_licenseId, user.OwnsLicense(_licenseId) ? EShopPage.LicenseOffice : EShopPage.LicenseShop);
     }
 
     private void ShowLicense(string _licenseId, EShopPage _page)
     {
         Tab tab = tabs.First(_tab => _tab.Kind == _page);
-        ShowTab(tab);
-        Select(tab.Cards.First(_card => _card.ItemId == _licenseId));
+        ShowTab(tab, tab.Cards.First(_card => _card.ItemId == _licenseId));
     }
 
     public void Close()
@@ -158,7 +192,7 @@ public sealed class ShopScreen : MonoBehaviour
         closed.OnNext(Unit.Default);
     }
 
-    private void ShowTab(Tab _tab)
+    private void ShowTab(Tab _tab, ShopItemCard _target = null)
     {
         current = _tab;
         foreach (Tab tab in tabs)
@@ -166,7 +200,7 @@ public sealed class ShopScreen : MonoBehaviour
             tab.Page.SetActive(tab == _tab);
             tab.Frame.sprite = tab == _tab ? selectedTab : normalTab;
         }
-        Select(_tab.Cards[0]);
+        Select(_target ?? _tab.Cards[0]);
     }
 
     private void Select(ShopItemCard _card)
@@ -213,6 +247,7 @@ public sealed class ShopScreen : MonoBehaviour
         LicenseDef license = EconomyCatalog.Licenses[selected.ItemId];
         confirmTitle.text = license.Name + " 라이선스";
         confirmText.text = $"보유 {user.Silver} 은화   →   구매 후 {user.Silver - license.SilverPrice} 은화\n가격 {license.SilverPrice} 은화 · 환불되지 않습니다\n실습 {license.Steps.Count}단계를 마쳐야 자격을 얻습니다";
+        UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
         confirmPanel.SetActive(true);
     }
 
@@ -242,6 +277,15 @@ public sealed class ShopScreen : MonoBehaviour
     private void Sell()
     {
         ItemDef item = EconomyCatalog.Items[selected.ItemId];
+        if (item.Kind == EItemKind.Furniture)
+        {
+            ActionResult placement = user.ToggleFurniture(item.Id);
+            if (!placement.Ok)
+            {
+                ShowMessage(placement.Errors[0], BlockedColor);
+            }
+            return;
+        }
         if (store.Sell(item.Id))
         {
             (int gold, int silver) = StoreManager.SaleValue(item);
@@ -256,6 +300,10 @@ public sealed class ShopScreen : MonoBehaviour
         if (result.Ok)
         {
             ShowMessage(EconomyCatalog.Items[selected.ItemId].Name + " 구매 완료", SuccessColor);
+        }
+        else
+        {
+            ShowMessage(result.Message, BlockedColor);
         }
     }
 
@@ -274,15 +322,15 @@ public sealed class ShopScreen : MonoBehaviour
         goldText.text = "금화  " + user.Gold;
         silverText.text = "은화  " + user.Silver;
         dayText.text = "작업일  " + store.Day + "일";
-        foreach (Tab tab in tabs)
+        foreach (ShopItemCard card in current.Cards)
         {
-            foreach (ShopItemCard card in tab.Cards)
-            {
-                RefreshCard(tab.Kind, card);
-                card.SetSelected(card == selected);
-            }
+            RefreshCard(current.Kind, card);
+            card.SetSelected(card == selected);
         }
-        sellButton.gameObject.SetActive(current.Kind == EShopPage.Items && store.CanSell(selected.ItemId));
+        if (current.Kind == EShopPage.LicenseOffice || current.Kind == EShopPage.LicenseShop)
+        {
+            sellButton.gameObject.SetActive(false);
+        }
         switch (current.Kind)
         {
             case EShopPage.LicenseShop:
@@ -400,10 +448,22 @@ public sealed class ShopScreen : MonoBehaviour
         {
             balanceText.text = item.Price == 0 ? $"{silverLeft} 은화" : $"{goldLeft} 금화 · {silverLeft} 은화";
         }
-        ShowRow(depotLabel, depotText, "거점 보관", user.DepotUsed + " / " + user.DepotCapacity + "칸");
+        bool carried = item.Kind == EItemKind.Consumable;
+        InventoryManager inventory = InventoryManager.Instance;
+        ShowRow(depotLabel, depotText, carried ? "가방" : "거점 보관", carried ? $"{inventory.Used} / {inventory.Capacity}칸" : user.DepotUsed + " / " + user.DepotCapacity + "칸");
         bool locked = check.Reason == EPurchaseFailReason.License;
         (int saleGold, int saleSilver) = StoreManager.SaleValue(item);
-        sellLabel.text = "판매 " + ShopItemCard.PriceLabel(saleGold, saleSilver);
+        bool furniture = user.Furniture.TryGetValue(item.Id, out int? placed);
+        sellButton.gameObject.SetActive(furniture || store.CanSell(item.Id));
+        if (furniture)
+        {
+            sellLabel.text = placed.HasValue ? "가구 회수" : "빈칸에 배치";
+            ownedText.text = placed.HasValue ? $"집 {placed.Value + 1}번 칸" : "미배치";
+        }
+        else
+        {
+            sellLabel.text = "판매 " + ShopItemCard.PriceLabel(saleGold, saleSilver);
+        }
         buyButton.interactable = check.Ok || locked;
         buyLabel.text = locked ? "필요 자격 보기" : check.Reason == EPurchaseFailReason.Limit ? "보유 중" : "구매";
         ShowMessage(check.Ok ? "" : check.Message, check.Reason == EPurchaseFailReason.Limit ? InfoColor : BlockedColor);
@@ -411,7 +471,7 @@ public sealed class ShopScreen : MonoBehaviour
 
     private void ShowMessage(string _message, Color _color)
     {
-        messageText.text = _message;
-        messageText.color = _color;
+        messageText.text = user.SavePending ? (string.IsNullOrEmpty(_message) ? "저장 대기 · ESC 메뉴에서 재시도" : _message + " · 저장 대기") : _message;
+        messageText.color = user.SavePending ? BlockedColor : _color;
     }
 }

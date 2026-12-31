@@ -78,6 +78,77 @@ public sealed class UserProgressTests
         typeof(UserManager).GetMethod("OpenProgress", BindingFlags.NonPublic | BindingFlags.Instance).Invoke(user, new object[] { UseTestDirectory(), quest.Letters });
     }
 
+    [TestCase(false)]
+    [TestCase(true)]
+    public void ValuableChoicePaysOnceAndSurvivesRestart(bool _return)
+    {
+        const BindingFlags hidden = BindingFlags.NonPublic | BindingFlags.Instance;
+        Open();
+        quest.SetFields(new[] { "13" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        int before = user.Silver;
+        int reputation = user.Reputation;
+        var type = typeof(QuestManager).Assembly.GetType("QuestValuables");
+        // 금화 하나가 나온 상태를 고정한다. 실제 배치 지점의 완료 전후를 각각 검사한다.
+        var make = type.GetConstructor(hidden, null, new[] { typeof(int), typeof(int) }, null);
+        var plan = Enumerable.Range(0, 200).Select(_seed => make.Invoke(new object[] { 1, _seed }))
+            .First(_p => ((int[])type.GetField("tiers", hidden).GetValue(_p)).SequenceEqual(new[] { 0 }));
+        typeof(QuestManager).GetProperty("Finds", hidden).SetValue(quest, plan);
+        var instance = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("QuestFields/Field13"));
+        try
+        {
+            var field = instance.GetComponent<QuestField>();
+            typeof(QuestField).GetMethod("PrepareValuables", hidden).Invoke(field, new[] { plan });
+            var reveal = typeof(QuestField).GetMethod("RevealValuables", hidden);
+            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
+            foreach (FloorDirt floor in instance.GetComponentsInChildren<FloorDirt>(true))
+            {
+                typeof(FloorDirt).GetField("progress", hidden).SetValue(floor, 1f);
+            }
+            Assert.AreEqual("왕실 문장 금화", reveal.Invoke(field, new[] { plan }));
+            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
+            Assert.IsFalse(quest.Settle().Ok);
+            Assert.AreEqual(before, user.Silver);
+            Assert.IsTrue(quest.ReportFieldClean());
+            type.GetProperty("Settlement", hidden).SetValue(plan, _return ? EFindSettlement.Return : EFindSettlement.Keep);
+            Assert.IsTrue(quest.Settle().Ok);
+            Assert.IsFalse(quest.Settle().Ok);
+            Open();
+            Assert.AreEqual(before + 15, user.Silver);
+            Assert.AreEqual(_return ? 0 : 1, user.CountOf("VA-01"));
+            Assert.AreEqual(reputation + (_return ? 1 : 0), user.Reputation);
+            Assert.AreEqual(2, store.Ledger.Count);
+            Assert.AreEqual(store.Ledger[0].Key, store.Ledger[1].Key);
+            Assert.AreEqual(2, store.Ledger[1].Seq);
+            Assert.AreEqual(user.Silver, store.Ledger[1].After);
+            StringAssert.Contains("왕실 문장 금화", store.Ledger[1].Note);
+        }
+        finally
+        {
+            UnityEngine.Object.DestroyImmediate(instance);
+        }
+    }
+
+    [Test]
+    public void EditorLevelUpPersistsAndPreservesExperience()
+    {
+        Open();
+        user.AddEXP(25.5d);
+        Assert.IsNull(user.RaiseLevelForEditor(10));
+        Assert.AreEqual(10, user.Level);
+        Assert.AreEqual(25.5d, user.GetEXP());
+        Assert.IsNotNull(user.RaiseLevelForEditor(10));
+        Assert.IsNotNull(user.RaiseLevelForEditor(0));
+        Assert.AreEqual(10, user.Level);
+        Open();
+        Assert.AreEqual(10, user.Level);
+        Assert.AreEqual(25.5d, user.GetEXP());
+        Assert.IsNull(user.RaiseLevelForEditor(int.MaxValue));
+        Assert.AreEqual(int.MaxValue, user.Level);
+        Assert.IsNotNull(user.RaiseLevelForEditor(int.MaxValue));
+    }
+
     [Test]
     public void InterruptedTravelRetainsAcceptanceWithoutReward()
     {
@@ -92,6 +163,130 @@ public sealed class UserProgressTests
         Assert.AreEqual(silver, user.Silver);
         Assert.IsTrue(quest.Accept("13").Ok);
         Assert.AreEqual(1, user.QuestLetters.Count);
+    }
+
+    [Test]
+    public void CompletedLettersAndLedgerSurviveRestartWithoutReusingKeys()
+    {
+        Open();
+        quest.SetFields(new[] { "13", "03" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        string firstKey = store.Ledger.Single().Key;
+        Open();
+        quest.SetFields(new[] { "13", "03" });
+        Assert.IsTrue(quest.IsCompleted("13"));
+        Assert.AreEqual("03", quest.BoardLetters().Single().Id);
+        Assert.AreEqual(firstKey, store.Ledger.Single().Key);
+        Assert.IsTrue(quest.Accept("03").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.AreEqual(2, store.Ledger.Select(_row => _row.Key).Distinct().Count());
+        Open();
+        Assert.AreEqual(2, store.Ledger.Count);
+        store.StartNewGame();
+        Open();
+        Assert.IsFalse(quest.IsCompleted("13"));
+        Assert.IsEmpty(store.Ledger);
+    }
+
+    [Test]
+    public void LegacyProgressMigratesWithOriginalBackup()
+    {
+        Open();
+        user.AddEXP(25d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement legacy = XElement.Load(path);
+        legacy.SetAttributeValue("schemaVersion", 1);
+        XElement data = legacy.Element("user");
+        data.Attribute("day").Remove();
+        data.Attribute("tutorial").Remove();
+        data.Element("ledger").Remove();
+        data.Element("completed").Remove();
+        legacy.Save(path);
+        Open();
+        Assert.AreEqual(25d, user.GetEXP());
+        user.AddEXP(2d);
+        Assert.AreEqual(3, (int)XElement.Load(path).Attribute("schemaVersion"));
+        Assert.AreEqual(1, (int)XElement.Load(path + ".bak").Attribute("schemaVersion"));
+        Open();
+        Assert.AreEqual(27d, user.GetEXP());
+    }
+
+    [Test]
+    public void DuplicateLedgerRowRestoresBackup()
+    {
+        Open();
+        quest.SetFields(new[] { "13" });
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        double previous = user.GetEXP();
+        user.AddEXP(1d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement data = XElement.Load(path);
+        XElement ledger = data.Element("user").Element("ledger");
+        ledger.Add(new XElement(ledger.Elements("row").Single()));
+        data.Save(path);
+        Open();
+        Assert.AreEqual(previous, user.GetEXP());
+        Assert.AreEqual(1, store.Ledger.Count);
+        Assert.IsTrue(quest.IsCompleted("13"));
+    }
+
+    [Test]
+    public void BrokenXmlDoesNotReplaceGoodBackupOnNextSave()
+    {
+        Open();
+        user.AddEXP(10d);
+        user.AddEXP(5d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        byte[] backup = File.ReadAllBytes(path + ".bak");
+        File.WriteAllText(path, "<progress>");
+        Open();
+        Assert.AreEqual(10d, user.GetEXP());
+        user.AddEXP(2d);
+        Close();
+        CollectionAssert.AreEqual(backup, File.ReadAllBytes(path + ".bak"));
+        Open();
+        Assert.AreEqual(12d, user.GetEXP());
+    }
+
+    [Test]
+    public void InvalidQuestCannotEnterSave()
+    {
+        Open();
+        Assert.IsFalse(user.AddQuestLetter(null).Ok);
+        var invalid = new QuestLetter();
+        typeof(QuestLetter).GetProperty("Id").SetValue(invalid, "unknown");
+        Assert.IsFalse(user.AddQuestLetter(invalid).Ok);
+        Assert.IsEmpty(user.QuestLetters);
+        user.AddEXP(1d);
+        Open();
+        Assert.AreEqual(1d, user.GetEXP());
+        Assert.IsEmpty(user.QuestLetters);
+    }
+
+    [Test]
+    public void InvalidStackFallsBackToPreviousProgress()
+    {
+        Open();
+        user.AddEXP(10d);
+        user.AddEXP(5d);
+        string path = Path.Combine(UseTestDirectory(), "user-progress.xml");
+        Close();
+        XElement data = XElement.Load(path);
+        data.Element("user").Element("items").Elements("item").First().SetAttributeValue("count", 2);
+        data.Save(path);
+        Open();
+        Assert.AreEqual(10d, user.GetEXP());
     }
 
     [Test]
@@ -132,7 +327,9 @@ public sealed class UserProgressTests
         Assert.IsTrue(user.AddQuestLetter(quest.Letters.First(_letter => _letter.Id == "13")).Ok);
         user.LearnControl("sweep");
         int silver = user.Silver;
+        int rows = store.Ledger.Count;
         Open();
+        Assert.AreEqual(rows, store.Ledger.Count);
         Assert.AreEqual(41, user.Gold);
         Assert.AreEqual(silver, user.Silver);
         Assert.AreEqual(4, user.Reputation);

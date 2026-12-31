@@ -12,6 +12,21 @@
 | 금화 계약 | 새 게임에서 이전 계약 요청이 새 계약에 적용됨 | [해결 기록](contract-run-reset.md) |
 | 의뢰 수락 | 은화 의뢰 중 금화 계약 동시 수락 | [해결 기록](contract-overlap.md) |
 | 판매 | 판매 대금이 잔액 상한을 넘으면 음수로 표시 | [해결 기록](sale-balance-overflow.md) |
+| 현장 조명 | 보조광 그림자 해상도 자동 축소 | [점광원별 해상도 지정](field-shadow-atlas.md) |
+| 플레이어 | 비활성 충돌체에 이동 요청 | [이동 중단 조건](player-inactive-controller.md) |
+| 의뢰서 수락 | 잘못된 ID 입력 | [입력 검증](progress-invalid-letter.md) |
+| 실습 이력 | 잘못된 ID 입력 | [입력 검증](training-invalid-id.md) |
+| 보자기 검사 | 수거 검사 중 열한 번째 물건 집기 실패 | [해결 기록](litter-double-tick.md) |
+| 낮 배경 | 독립 로딩 현장 중복 집계 | [해결 기록](daylight-variant-count.md) |
+| 상점·계약 | 미등록 거래·적재 ID 예외 | [해결 기록](store-invalid-catalog-id.md) |
+| 낮 배경 | 선택 조경과 게시판 의뢰 번호 중복으로 인한 배경 오판 | [해결 기록](daylight-shared-letter-id.md) |
+| 작업 순환 | 백그라운드 전환 검사 시간 초과 | [해결 기록](work-cycle-editor-timeout.md) |
+| 숙소 청소 검사 | 도구별 조준 및 수거 검사 시간 초과 | [해결 기록](hostel-cleanup-timing.md) |
+| 게시판 | 초기화 전 의뢰 조회·둘째 장 조준 실패 | [색인과 활성 종이 검사](board-index-before-start.md) |
+| 게시판 | 완료 내역 조회 시 NullReferenceException | [R키 검사](board-completion-access.md) |
+| 사용자 저장 | 중복 거래 행 허용 | [거래별 순번 검증](progress-ledger-sequence.md) |
+| 상점 | 레이아웃 변경 직후 클릭 실패 | [4K 클릭 검사](shop-layout-click.md) |
+| 사용자 저장 | 임시 XML 검증 실패로 저장되지 않음 | [들여쓰기 공백 제외](progress-xml-whitespace.md) |
 | 사용자 저장 | 편집 모드 재시작 검사에서 파일 잠금이 남고 경험치가 0으로 표시 | [테스트 파일 잠금 해제](user-progress-test-lock.md) |
 | 사용자 레벨 | 최대 평판에서 레벨이 음수로 표시 | [해결 기록](level-overflow.md) |
 | 쓰레기 보자기 | 4K에서 보자기 수량 식별 곤란 | [해결 기록](litter-count-size.md) |

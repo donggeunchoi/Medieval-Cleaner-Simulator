@@ -9,11 +9,12 @@
 | 구분 | 다음 실행에 가져오는 값 |
 |---|---|
 | 재화·성장 | 금화, 은화, 평판, 다음 평판까지 누적한 경험치(double) |
-| 소유·확장 | 장비·세정제 ID와 수량, 가구 ID와 배치 칸 또는 미배치 상태, 주택·거점 단계, 마차 보유 |
+| 소유·확장 | 장비 ID와 수량, [가방](inventory.md)의 칸 번호·물품 ID·수량, 가구 ID와 배치 칸 또는 미배치 상태, 주택·거점 단계, 마차 보유 |
 | 훈련 | 구매한 라이선스, 개별 실습 완료 단계, 취득한 자격, 익힌 조작 |
-| 의뢰 | 수락 후 정산하지 않은 의뢰서의 ID와 순서. 본문·목표·보상은 현재 카탈로그에서 조회 |
+| 경제·튜토리얼 | 작업일, 장부 거래 행, 첫 아침 완료 여부 |
+| 의뢰 | 완료한 의뢰 ID와 수락 후 정산하지 않은 의뢰서의 ID와 순서. 본문·목표·보상은 현재 카탈로그에서 조회 |
 
-사용자 데이터는 게임 동작으로 값이 바뀌면 기록한다. 상점 구매와 의뢰 정산은 보유품과 재화가 모두 반영된 뒤 저장한다. 장부, 작업일, 완료 의뢰로 열리는 게시판 단계는 기존 실행 단위 상태다. `StartNewGame()`을 명시적으로 호출하면 기본 지급품과 초기 값이 저장된다.
+사용자 데이터는 게임 동작으로 값이 바뀌면 기록한다. 상점 구매와 의뢰 정산은 보유품과 재화가 모두 반영된 뒤 저장한다. 장부, 금화 계약 작업일, 완료 의뢰와 첫 아침의 완료 여부를 저장한다. `StartNewGame()`을 명시적으로 호출하면 기본 지급품과 초기 값이 저장된다.
 
 ## 시작과 복구
 
@@ -51,3 +52,23 @@ Unity 6000.4.0f1에서 첫 생성, 덮어쓰기 확인, 취소 후 이어하기,
 ## 저장 오류 표시
 
 파일 경로가 포함될 수 있는 예외 원문은 노출하지 않는다. 읽기 실패는 권한·버전·기타로 구분하고 저장 로그는 예외 유형만 남긴다.
+
+## 안정성 개선 검증 기준
+
+저장 형식 2에서 완료 의뢰, 첫 아침 완료 여부, 작업일, 거래 내역을 보존한다. 형식 1의 기존 값은 유지하고 없는 이력은 생성하지 않는다. 재시작 후 장부 키가 중복되면 실패다.
+
+UserProgress.cs, UserProgressFile.cs, UserManager.cs, QuestManager.cs, StoreManager.cs와 UserProgressTests.cs 변경. Unity 편집 모드 경제 34건, 현장 로딩 6건, 라이선스 4건, 로비 2건, 상점 1건, 사용자 진행 8건, 작업 흐름 5건, 첫 아침 4건, 풍차 기계실 5건으로 총 69건 통과. [XML 기록 검증](../troubleshooting/progress-xml-whitespace.md)
+
+장부의 거래 번호는 양의 정수로 기록한다. 거래별 행 순번은 1부터 연속이어야 한다. 같은 거래의 금화·은화 행은 서로 다른 순번으로 허용하고 중복 행이나 누락된 순번이 있으면 기존 백업 복구 절차를 적용한다.
+
+[거래별 순번 검증](../troubleshooting/progress-ledger-sequence.md) — UserProgressTests.DuplicateLedgerRowRestoresBackup 통과. 중복된 본문 대신 백업의 경험치와 장부 한 행, 완료 의뢰를 복원했다.
+
+저장 가능한 의뢰만 수락 목록에 넣는다. 잘못된 의뢰서, 실습 번호와 단계는 게임 상태를 바꾸지 않아야 한다. 손상된 본파일 대신 백업을 읽은 뒤 최초 저장은 정상 백업을 유지한다.
+
+UserManager.AddQuestLetter는 비어 있는 의뢰와 현재 저장 카탈로그에 없는 ID를 거부한다. UserProgressFile.ContainsLetter로 기존 복원 목록과 같은 기준을 사용한다. UserProgressTests에서 임시 파일에 잘못된 XML을 기록해 백업 복구 후 저장했을 때 정상 백업 바이트와 재실행 경험치를 확인했다. [의뢰 검증 기록](../troubleshooting/progress-invalid-letter.md)
+
+## 저장 형식 3 · 가방
+
+소모품과 귀중품을 `inventory`의 `slot`(index, id, count)에 기록한다. `items`에는 장비만 남는다. 형식 1·2에서 `items`에 있던 세정제는 불러올 때 가방 첫 칸으로 옮기고, 다음 저장부터 `inventory`에만 적는다. 옮기기 전 파일은 `.bak`에 남는다. 형식 3의 `items`에 소모품이 있거나 칸 번호가 겹치거나 범위를 벗어나면 손상으로 보고 백업을 읽는다.
+
+InventoryTests의 OldSaveMovesCleanersOnce, FullDepotSaveFreesTheCleanerSlot, SlotsAndCountsSurviveRestart, BrokenSlotRestoresTheBackup에서 확인한다.

@@ -6,7 +6,6 @@ using System.Collections.Generic;
 // 웹 시제품 web/economy/data.js와 같은 값이다. 판매 상품은 ShopData.csv에서 읽는다.
 public static class EconomyConfig
 {
-    public const int TaxPeriodDays = 7;
     public const int MonthDays = 28;
     // 월세는 정수 백분율로 계산해 부동소수 반올림 차이를 막는다(웹: Math.floor(잔액 × 0.10)).
     public const int RentPercent = 10;
@@ -20,7 +19,6 @@ public static class EconomyConfig
 
     public static readonly int[] DepotSlots = { 6, 12 };
     public static readonly int[] HomeCells = { 4, 8 };
-    public static readonly int[] TaxByTier = { 20, 40 };
     public static readonly string[] TierNames = { "초기 작은 집", "확장된 집" };
 }
 
@@ -168,6 +166,9 @@ public static class EconomyCatalog
     public static ItemDef[] ItemList { get; private set; } = Array.Empty<ItemDef>();
     public static Dictionary<string, ItemDef> Items { get; private set; } = new Dictionary<string, ItemDef>();
 
+    // 상점에서 팔지 않으므로 ItemList에는 넣지 않는다
+    public static ItemDef[] Valuables { get; private set; } = Array.Empty<ItemDef>();
+
     public static LicenseDef[] LicenseList { get; private set; } = Array.Empty<LicenseDef>();
     public static Dictionary<string, LicenseDef> Licenses { get; private set; } = new Dictionary<string, LicenseDef>();
 
@@ -199,6 +200,31 @@ public static class EconomyCatalog
         Licenses = LicenseList.ToDictionary(_license => _license.Id);
     }
 
+    // 살 수 없고 팔 수만 있는 귀중품. 가격 열은 판매가다. LoadShop이 Items에 함께 넣으므로 먼저 읽는다.
+    internal static void LoadValuables(string _csv)
+    {
+        List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
+        string[] header = { "id", "name", "priceGold", "priceSilver", "effect" };
+        if (rows.Count < 2 || !rows[0].SequenceEqual(header))
+        {
+            throw new FormatException("ValuableData.csv 열 이름 또는 귀중품 목록 오류");
+        }
+
+        List<ItemDef> items = new List<ItemDef>();
+        HashSet<string> ids = new HashSet<string>();
+        for (int i = 1; i < rows.Count; i++)
+        {
+            string[] row = rows[i];
+            if (row.Length != header.Length || string.IsNullOrWhiteSpace(row[0]) || string.IsNullOrWhiteSpace(row[1]) || !ids.Add(row[0]) ||
+                !int.TryParse(row[2], out int gold) || gold < 0 || !int.TryParse(row[3], out int silver) || silver < 0)
+            {
+                throw new FormatException($"ValuableData.csv {i + 1}행의 번호, 이름 또는 판매가 오류");
+            }
+            items.Add(new ItemDef(row[0], row[1], gold, EItemKind.Valuable, row[4], false, silver));
+        }
+        Valuables = items.ToArray();
+    }
+
     internal static void LoadShop(string _csv)
     {
         List<string[]> rows = CsvRows.Read(_csv.TrimStart('\uFEFF'));
@@ -218,7 +244,7 @@ public static class EconomyCatalog
         {
             string[] row = rows[i];
             if (row.Length != header.Length || string.IsNullOrWhiteSpace(row[0]) || string.IsNullOrWhiteSpace(row[1]) ||
-                !ids.Add(row[0]) || !Enum.TryParse(row[2], out EItemKind kind) || kind.ToString() != row[2] || !Enum.IsDefined(typeof(EItemKind), kind) ||
+                !ids.Add(row[0]) || !Enum.TryParse(row[2], out EItemKind kind) || kind.ToString() != row[2] || !Enum.IsDefined(typeof(EItemKind), kind) || kind == EItemKind.Valuable ||
                 !int.TryParse(row[3], out int gold) || gold < 0 || !int.TryParse(row[4], out int silver) || silver < 0)
             {
                 throw new FormatException($"ShopData.csv {i + 1}행의 상품 번호, 이름, 분류 또는 가격 오류");
@@ -317,9 +343,9 @@ public static class EconomyCatalog
     private static Dictionary<string, ItemDef> BuildItemMap()
     {
         Dictionary<string, ItemDef> map = new Dictionary<string, ItemDef>();
-        foreach (ItemDef item in ItemList)
+        foreach (ItemDef item in ItemList.Concat(Valuables))
         {
-            map[item.Id] = item;
+            map.Add(item.Id, item);
         }
         return map;
     }

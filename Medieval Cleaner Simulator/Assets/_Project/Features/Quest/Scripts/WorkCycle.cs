@@ -13,7 +13,9 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Transform eyes;
     [SerializeField] private ToolWheel wheel;
     [SerializeField] private Transform boardReturn;
-    [SerializeField] private QuestField[] fields;
+    [SerializeField] private string[] fieldIds;
+    [SerializeField] private Light villageSun;
+    private ResourceRequest fieldRequest;
     [SerializeField] private SurfaceProgressView progress;
     [SerializeField] private Image fade;
     [SerializeField] private QuestLoadingView loading;
@@ -21,6 +23,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private Text finishLabel;
     private string readyLabel;
+    private float noticeUntil;
+    private const float NoticeSeconds = 2.5f;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
     [SerializeField] private Text resultClient;
@@ -51,14 +55,20 @@ public sealed class WorkCycle : MonoBehaviour
         movement.EscapeRequested += OpenMenu;
         quest = QuestManager.Instance;
         var known = new System.Collections.Generic.HashSet<string>(quest.Letters.Select(_letter => _letter.Id));
-        quest.SetFields(fields.Where(_field => _field && _field.IsPlayable && known.Contains(_field.LetterId))
-            .Select(_field => _field.LetterId)
-            .Distinct());
+        quest.SetFields(fieldIds.Where(known.Contains).Distinct());
+        Application.lowMemory += ReleaseUnused;
         quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
+    }
+
+    private static void ReleaseUnused()
+    {
+        Resources.UnloadUnusedAssets();
     }
 
     private void OnDestroy()
     {
+        Application.lowMemory -= ReleaseUnused;
+        fieldRequest = null;
         spawning?.Cancel();
         if (movement)
         {
@@ -90,10 +100,8 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void OnQuestChanged()
     {
-        if (quest.Phase != EQuestPhase.Ready)
-        {
-            finishLabel.text = readyLabel;
-        }
+        noticeUntil = 0f;
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 ? quest.Finds.Choice : readyLabel;
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
         if (quest.Phase == EQuestPhase.Traveling)
         {
@@ -108,6 +116,11 @@ public sealed class WorkCycle : MonoBehaviour
             Cross(Time.deltaTime);
             return;
         }
+        if (noticeUntil > 0f && Time.unscaledTime >= noticeUntil)
+        {
+            noticeUntil = 0f;
+            finishPrompt.SetActive(false);
+        }
         Keyboard keys = Keyboard.current;
         if (!Application.isFocused || keys == null)
         {
@@ -115,6 +128,11 @@ public sealed class WorkCycle : MonoBehaviour
         }
         bool use = keys.eKey.wasPressedThisFrame;
         bool escape = keys.escapeKey.wasPressedThisFrame;
+        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
+        {
+            FinishWithChoice(EFindSettlement.Return);
+            return;
+        }
         if (use || escape)
         {
             HandleInput(use, escape);
@@ -131,29 +149,45 @@ public sealed class WorkCycle : MonoBehaviour
         {
             CloseResult();
         }
-        else if (_use && quest.Phase == EQuestPhase.Ready && Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen && !hands.Window.Active)
+        else if (_use && quest.Phase == EQuestPhase.Ready && CanFinish())
         {
             Finish();
         }
     }
 
+    private bool CanFinish()
+    {
+        return Cursor.lockState == CursorLockMode.Locked && !wheel.IsOpen && !hands.Window.Active;
+    }
+
     private void Finish()
+    {
+        FinishWithChoice(EFindSettlement.Keep);
+    }
+
+    private void FinishWithChoice(EFindSettlement _settlement)
     {
         QuestLetter letter = quest.Current;
         if (letter == null)
         {
             return;
         }
+        QuestValuables finds = quest.Finds;
+        finds.Settlement = _settlement;
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + "  [E] 재시도";
+            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 다시 담기 / [G] 반환" : "  [E] 재시도");
             return;
         }
         resultTitle.text = letter.Title;
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
+        if (finds.Found > 0)
+        {
+            resultObjective.text += "\n" + finds.Names + "  /  " + finds.Receipt;
+        }
         bool pending = UserManager.Instance && UserManager.Instance.SavePending;
         resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
         SetControls(false);
@@ -194,6 +228,7 @@ public sealed class WorkCycle : MonoBehaviour
                 crossing = false;
                 SetControls(true);
                 quest.BeginWork();
+                CheckField();
             }
             return;
         }
@@ -226,6 +261,7 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void CancelTravel()
     {
+        fieldRequest = null;
         loading.gameObject.SetActive(false);
         if (spawning != null)
         {
@@ -256,8 +292,15 @@ public sealed class WorkCycle : MonoBehaviour
         }
         if (spawning == null)
         {
-            QuestField source = fields.FirstOrDefault(_field => _field && _field.LetterId == quest.Current.Id && _field.IsPlayable);
-            if (!source)
+            fieldRequest ??= Resources.LoadAsync<GameObject>("QuestFields/Field" + quest.Current.Id);
+            if (!fieldRequest.isDone)
+            {
+                return null;
+            }
+            GameObject template = fieldRequest.asset as GameObject;
+            fieldRequest = null;
+            if (!template || template.activeSelf || !template.TryGetComponent(out QuestField source) ||
+                source.LetterId != quest.Current.Id || !source.IsPlayable)
             {
                 activationFailed = true;
                 loading.ReportDelay();
@@ -277,6 +320,8 @@ public sealed class WorkCycle : MonoBehaviour
         }
         field = spawning.Result[0];
         spawning = null;
+        field.PrepareValuables(quest.Finds);
+        field.BindScene(villageSun, eyes);
         field.gameObject.SetActive(true);
         return field.gameObject;
     }
@@ -319,9 +364,20 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void CheckField()
     {
+        if (quest.Phase != EQuestPhase.Working)
+        {
+            return;
+        }
+        string item = field.RevealValuables(quest.Finds);
         if (field.Remaining == 0)
         {
             quest.ReportFieldClean();
+        }
+        else if (item != null && !pauseMenu.gameObject.activeSelf)
+        {
+            finishLabel.text = item + " 발견  ·  완료 후 정산";
+            noticeUntil = Time.unscaledTime + NoticeSeconds;
+            finishPrompt.SetActive(true);
         }
     }
 

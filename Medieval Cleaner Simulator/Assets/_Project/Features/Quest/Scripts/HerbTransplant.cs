@@ -2,8 +2,13 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-public sealed class HerbTransplant : MonoBehaviour
+public sealed class HerbTransplant : MonoBehaviour, IFieldSceneBinding
 {
+    void IFieldSceneBinding.BindScene(Light _sun, Transform _eyes)
+    {
+        view = _eyes;
+    }
+
     [SerializeField] private Transform view;
     [SerializeField] private Transform[] starts;
     [SerializeField] private Transform[] pots;
@@ -24,19 +29,7 @@ public sealed class HerbTransplant : MonoBehaviour
             return;
         }
         var targets = held < 0 ? starts : pots;
-        int target = -1;
-        float best = .82f;
-        for (int i = 0; i < targets.Length; i++)
-        {
-            if (pots[i].gameObject.activeSelf) continue;
-            Vector3 delta = targets[i].position - view.position;
-            float alignment = Vector3.Dot(view.forward, delta.normalized);
-            if (delta.sqrMagnitude <= 2.5f * 2.5f && alignment > best)
-            {
-                best = alignment;
-                target = i;
-            }
-        }
+        int target = QuestField.FindGardenTarget(view, targets, 2.5f, false, 0.82f, _states: pots);
         if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
         {
             if (held < 0)

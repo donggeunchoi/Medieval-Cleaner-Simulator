@@ -41,7 +41,6 @@ public sealed class LedgerRow
     public int Delta { get; internal set; }
     public int After { get; internal set; }
     public int RepDelta { get; internal set; }
-    public int Arrears { get; internal set; }
     public string Note { get; internal set; }
 }
 
@@ -81,13 +80,8 @@ public sealed class SettleResult
     public int Day { get; internal set; }
     public int StartGold { get; internal set; }
     public int BonusGold { get; internal set; }
-    public int Repaid { get; internal set; }
-    // 부과가 없던 날은 TaxAssessed와 RentPaid가 0이다
-    public int TaxAssessed { get; internal set; }
-    public int TaxPaid { get; internal set; }
     public int RentPaid { get; internal set; }
     public int EndGold { get; internal set; }
-    public int Arrears { get; internal set; }
     public int StartReputation { get; internal set; }
     public int EndReputation { get; internal set; }
     public IReadOnlyList<string> NewlyUnlocked { get; internal set; }
@@ -95,8 +89,6 @@ public sealed class SettleResult
 
 public sealed class UpcomingCosts
 {
-    public int NextTaxDay { get; internal set; }
-    public int TaxAmount { get; internal set; }
     public int NextRentDay { get; internal set; }
     public int RentPercent { get; internal set; }
 }

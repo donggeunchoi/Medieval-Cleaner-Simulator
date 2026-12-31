@@ -242,3 +242,21 @@ Unity 6000.4.0f1에서 HUD, 로딩, 첫 아침, 로비, 저장 및 의뢰 포기
 ## 로비 번역 표시
 
 LobbyUIManagers의 설정 항목은 로비 언어임을 표시한다. 각 언어에서 설정 제목과 로비 메뉴의 번역 범위를 확인한다.
+
+## 안정성 개선 검증 기준
+
+진열대와 상세 정보에서 동일한 보유 상태를 표시한다. 감도는 다시 실행해도 유지한다. 저장 대기 시 재시도를 제공한다.
+
+VillageInteractionView·FirstPersonPlayer·GamePauseMenu·ShopScreen 변경. [4K 상점 검사](../troubleshooting/shop-layout-click.md) 통과. 감도 재실행과 키보드 전 구간은 직접 확인 필요.
+
+WorkCycle.prefab의 제목 4곳은 기존 글자 크기 이내에서 긴 제목을 자동 축소한다. 최신 게시판 프리팹 연결과 메인씬 순회 검사 통과.
+
+VillageInteractionView는 의뢰가 갱신되면 장별 공개 상태를 저장한다. 플레이 중에는 현재 장의 종이 최대 12개만 조준 검사하며 편집 모드에서는 활성 종이로 판정한다. FieldHudView는 상태가 다른 도면과 위치가 달라진 지도 핀만 갱신한다. Main·WorkCycle_Test·Village_Test의 49장 조준 검사 통과. [게시판 초기화 오류](../troubleshooting/board-index-before-start.md)
+
+로비 ESC 입력은 가장 위에 있는 패널 하나만 닫아야 한다. 저장 확인을 취소한 뒤 설정과 크레딧을 두 번 열고 단계별로 닫아도 로비가 입력을 받는지 확인한다.
+
+LobbyIntegrationTests.EscapeClosesOnlyTheTopLobbyPanel에서 임시 저장소와 가상 키보드를 사용했다. 저장 확인 취소, 설정과 크레딧의 두 차례 열기·닫기, 로비 입력 복원 통과. Windows 첫 실행 파일의 1280×720 로비에서 설정 열기, 닫기 버튼, 종료 동작을 확인했다. 실제 창 ESC는 첫 시도에 설정이 유지돼 가상 입력 결과와 구분한다.
+
+Windows x64 최종 빌드 1280×720에서 설정, 크레딧, 뒤로, 닫기, 게임 종료 버튼 동작 확인. 자동화 키 입력으로 보낸 ESC는 설정과 크레딧 모두 닫히지 않았다. Unity 가상 키보드 검사는 재실행도 통과했다. 실물 키보드 검증은 남아 있다. 기존 저장과 백업의 실행 전후 해시 일치.
+
+5fa55c9e 기반 Windows 빌드에서 개발자가 실물 키보드 ESC로 크레딧 → 설정 → 로비 순차 복귀를 확인했다.

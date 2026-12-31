@@ -48,6 +48,11 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void Awake()
     {
+        float savedSensitivity = PlayerPrefs.GetFloat(GamePauseMenu.SensitivityKey, LookSensitivity);
+        if (float.IsFinite(savedSensitivity))
+        {
+            LookSensitivity = Mathf.Clamp(savedSensitivity, 0.1f, 2.5f);
+        }
         controller = GetComponent<CharacterController>();
         view = GetComponentInChildren<Camera>().transform;
         hands = view.GetComponent<PlayerHands>();
@@ -292,6 +297,12 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void Move(Vector2 _input, bool _run, bool _toggleCrouch)
     {
+        // 현장 전환 중 입력과 충돌체가 서로 다른 프레임에 복구될 수 있다.
+        if (!controller.enabled)
+        {
+            verticalSpeed = 0f;
+            return;
+        }
         bool grounded = controller.isGrounded;
         if (_toggleCrouch)
         {

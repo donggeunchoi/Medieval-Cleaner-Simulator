@@ -200,6 +200,21 @@ public sealed class FerrymanCottageTests
     }
 
     [Test]
+    public void FirstWipeSeparatesOnlyTheTouchedPixels()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        var pixels = typeof(DirtSurface).GetField("pixels", BindingFlags.Instance | BindingFlags.NonPublic);
+        var pair = Object.FindObjectsByType<DirtSurface>().GroupBy(_surface => pixels.GetValue(_surface)).First(_group => _group.Count() > 1).Take(2).ToArray();
+        var initial = (Color32[])pixels.GetValue(pair[1]);
+        var before = (Color32[])initial.Clone();
+        var wipe = typeof(DirtSurface).GetMethod("Wipe", BindingFlags.Instance | BindingFlags.NonPublic);
+        wipe.Invoke(pair[0], new object[] { Vector2.zero, Vector2.zero, 100f });
+        Assert.AreNotSame(initial, pixels.GetValue(pair[0]));
+        Assert.AreSame(initial, pixels.GetValue(pair[1]));
+        CollectionAssert.AreEqual(before, initial);
+    }
+
+    [Test]
     public void DirtSharesLinearNormalsButKeepsIndependentWipeMasks()
     {
         EditorSceneManager.OpenScene(TestScene);
@@ -317,7 +332,7 @@ public sealed class FerrymanCottageTests
     public void FieldIsOutOfSightOfOtherPlaces()
     {
         var roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
-        QuestField[] fields = roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)).ToArray();
+        QuestField[] fields = WorkCycleTests.LoadFields(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single()).ToArray();
         QuestField cottage = fields.Single(_field => _field.LetterId == "32");
         FirstPersonPlayer player = roots.SelectMany(_root => _root.GetComponentsInChildren<FirstPersonPlayer>(true)).Single();
         float sight = player.GetComponentInChildren<Camera>(true).farClipPlane;

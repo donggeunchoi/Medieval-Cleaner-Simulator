@@ -16,13 +16,24 @@ public sealed class QuestManager : MonoBehaviour
 
     // 현장이 있는 의뢰서 번호. 첫 번째가 처음 맡는 의뢰다
     private readonly List<string> openFields = new List<string>();
-    private readonly HashSet<string> completed = new HashSet<string>();
+    private Dictionary<string, QuestLetter> lettersById;
+    private HashSet<string> completed => user.Progress.Completed;
     private readonly Subject<Unit> changed = new Subject<Unit>();
 
-    public IReadOnlyList<QuestLetter> Letters { get; private set; }
+    private IReadOnlyList<QuestLetter> letters;
+    public IReadOnlyList<QuestLetter> Letters
+    {
+        get => letters;
+        private set
+        {
+            lettersById = value.ToDictionary(_letter => _letter.Id);
+            letters = value;
+        }
+    }
     public EQuestPhase Phase { get; private set; }
     // 진행 중인 의뢰서. 정산을 확정하면 null
     public QuestLetter Current { get; private set; }
+    internal QuestValuables Finds { get; private set; }
     public IObservable<Unit> Changed => changed;
 
     private void Awake()
@@ -33,6 +44,11 @@ public sealed class QuestManager : MonoBehaviour
         }
         Instance = this;
         Letters = QuestLetterReader.Read(letterData.text);
+    }
+
+    internal QuestLetter LetterById(string _id)
+    {
+        return lettersById[_id];
     }
 
     private void OnDestroy()
@@ -69,13 +85,13 @@ public sealed class QuestManager : MonoBehaviour
         };
         // 재시작한 의뢰는 게시판 해금 단계와 관계없이 해당 현장으로 다시 출발할 수 있다.
         posted = user.QuestLetters.Select(_letter => _letter.Id).Where(openFields.Contains).Concat(posted).Distinct();
-        return posted.Select(_id => Letters.First(_letter => _letter.Id == _id)).ToList();
+        return posted.Select(LetterById).ToList();
     }
 
     // 의뢰에 필요한데 아직 얻지 못한 첫 라이선스. 모두 얻었으면 null
     public string MissingLicense(string _letterId)
     {
-        return Letters.First(_letter => _letter.Id == _letterId).Licenses.FirstOrDefault(_id => !user.HasLicense(_id));
+        return LetterById(_letterId).Licenses.FirstOrDefault(_id => !user.HasLicense(_id));
     }
 
     public ActionResult CheckAccept(string _letterId)
@@ -95,7 +111,7 @@ public sealed class QuestManager : MonoBehaviour
         }
         else if (MissingLicense(_letterId) != null)
         {
-            IEnumerable<string> missing = Letters.First(_letter => _letter.Id == _letterId).Licenses.Where(_id => !user.HasLicense(_id)).Select(_id => EconomyCatalog.Licenses[_id].Name);
+            IEnumerable<string> missing = LetterById(_letterId).Licenses.Where(_id => !user.HasLicense(_id)).Select(_id => EconomyCatalog.Licenses[_id].Name);
             result.Errors.Add(string.Join(" · ", missing) + " 자격 필요");
         }
         return result;
@@ -108,7 +124,7 @@ public sealed class QuestManager : MonoBehaviour
         {
             return result;
         }
-        QuestLetter letter = Letters.First(_letter => _letter.Id == _letterId);
+        QuestLetter letter = LetterById(_letterId);
         QuestLetter accepted = user.QuestLetters.FirstOrDefault(_letter => _letter.Id == _letterId);
         if (accepted == null)
         {
@@ -117,6 +133,7 @@ public sealed class QuestManager : MonoBehaviour
         if (result.Ok)
         {
             Current = accepted ?? letter;
+            Finds = QuestValuables.ForLetter(Current, user.Progress.Ledger, Application.persistentDataPath);
             SetPhase(EQuestPhase.Traveling);
         }
         return result;
@@ -212,6 +229,10 @@ public sealed class QuestManager : MonoBehaviour
 
     private void SetPhase(EQuestPhase _phase)
     {
+        if (_phase == EQuestPhase.Board)
+        {
+            Finds = null;
+        }
         Phase = _phase;
         NotifyProgress();
     }

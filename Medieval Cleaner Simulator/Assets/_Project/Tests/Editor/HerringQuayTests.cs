@@ -238,7 +238,7 @@ public sealed class HerringQuayTests
     public void FieldIsOutOfSightOfTheVillage()
     {
         var roots = EditorSceneManager.OpenScene(Main).GetRootGameObjects();
-        QuestField quay = roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)).Single(_field => _field.LetterId == "18");
+        QuestField quay = WorkCycleTests.LoadFields(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single()).Single(_field => _field.LetterId == "18");
         FirstPersonPlayer player = roots.SelectMany(_root => _root.GetComponentsInChildren<FirstPersonPlayer>(true)).Single();
         float sight = player.GetComponentInChildren<Camera>(true).farClipPlane;
         Assert.Greater(Vector3.Distance(quay.transform.position, player.transform.position), sight);

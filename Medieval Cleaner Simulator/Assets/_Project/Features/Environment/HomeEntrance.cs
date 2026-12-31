@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 상점의 표지판이나 고른 실습으로 길드 훈련장에 옮기며, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
+// 집에서 간판을 통해 상점에 가고, 상점의 표지판이나 고른 실습으로 길드 훈련장에 옮기며, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
 public sealed class HomeEntrance : MonoBehaviour
 {
     [SerializeField] private CharacterController body;
@@ -13,10 +13,8 @@ public sealed class HomeEntrance : MonoBehaviour
     [SerializeField] private ToolWheel wheel;
     [SerializeField] private WorkCycle cycle;
     // 문 중앙에 두고 forward가 문을 바라보는 방향을 향하게 한다.
-    [SerializeField] private Transform insideDoor;
     [SerializeField] private Transform outsideDoor;
     [SerializeField] private Transform insideArrival;
-    [SerializeField] private Transform outsideArrival;
     [SerializeField] private Vector2 doorSize = new Vector2(1.3f, 2.4f);
     // 상점 내부는 안에 있을 때만 켠다. 조명과 진열품이 집과 마을에서 그려지지 않는다.
     [SerializeField] private GameObject shop;
@@ -171,7 +169,7 @@ public sealed class HomeEntrance : MonoBehaviour
     {
         if (place == EPlace.Home)
         {
-            return IsAimingAt(insideDoor) ? insideDoor : IsAimingAt(shopSign) ? shopSign : null;
+            return IsAimingAt(shopSign) ? shopSign : null;
         }
         if (place == EPlace.GuildHall)
         {
@@ -215,7 +213,7 @@ public sealed class HomeEntrance : MonoBehaviour
             }
             return "[E]  상점으로 돌아가기";
         }
-        return _exit == insideDoor ? "[E]  마을로 나가기" : "[E]  집으로 들어가기";
+        return "[E]  집으로 들어가기";
     }
 
     private bool IsAimingAt(Transform _door)
@@ -251,11 +249,7 @@ public sealed class HomeEntrance : MonoBehaviour
         {
             CrossTo(EPlace.GuildHall, hallArrival);
         }
-        else if (_exit == insideDoor)
-        {
-            CrossTo(EPlace.Village, outsideArrival);
-        }
-        else
+        else if (_exit == shopDoor || _exit == outsideDoor)
         {
             CrossTo(EPlace.Home, _exit == shopDoor ? shopReturn : insideArrival);
         }

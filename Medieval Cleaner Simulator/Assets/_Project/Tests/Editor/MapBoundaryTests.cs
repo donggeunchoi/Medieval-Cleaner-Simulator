@@ -28,7 +28,7 @@ public sealed class MapBoundaryTests
         }
         var home = (Transform)Reference(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single(), "boardReturn");
         HomeEntrance entrance = roots.SelectMany(_root => _root.GetComponentsInChildren<HomeEntrance>(true)).Single();
-        var village = (Transform)Reference(entrance, "outsideArrival");
+        Transform village = roots.SelectMany(_root => _root.GetComponentsInChildren<Transform>(true)).Single(_point => _point.name == "Outside arrival");
         var shop = (GameObject)Reference(entrance, "shop");
         var counter = (Transform)Reference(entrance, "shopArrival");
         var holes = new List<string>();
@@ -39,7 +39,7 @@ public sealed class MapBoundaryTests
         Physics.SyncTransforms();
         Explore("상점", counter.position, 0.2f, holes);
         shop.SetActive(false);
-        foreach (QuestField field in roots.SelectMany(_root => _root.GetComponentsInChildren<QuestField>(true)))
+        foreach (QuestField field in WorkCycleTests.LoadFields(roots.SelectMany(_root => _root.GetComponentsInChildren<WorkCycle>(true)).Single()))
         {
             field.gameObject.SetActive(true);
             Physics.SyncTransforms();

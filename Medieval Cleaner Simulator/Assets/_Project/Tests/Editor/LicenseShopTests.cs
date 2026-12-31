@@ -42,6 +42,45 @@ public sealed class LicenseShopTests
         }
     }
 
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("LC-unknown")]
+    public void UnknownTrainingCannotModifyProgress(string _license)
+    {
+        CreateManagers();
+        Assert.IsFalse(user.CompleteTrainingStep(_license, 0));
+        Assert.IsFalse(user.OwnsLicense(_license));
+        Assert.IsFalse(user.IsStepTrained(_license, 0));
+        Assert.AreEqual(0, user.TrainedSteps(_license));
+    }
+
+    [TestCase(null)]
+    [TestCase("")]
+    [TestCase("unknown-id")]
+    public void InvalidCatalogIdsLeaveBalancesAndLedgerUntouched(string _id)
+    {
+        CreateManagers();
+        int gold = user.Gold;
+        int silver = user.Silver;
+        int entries = store.Ledger.Count;
+        Assert.IsFalse(store.Purchase(_id).Ok);
+        Assert.IsFalse(store.PurchaseLicense(_id).Ok);
+        Assert.IsFalse(store.Sell(_id));
+        Assert.AreEqual(gold, user.Gold);
+        Assert.AreEqual(silver, user.Silver);
+        Assert.AreEqual(entries, store.Ledger.Count);
+    }
+
+    [Test]
+    public void InvalidTrainingDoesNotTeachControls()
+    {
+        CreateManagers();
+        var record = typeof(UserManager).GetMethod("RecordTraining", BindingFlags.Instance | BindingFlags.NonPublic);
+        record.Invoke(user, new object[] { Manager, 0, "unowned-control" });
+        Assert.IsFalse(user.KnowsControl("unowned-control"));
+        Assert.IsFalse(user.HasLicense(Manager));
+    }
+
     [Test]
     public void LicenseIsPaidOnceAndNeedsTraining()
     {
@@ -521,7 +560,7 @@ public sealed class LicenseShopTests
         yield return new ExitPlayMode();
     }
 
-    // 훈련장은 상점 표지판으로만 오가고, 집 문은 마을로 이어진다
+    // 훈련장은 상점 벽의 표지판으로 오간다
     [UnityTest]
     public IEnumerator ShopSignLeadsToHallAndBack()
     {
@@ -532,7 +571,6 @@ public sealed class LicenseShopTests
         HomeEntrance entrance = SkipMorning();
         yield return null;
         yield return null;
-        Assert.AreEqual("[E]  마을로 나가기", Call(entrance, "PromptFor", DoorOf(entrance, "insideDoor")));
         Call(entrance, "BeginCrossing", DoorOf(entrance, "shopSign"));
         yield return WaitForControl(player);
         Assert.AreEqual("도구 상점", PlaceName(entrance));

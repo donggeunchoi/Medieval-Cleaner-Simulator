@@ -53,6 +53,8 @@ public sealed class VillageInteractionView : MonoBehaviour
     private int current = None;
     private int page;
     private int sheet;
+    private readonly HashSet<string> postedIds = new HashSet<string>();
+    private bool[] occupiedSheets;
     private StoreManager store;
     private UserManager user;
     private QuestManager quest;
@@ -66,7 +68,8 @@ public sealed class VillageInteractionView : MonoBehaviour
         store.Changed.Subscribe(_ => Refresh()).AddTo(this);
         quest.Changed.Subscribe(_ => OnQuestChanged()).AddTo(this);
         popup.Bind(AcceptLetter, CloseLetter);
-        letters = letterIds.Select(_id => quest.Letters.First(_letter => _letter.Id == _id)).ToArray();
+        letters = letterIds.Select(quest.LetterById).ToArray();
+        occupiedSheets = new bool[(letterIds.Length + PapersPerSheet - 1) / PapersPerSheet];
         OnQuestChanged();
     }
 
@@ -75,9 +78,22 @@ public sealed class VillageInteractionView : MonoBehaviour
     {
         bool working = quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready;
         pollution.alpha = remaining.alpha = working ? 1f : 0f;
+        var posted = quest.BoardLetters();
+        postedIds.Clear();
+        foreach (QuestLetter letter in posted)
+        {
+            postedIds.Add(letter.Id);
+        }
+        System.Array.Clear(occupiedSheets, 0, occupiedSheets.Length);
+        for (int i = 0; i < letterIds.Length; i++)
+        {
+            if (postedIds.Contains(letterIds[i]))
+            {
+                occupiedSheets[i / PapersPerSheet] = true;
+            }
+        }
         if (quest.Phase == EQuestPhase.Board)
         {
-            var posted = quest.BoardLetters();
             var first = posted.FirstOrDefault(_letter => !quest.IsCompleted(_letter.Id)) ?? posted.FirstOrDefault();
             page = first == null ? 0 : Mathf.Max(0, System.Array.IndexOf(letterIds, first.Id));
             sheet = page / PapersPerSheet;
@@ -226,12 +242,11 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 붙일 의뢰서가 있는 다음 장. 마지막 장 다음은 첫 장이고, 넘길 장이 없으면 지금 장이다
     private int NextSheet(int _direction = 1)
     {
-        var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
-        int count = (letterIds.Length + PapersPerSheet - 1) / PapersPerSheet;
+        int count = occupiedSheets.Length;
         for (int step = 1; step < count; step++)
         {
             int next = (sheet + step * _direction + count) % count;
-            if (letterIds.Skip(next * PapersPerSheet).Take(PapersPerSheet).Any(posted.Contains))
+            if (occupiedSheets[next])
             {
                 return next;
             }
@@ -260,6 +275,10 @@ public sealed class VillageInteractionView : MonoBehaviour
 
     private float AimScore(Transform _target, Vector3 _origin, Vector3 _forward)
     {
+        if (!_target || !_target.gameObject.activeInHierarchy)
+        {
+            return 0f;
+        }
         Vector3 offset = _target.position - _origin;
         if (offset.sqrMagnitude > reach * reach || Vector3.Dot(_target.forward, offset) <= 0f)
         {
@@ -294,7 +313,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         var item = EconomyCatalog.Items[itemIds[current]];
         var check = store.CheckPurchase(item.Id);
-        heading.text = $"도구 상점   ·   보유 {user.CountOf(item.Id)}";
+        heading.text = $"도구 상점   ·   보유 {user.OwnedQuantity(item.Id)}";
         title.text = item.Name;
         detail.text = $"{ShopItemCard.PriceLabel(item.Price, item.SilverPrice)}\n{item.Effect}";
         action.text = check.Ok ? "[E] 구매" : NeedsLicense(item.Id) ? $"{check.Message}   ·   [E] 자격 보기" : check.Message;
@@ -303,10 +322,9 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서 가운데 펼친 장이다.
     private void ShowPostedPapers()
     {
-        var posted = new HashSet<string>(quest.BoardLetters().Select(_letter => _letter.Id));
         for (int i = 0; i < letterIds.Length; i++)
         {
-            bool visible = i / PapersPerSheet == sheet && posted.Contains(letterIds[i]);
+            bool visible = i / PapersPerSheet == sheet && postedIds.Contains(letterIds[i]);
             papers[i].gameObject.SetActive(visible);
             foreach (BoardSpot other in otherBoards)
             {
@@ -347,7 +365,10 @@ public sealed class VillageInteractionView : MonoBehaviour
             return -1;
         }
         Vector3 point = ray.GetPoint(distance);
-        for (int i = 0; i < targets.Length; i++)
+        // Start 이전의 씬 미리보기에서는 활성 종이가 표시 중인 장을 결정한다.
+        int start = occupiedSheets == null ? 0 : sheet * PapersPerSheet;
+        int end = occupiedSheets == null ? targets.Length : Mathf.Min(start + PapersPerSheet, targets.Length);
+        for (int i = start; i < end; i++)
         {
             if (targets[i].gameObject.activeSelf && targets[i].rect.Contains(targets[i].InverseTransformPoint(point)))
             {
@@ -379,7 +400,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         var letter = letters[page];
         Highlight(page);
         bool multiple = NextSheet() != sheet;
-        int count = (letterIds.Length + PapersPerSheet - 1) / PapersPerSheet;
+        int count = occupiedSheets.Length;
         heading.text = multiple ? $"의뢰 {letter.Id}번    ·    {sheet + 1}/{count}장" : $"의뢰 게시판    {letter.Id}번";
         title.text = letter.Title;
         detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
@@ -398,7 +419,7 @@ public sealed class VillageInteractionView : MonoBehaviour
     // 자격 말고도 막힌 이유가 있으면 그 이유를 먼저 보여 준다
     private string LicenseToShow(string _letterId)
     {
-        bool posted = quest.Phase == EQuestPhase.Board && quest.BoardLetters().Any(_letter => _letter.Id == _letterId);
+        bool posted = quest.Phase == EQuestPhase.Board && postedIds.Contains(_letterId);
         return shop != null && posted ? quest.MissingLicense(_letterId) : null;
     }
 

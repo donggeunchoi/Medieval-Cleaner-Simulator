@@ -84,7 +84,7 @@ public sealed class FirstMorning : MonoBehaviour
         bedside = body.transform.position;
         standingEye = eyes.transform.position;
         standingLook = eyes.transform.rotation;
-        if (usesQuestBoard && UserManager.Instance.QuestLetters.Count > 0)
+        if (usesQuestBoard && (UserManager.Instance.Progress.TutorialDone || UserManager.Instance.QuestLetters.Count > 0))
         {
             // 복원한 의뢰는 집 게시판에서 선택하여 새 현장으로 다시 출발한다.
             Skip();
@@ -212,6 +212,7 @@ public sealed class FirstMorning : MonoBehaviour
             stage = Stage.Board;
             if (usesQuestBoard)
             {
+                UserManager.Instance.FinishTutorial();
                 onFinished.Invoke();
             }
             return;

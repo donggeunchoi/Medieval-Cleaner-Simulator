@@ -2,7 +2,7 @@
 
 [기능 목차](README.md) · [작업 사이클](work-cycle.md) · [저장](user-progress.md)
 
-- Game 창에서 ESC로 열고 닫는다. 창문 닦기나 정산 화면은 해당 동작을 먼저 닫는다. 설정은 전체 음량과 현재 플레이의 마우스 감도를 조절한다.
+- Game 창에서 ESC로 열고 닫는다. 창문 닦기나 정산 화면은 해당 동작을 먼저 닫는다. 설정은 전체 음량과 마우스 감도를 조절한다. 저장한 감도는 다음 실행에서 0.1~2.5 범위로 복원한다.
 - 청소 중과 정산 전에만 포기를 선택할 수 있다. 의뢰가 없으면 버튼 배경·테두리·글자를 회색으로 표시하고 클릭을 막는다. 의뢰를 시작하면 원래 색상으로 복원한다. 취소와 ESC는 메뉴로 돌아간다. 확인 버튼이나 E로 포기하면 보상 없이 거점에 복귀하며 같은 의뢰를 처음부터 다시 맡을 수 있다.
 - 게임 종료 확인은 에디터에서는 Play 종료, 빌드에서는 앱 종료다. 포기 동작을 호출하지 않는다.
 - FirstPersonPlayer.cs가 ESC를 전달하고 WorkCycle.cs가 조작을 잠근다. WorkCycle.prefab에 연결한 GamePauseMenu.prefab과 GamePauseMenu.cs가 화면 전환과 시간 복구를 담당한다.
@@ -12,7 +12,7 @@ WorkCycleTests.AbandonKeepsLetterAndRestartsFieldWithoutRewards에서 미수락 
 
 ## 종료 전 저장 범위 안내
 
-미저장 상태는 저장 실패와 종료 시 재시도를 안내한다. 일반 종료는 미정산 의뢰 재시작과 게시판 초기화를 안내한다. 정산 보상에도 기록 대기 상태를 구분한다.
+미저장 상태는 저장 실패와 종료 시 재시도를 안내한다. 일반 종료는 미정산 의뢰 재시작과 게시판 해금 유지를 안내한다. 정산 보상에도 기록 대기 상태를 구분한다.
 
 ## 언어 적용 범위
 
@@ -21,3 +21,5 @@ WorkCycleTests.AbandonKeepsLetterAndRestartsFieldWithoutRewards에서 미수락 
 ## 감도 적용
 
 이번 실행에서 조정한 마우스 감도를 일반 시점과 창문 닦기 입력에 동일하게 곱한다. 기존 세션 한정 정책을 유지한다.
+
+WorkCycleTests.MovePauseSettingsAndResume에서 Unity Input System의 가상 키보드로 S 후진, ESC 일시정지, 아래 방향키와 Enter로 설정 열기, ESC 두 번으로 복귀를 확인한다. 플레이어 활성화와 기존 시간 배율 복원까지 검사한다.

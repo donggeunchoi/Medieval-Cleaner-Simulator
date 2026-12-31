@@ -24,7 +24,7 @@
 - 레벨: 평판 + 1. 경험치 100마다 1 오른다.
 - 실습: 다섯 직종 모두 상점에서 구매 후 자격 관리 탭으로 시작한다. 말 조련사는 레벨 20, 은화 1,200닢이 필요하다.
 - 잠금: 갈퀴, 잔디 도구, 전정가위는 조경, 말 전용 솔은 말 조련사 자격이 필요하다. 게시판 의뢰는 기본 의뢰로 두고 잠그지 않는다. 의뢰를 잠그려면 `QuestLetters.csv`의 `license` 열에 번호를 적는다. 복합 의뢰는 `LC-01+LC-02`처럼 `+`로 잇는다.
-- 판매가는 구매가의 절반이며 소수점은 버린다. 장비와 세정제만 팔 수 있다. 기획서에 없는 값이라 조정할 수 있다.
+- 판매가는 구매가의 절반이며 소수점은 버린다. 장비와 세정제, [가방](inventory.md)의 귀중품만 팔 수 있고 귀중품은 정해진 판매가를 그대로 받는다. 기획서에 없는 값이라 조정할 수 있다.
 
 ## 구성
 
@@ -41,6 +41,9 @@
 | `Features/Economy/Scripts/PracticeTarget.cs`, `PracticeTools.cs` | 조준해서 작업하는 실습 대상과 대여 도구. 직업이 달라도 함께 쓴다 |
 | `Features/Economy/Scripts/GardenMotions.cs` | 조경 실습의 잡초·잔디·모종 동작과 흙·물방울 |
 | `Features/Economy/Scripts/LicenseNotice.cs` | 요구 레벨 도달 알림 |
+| `Features/Economy/Scripts/LicenseBoard.cs` | 집 벽의 자격증 게시판. 얻은 자격만 증서로 표시 |
+| `Prefabs/Economy/LicenseBoard.prefab` | 게시판 틀과 다섯 자리의 증서·빈자리·글자 |
+| `Art/House/LicenseBoard` | Blender 5.2로 만든 게시판 틀, 증서 5종, 빈자리 |
 | `Features/Cleaning/Scripts/LitterBin.cs` | 쓰레기를 넣는 지정 수거함 |
 | `Prefabs/Economy/ManagerTraining.prefab` | 관리인 실습 배치. 먼지 5, 쓰레기 5와 수거함, 얼룩 3 |
 | `Prefabs/Economy/LandscapeTraining.prefab` | 조경 실습 배치. 잡초 10, 잔디 42포기(90%), 가지 9, 모종 3과 남겨 둘 라벤더 4 |
@@ -297,7 +300,7 @@ TrainingCourse.cs는 실습 쓰레기의 Changed를 구독하고 IsCollected로 
 
 ## 상점에서 훈련장 가기
 
-2026-12-31 개발자 요청으로 집 문 대신 도구 상점에서 야외 길드 훈련장을 오간다. 집 현관문은 전처럼 마을로 이어진다.
+2026-12-31 개발자 요청으로 집 문 대신 도구 상점에서 야외 길드 훈련장을 오간다. 집 현관문은 아무 데도 이어지지 않는다.
 
 - 상점 출입문 왼쪽 벽의 `길드 훈련장` 표지판을 조준하고 E를 누르면 정문 안쪽의 `Hall arrival`에 도착한다. 라이선스가 없어도 갈 수 있고, 각 구역의 러그에서 E로 라이선스를 고른다.
 - 훈련장 정문은 어떻게 들어왔든 상점으로 이어진다. 상점의 `실습 시작`은 기존처럼 해당 구역으로 바로 옮긴다.
@@ -341,3 +344,33 @@ Main에서 상점 → 자격 관리 → 실습 시작을 누른다. 야외 길�
 - 직접 확인: 메뉴 `Tools > Medieval Cleaner > Start In Stable Practice`를 켜고 Main에서 Play → 우리 안으로 천천히 걸어 들어가 위 표의 순서대로 좌클릭을 유지한다 → 표의 반응이 나온다. 처음에 뛰어들면 놀랐다는 안내가 나오고, 잠시 뒤 다시 쓰다듬을 수 있다.
 - 자동 검사: `StableTrainingResumesAndGrantsLicenseAfterSixSteps`. 울타리가 열려 있는지, 뛰어들면 놀라는지, 모든 대상을 서서 조준할 수 있는지, 다 먹은 뒤에야 명령을 듣는지, 바짝 붙어도 솔과 빗이 몸을 뚫지 않는지, 발바닥이 화면 가운데에 보이고 누른 채 움직일 때만 긁히는지, 다 긁으면 시점이 돌아오는지, 이어하기와 자격 획득을 확인한다.
 - 검증(2026-12-30): Unity 6000.4.0f1 배치 모드에서 마구간 검사 1건과, 공통 코드를 함께 쓰는 마차·조경·대장장이·구역 전환 등 8건 통과. 관찰 단계를 빼기 전의 일곱 단계와 대기 중 전시용 망아지를 1인칭으로 촬영해 손, 도구, 망아지의 자세를 확인했다. 실제 마우스 입력은 확인하지 않았고 소리는 아직 없다.
+
+## 상점 연동 검증
+
+LicenseTraining 변경 후 LicenseShopTests.BuyTrainLeaveResumeAndEarnLicense에서 구매, 실습 중 이탈, 재개, 취득 통과.
+
+미등록 라이선스와 소유하지 않은 실습, 유효 범위를 벗어난 단계는 진행과 학습 조작을 변경하지 않는다.
+
+[미등록·미구매 실습의 조작 이력 검증](../troubleshooting/training-invalid-id.md)
+
+5fa55c9e 야외 길드 훈련장 적용 후 LicenseShopTests 플레이 검사 7건 통과. 관리인 실습 재개, 조경, 훈련장 간 전환, 마차 정비, 대장간 온도, 말 조련 7단계와 잠긴 의뢰의 자격 안내를 포함한다.
+
+번호가 없는 실습도 미보유로 조회하며 이수 단계 수는 0이다.
+
+[미등록 거래·적재 ID 예외](../troubleshooting/store-invalid-catalog-id.md) — EconomyManagersTests와 LicenseShopTests의 잘못된 입력 9건 중 수정 전 7건 실패, 수정 후 9건 통과. 거래 전후 잔액·장부, 계약 미시작 확인.
+
+## 집의 자격증 게시판
+
+2026-12-30 개발자 결정: 라이선스 발급은 지금처럼 상점 구매와 실습 완료로 하고, 집에는 얻은 자격을 보여 주는 게시판만 더한다. 의뢰 게시판은 그대로 두고 집의 빈 벽에 따로 단다.
+
+- 위치는 Main의 `Home board and door/LicenseBoard`다. 의뢰 게시판과 서쪽 창 사이의 빈 벽이며, 옮기려면 이 오브젝트의 Transform을 바꾼다. Tutorial_Test에는 달지 않았다.
+- 자리는 관리인, 조경, 마차 정비사, 대장장이, 말 조련사 순서로 다섯 개다.
+- 실습을 모두 마친 자격은 직업 문양과 봉인이 있는 증서로 걸린다. 아직 얻지 못한 자격은 실습 중이어도 이름 없이 `?` 하나만 표시한다(2026-12-30 개발자 결정).
+- 이름과 작업 설명은 `LicenseData.csv`에서 읽는다. 라이선스를 추가하면 프리팹에 자리를 만들고 `LicenseBoard`의 `slots`에 할당한다.
+- 보기만 하는 게시판이라 E 조작과 충돌체가 없다. 저장 구조, 상점, 실습은 바꾸지 않았다.
+
+확인 방법: `LicenseBoard_Test` 씬에서 Play를 누르고 숫자 1~5를 누르면 해당 라이선스가 구매 → 실습 한 단계씩 진행된다. 마지막 단계에서 증서가 걸리고, 0을 누르면 모두 비워진다. 이 씬은 저장 파일을 열지 않는다.
+
+집은 `CottageInterior`를 가로 1.45배, 세로 1.5배로 키워 쓴다. 테스트 씬에 원래 크기의 방을 넣었을 때 게시판이 벽 너머에 걸려 보이지 않았다. 지금은 `FirstMorning.prefab`의 `Home`을 그대로 쓰고, LicenseBoardTests의 `TestSceneStartsInFrontOfTheVisibleBoard`가 시작 시점에서 게시판이 보이는지 확인한다.
+
+Unity 6000.4.0f1에서 LicenseBoardTests 6건과 라이선스·상점 화면·저장·첫 아침 검사를 합쳐 43건 통과. 미리보기는 `Art/House/Previews/LicenseBoard-Home.png`에 있다.
