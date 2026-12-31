@@ -56,6 +56,8 @@ Lobby에서 시작해 집 게시판에서 의뢰를 수락한다. 가구 옆이�
 - `WorkCycleTests.PickingEveryFindStaysInTheField`: 귀중품을 모두 주워도 현장에 남는다.
 - 맵 17곳(4성과 5성 전부, 1성 2곳)을 실제로 플레이 상태로 열어 102자리에 다가가 줍기 안내가 뜨는지 확인했다. 52, 57, 59, 71번의 6자리는 앉아야 보인다.
 
+- 67·68번 의뢰 통합 후 53개 맵의 318자리에서 접근 가능 여부, 바닥 지지와 청소 대상 간격을 다시 검사했다. [두 맵의 배치 수정과 검증 결과](../troubleshooting/quest-valuable-overlap.md)
+
 ## 상점과 인벤토리용 아이콘
 
 Unity Project 창에서 `Assets/_Project/Art/Valuables/ValuablesAtlas.png`를 펼치고 필요한 스프라이트를 UI Image의 Source Image에 연결한다. 투명 배경의 1280×256 시트이며 각 칸은 256×256이고 피벗은 중앙이다. 다른 프로젝트로 복사할 때는 분할 정보와 참조 ID가 들어 있는 .meta 파일도 함께 옮긴다.
