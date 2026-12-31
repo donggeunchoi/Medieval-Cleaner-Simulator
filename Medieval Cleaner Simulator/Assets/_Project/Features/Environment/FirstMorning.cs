@@ -87,17 +87,24 @@ public sealed class FirstMorning : MonoBehaviour
         if (usesQuestBoard && (UserManager.Instance.Progress.TutorialDone || UserManager.Instance.QuestLetters.Count > 0))
         {
             // 복원한 의뢰는 집 게시판에서 선택하여 새 현장으로 다시 출발한다.
-            mud.gameObject.SetActive(false);
-            fade.color = Color.clear;
-            washTrack.SetActive(false);
-            HideGuide();
-            SetControls(true);
-            onFinished.Invoke();
-            enabled = false;
+            Skip();
             return;
         }
         SetControls(false);
         Tick(0f, false);
+    }
+
+    // 기상 장면이 이미 시작됐으면 누운 시점도 선 자세로 되돌린다.
+    internal void Skip()
+    {
+        eyes.transform.SetPositionAndRotation(standingEye, standingLook);
+        mud.gameObject.SetActive(false);
+        fade.color = Color.clear;
+        washTrack.SetActive(false);
+        HideGuide();
+        SetControls(true);
+        onFinished.Invoke();
+        enabled = false;
     }
 
     private void SetControls(bool _active)

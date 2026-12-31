@@ -5,6 +5,7 @@ internal sealed class BareArms
     private readonly Transform left;
     private readonly Transform right;
     // 씬에 따라 맨손을 숨긴다. 도구를 놓으면 이 상태로 되돌린다
+    private readonly bool leftShown;
     private readonly bool rightShown;
     private float phase;
     private float stride;
@@ -15,12 +16,20 @@ internal sealed class BareArms
 
     // 보자기나 물건을 잡는 동안에는 손가락을 펴지 않는다.
     internal bool LeftGrips { get; private set; }
+    internal bool CarriesBag { get; private set; }
     internal bool RightGrips { get; private set; }
+    // 막대를 쥐는 대신 손바닥을 댄다. 이때 표식의 앞쪽이 손바닥이 향하는 쪽, 위쪽이 손끝이다.
+    internal bool LeftPalm { get; private set; }
+    internal bool RightPalm { get; private set; }
+    // 팔 모형의 배율. 멀리 있는 것을 쥘 때만 키운다
+    internal float LeftSize { get; private set; } = 1f;
+    internal float RightSize { get; private set; } = 1f;
 
     internal BareArms(Transform _left, Transform _right)
     {
         left = _left;
         right = _right;
+        leftShown = _left.gameObject.activeSelf;
         rightShown = _right.gameObject.activeSelf;
         Pose(left, -1f);
         Pose(right, 1f);
@@ -30,6 +39,10 @@ internal sealed class BareArms
     {
         LeftGrips = false;
         RightGrips = false;
+        LeftPalm = false;
+        RightPalm = false;
+        LeftSize = 1f;
+        RightSize = 1f;
         float dt = Time.deltaTime;
         float blend = 1f - Mathf.Exp(-13f * dt);
         float speed = new Vector2(_velocity.x, _velocity.z).magnitude;
@@ -58,6 +71,16 @@ internal sealed class BareArms
         LeftGrips = true;
     }
 
+    // 맨손을 숨기는 씬에서도 보자기를 든 왼손은 보인다
+    internal void CarryBag(bool _carries)
+    {
+        if (CarriesBag != _carries)
+        {
+            CarriesBag = _carries;
+            left.gameObject.SetActive(leftShown || _carries);
+        }
+    }
+
     internal void Deposit(float _progress)
     {
         // 입구에서 쓰레기를 놓은 뒤 손을 먼저 거둔다.
@@ -79,16 +102,86 @@ internal sealed class BareArms
         RightGrips = true;
     }
 
-    // 오른손으로 도구의 손잡이를 쥔다. 왼손은 평소 자세를 유지한다.
-    internal void Hold(Transform _grip)
+    internal const float GrabSpread = 0.055f;
+
+    // 두 손으로 화면 안의 한 곳을 모아 쥔다. 맨손을 숨기는 씬에서도 보이게 한다.
+    internal void Grab(Vector3 _center, float _spread)
     {
+        left.gameObject.SetActive(true);
+        right.gameObject.SetActive(true);
+        left.SetLocalPositionAndRotation(_center + new Vector3(-_spread, 0.02f, 0f), Quaternion.Euler(-14f, 28f, -16f));
+        right.SetLocalPositionAndRotation(_center + new Vector3(_spread, -0.02f, 0f), Quaternion.Euler(-14f, -28f, 16f));
+        LeftGrips = true;
+        RightGrips = true;
+        LeftPalm = false;
+        RightPalm = false;
+    }
+
+    // 왼손에 보자기를 든 채 오른손만으로 쥔다
+    internal void GrabRight(Vector3 _center)
+    {
+        right.gameObject.SetActive(true);
+        right.SetLocalPositionAndRotation(_center, Quaternion.Euler(-14f, -28f, 16f));
+        RightGrips = true;
+        RightPalm = false;
+    }
+
+    // 오른손을 펴서 손바닥을 _into 쪽으로 향하게 댄다. _curled면 그대로 손가락만 오므린다
+    internal void Touch(Vector3 _position, Vector3 _into, Vector3 _fingers, bool _curled)
+    {
+        right.gameObject.SetActive(true);
+        right.SetLocalPositionAndRotation(_position, Quaternion.LookRotation(_into, _fingers));
+        RightGrips = _curled;
+        RightPalm = true;
+    }
+
+    // 두 손바닥을 마주 향하게 펴서 양옆을 받친다
+    internal void Cup(Vector3 _center, float _spread)
+    {
+        left.gameObject.SetActive(true);
+        right.gameObject.SetActive(true);
+        Vector3 fingers = new Vector3(0f, -0.35f, 1f);
+        left.SetLocalPositionAndRotation(_center + Vector3.left * _spread, Quaternion.LookRotation(new Vector3(1f, 0.45f, 0f), fingers));
+        right.SetLocalPositionAndRotation(_center + Vector3.right * _spread, Quaternion.LookRotation(new Vector3(-1f, 0.45f, 0f), fingers));
+        LeftGrips = false;
+        RightGrips = false;
+        LeftPalm = true;
+        RightPalm = true;
+    }
+
+    // 오른손으로 가로 손잡이를 위에서 쥔다
+    internal void Clench(Vector3 _position)
+    {
+        right.gameObject.SetActive(true);
+        right.SetLocalPositionAndRotation(_position, Quaternion.LookRotation(Vector3.forward, Vector3.left));
+        RightGrips = true;
+        RightPalm = false;
+    }
+
+    // 오른손으로 도구의 손잡이를 쥔다. 왼손은 평소 자세를 유지한다.
+    // 멀리 있는 것을 쥘 때는 _size로 팔을 키워 소매 끝이 화면에 들어오지 않게 한다.
+    internal void Hold(Transform _grip, float _size = 1f)
+    {
+        RightSize = _size;
         right.gameObject.SetActive(true);
         right.SetPositionAndRotation(_grip.position, _grip.rotation);
         RightGrips = true;
+        RightPalm = false;
+    }
+
+    // 가위처럼 두 손으로 쓰는 도구는 왼손도 손잡이를 쥔다.
+    internal void HoldLeft(Transform _grip, float _size = 1f)
+    {
+        LeftSize = _size;
+        left.gameObject.SetActive(true);
+        left.SetPositionAndRotation(_grip.position, _grip.rotation);
+        LeftGrips = true;
+        LeftPalm = false;
     }
 
     internal void Release()
     {
+        left.gameObject.SetActive(leftShown || CarriesBag);
         right.gameObject.SetActive(rightShown);
     }
 

@@ -1,30 +1,21 @@
 using UnityEngine;
 
-// 달구고 식히는 쇠의 온도. 0은 차갑고 1은 녹기 직전이다. 온도에 맞춰 쇠의 색을 바꾼다.
+// 달구고 식히는 쇠. 0은 차갑고 1은 녹기 직전이다. 뜨거운 만큼 쇠의 색을 바꾼다.
 public sealed class HeatedPiece : MonoBehaviour
 {
     private static readonly int baseColor = Shader.PropertyToID("_BaseColor");
     private static readonly int emission = Shader.PropertyToID("_EmissionColor");
 
-    [SerializeField, Range(0f, 1f)] private float lowest = 0.6f;
-    [SerializeField, Range(0f, 1f)] private float highest = 0.85f;
-    // 이보다 달구면 쇠가 상한다
-    [SerializeField, Range(0f, 1f)] private float limit = 0.95f;
-    [SerializeField, Min(0f)] private float heatPerSecond = 0.2f;
-    [SerializeField, Min(0f)] private float coolPerSecond = 0.012f;
-    [SerializeField] private Color coldColor = new Color(0.3f, 0.3f, 0.32f);
+    // 풀무질을 마쳤을 때의 온도
+    [SerializeField, Range(0f, 1f)] private float hottest = 0.75f;
+    [SerializeField] private Color coldColor = Color.white;
     [SerializeField] private Color hotColor = new Color(1f, 0.45f, 0.12f);
-    [SerializeField, Min(0f)] private float glow = 2.5f;
+    [SerializeField, Min(0f)] private float glow = 1.5f;
     [SerializeField] private Renderer[] looks;
 
     private MaterialPropertyBlock block;
-    private bool heating;
 
-    internal float Lowest => lowest;
-    internal float Highest => highest;
     internal float Temperature { get; private set; }
-    internal bool IsReady => Temperature >= lowest && Temperature <= highest;
-    internal bool IsCold => Temperature < lowest;
 
     private void Awake()
     {
@@ -32,28 +23,11 @@ public sealed class HeatedPiece : MonoBehaviour
         Paint();
     }
 
-    private void Update()
+    // _share는 풀무질을 한 정도다
+    internal void WarmTo(float _share)
     {
-        if (!heating)
-        {
-            Temperature = Mathf.Max(0f, Temperature - coolPerSecond * Time.deltaTime);
-            Paint();
-        }
-        heating = false;
-    }
-
-    // 쇠가 상할 만큼 달구면 식은 상태로 되돌리고 참을 돌려준다
-    internal bool Heat(float _delta)
-    {
-        heating = true;
-        Temperature += heatPerSecond * _delta;
-        bool ruined = Temperature > limit;
-        if (ruined)
-        {
-            Temperature = 0f;
-        }
+        Temperature = Mathf.Max(Temperature, _share * hottest);
         Paint();
-        return ruined;
     }
 
     internal void CoolTo(float _temperature)
@@ -69,12 +43,17 @@ public sealed class HeatedPiece : MonoBehaviour
         {
             return;
         }
-        Color color = Color.Lerp(coldColor, hotColor, Temperature);
-        block.SetColor(baseColor, color);
-        block.SetColor(emission, hotColor * (glow * Temperature * Temperature));
         foreach (Renderer look in looks)
         {
-            look.SetPropertyBlock(block);
+            Paint(look, 1f);
         }
+    }
+
+    // 손에 든 쇠도 같은 온도로 칠한다. 숫돌에 갈기 전에는 _shade로 어둡게 한다
+    internal void Paint(Renderer _look, float _shade)
+    {
+        block.SetColor(baseColor, Color.Lerp(coldColor * _shade, hotColor, Temperature));
+        block.SetColor(emission, hotColor * (glow * Temperature * Temperature));
+        _look.SetPropertyBlock(block);
     }
 }

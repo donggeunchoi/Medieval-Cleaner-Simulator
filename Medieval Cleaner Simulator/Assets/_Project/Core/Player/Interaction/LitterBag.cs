@@ -17,6 +17,13 @@ internal sealed class LitterBag
     internal int Count { get; private set; }
     internal float Progress => Mathf.Clamp01(elapsed / duration);
     internal bool Busy => incoming != null;
+    internal Vector3 Mouth => pouch.position;
+
+    // 주운 쓰레기 말고도 담긴 것이 있으면 그만큼 부풀린다. 다 차도 보따리로 묶지 않는다
+    internal void Fill(int _extra)
+    {
+        contents.localPosition = Vector3.down * Mathf.Lerp(0.15f, 0.012f, (float)(Count + _extra) / Capacity);
+    }
 
     internal void Collect(HandItem _item, Transform _view)
     {

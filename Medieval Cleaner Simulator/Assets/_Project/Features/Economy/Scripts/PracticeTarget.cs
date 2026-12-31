@@ -16,7 +16,6 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
         // 작업을 마치면 끄고 켤 모습
         [SerializeField] internal GameObject before;
         [SerializeField] internal GameObject after;
-        [SerializeField] internal EHeatRule heat;
         // 마치면 쇠를 이 온도까지 식힌다. 1이면 바꾸지 않는다
         [SerializeField, Range(0f, 1f)] internal float coolTo = 1f;
     }
@@ -35,18 +34,37 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
     [SerializeField] private HeatedPiece piece;
     // 조금씩 나아지는 정도를 단계의 진행률로 쓴다
     [SerializeField] private bool gradual;
-    // 고르면 안 되는 부품이다. 작업을 마치면 이 이유를 알리고 단계를 처음부터 다시 한다
-    [SerializeField] private string mistake;
+    // 가위로 자르는 가지면 연결한다
+    [SerializeField] private CutBranch branch;
+    // 조립하거나 떼어 내는 부품이면 연결한다
+    [SerializeField] private AssemblyPart part;
+    // 같은 자리에서 이어지는 조립은 차례가 된 것만 조준한다
+    [SerializeField] private bool appearWhenReady;
 
-    private const string ColdReason = "쇠가 식었습니다. 화로에서 다시 달구세요";
-    private const string RuinedReason = "너무 달궈 쇠가 상했습니다. 처음부터 다시 달구세요";
+    private const float SoakedShare = 0.99f;
     private Renderer[] parts;
     private int current;
     private float elapsed;
+    private Collider area;
 
+    // 이어하기에서는 배치를 켜기 전에 앞 단계를 마치므로 Awake를 기다리지 않는다
+    private Collider Area => area != null ? area : area = GetComponent<Collider>();
+
+    internal CutBranch Branch => branch;
+    internal AssemblyPart Part => part;
+    internal AssemblyBench Bench { get; set; }
+    internal bool IsReady => !IsDone && Blocked.Length == 0 && Area.enabled;
+    // 지금 단계에 나와 있는 대상인지. 아직 할 수 없는 이유가 남아 있어도 참이다
+    internal bool IsOffered => !IsDone && !MustKeep && Area.enabled;
+    // 조립할 때 바라볼 곳. 옮기는 중이면 부품과 끼울 자리 사이를 본다
+    internal Vector3 FocusPoint => part == null ? transform.position : Vector3.Lerp(part.Point, transform.position, 0.5f);
+    // 지금 작업을 마치면 끄고 켤 모습
+    internal GameObject Before => IsDone ? null : works[current].before;
+    internal GameObject After => IsDone ? null : works[current].after;
+    internal int FinishedWorks => current;
+    // 지금 작업을 마쳤을 때의 쇠 온도
+    internal float CoolTo => IsDone ? 1f : works[current].coolTo;
     internal bool MustKeep => keepReason.Length > 0;
-    internal bool IsMistake => mistake.Length > 0;
-    internal string Mistake => mistake;
     // 지금 작업할 수 없으면 그 이유, 할 수 있으면 빈 문자열
     internal string Blocked
     {
@@ -64,18 +82,16 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
             {
                 return absentReason;
             }
-            return !IsDone && works[current].heat == EHeatRule.Need && !piece.IsReady ? ColdReason : "";
+            return "";
         }
     }
     internal bool IsDone => !MustKeep && current == works.Length;
     internal EPracticeWork NextWork => works[current].kind;
-    internal bool IsHeating => !IsDone && works[current].heat == EHeatRule.Raise;
+    internal bool IsSoaked => IsDone || Progress >= SoakedShare - 0.001f;
     internal float Progress => IsDone ? 1f : elapsed / works[current].seconds;
     // 단계 진행률에 더할 몫
     internal float Share => IsDone ? 1f : gradual ? Progress : 0f;
     internal event Action Changed;
-    // 온도 조절에 실패한 이유를 알린다
-    internal event Action<string> Failed;
     // 테두리는 첫 모습의 위치로 굵기를 정하므로 그릴 모습이 없으면 표시하지 않는다
     bool IMess.NeedsCleaning => !MustKeep && !IsDone && parts.Length > 0;
     bool IMess.IsPainted => false;
@@ -87,37 +103,37 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
         parts = shapes.Length == 0 ? GetComponentsInChildren<Renderer>(true) : shapes.SelectMany(_shape => _shape.GetComponentsInChildren<Renderer>(true)).ToArray();
     }
 
-    // 단추를 놓고 다시 시작해야 하면 참을 돌려준다
-    internal bool Tick(float _delta)
+    internal void Tick(float _delta)
     {
-        if (IsHeating)
-        {
-            if (piece.Heat(_delta))
-            {
-                Failed?.Invoke(RuinedReason);
-                return true;
-            }
-            return false;
-        }
         elapsed += _delta;
         if (elapsed >= works[current].seconds)
         {
             CompleteWork();
-            return IsMistake;
+            return;
+        }
+        Warm(Progress);
+        if (part != null)
+        {
+            part.Show(Progress);
         }
         if (gradual)
         {
             Changed?.Invoke();
         }
-        return false;
     }
 
-    // 달구던 손을 놓았을 때 적정 온도면 작업을 마친다
-    internal void Release()
+    // 담가 두는 작업은 다 식어도 꺼내야 끝나므로 마치기 직전에서 멈춘다
+    internal void Soak(float _delta)
     {
-        if (IsHeating && piece.IsReady)
+        elapsed = Mathf.Min(elapsed + _delta, works[current].seconds * SoakedShare);
+    }
+
+    // 풀무질은 한 만큼 쇠를 달군다. 손을 놓아도 식지 않는다
+    private void Warm(float _share)
+    {
+        if (piece != null && NextWork == EPracticeWork.Heat)
         {
-            CompleteWork();
+            piece.WarmTo(_share);
         }
     }
 
@@ -125,6 +141,7 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
     internal void CompleteWork()
     {
         Work work = works[current];
+        Warm(1f);
         if (work.before != null)
         {
             work.before.SetActive(false);
@@ -137,11 +154,15 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
         {
             piece.CoolTo(work.coolTo);
         }
+        if (part != null)
+        {
+            part.Finish();
+        }
         elapsed = 0f;
         current++;
         if (IsDone)
         {
-            GetComponent<Collider>().enabled = false;
+            Area.enabled = false;
         }
         Changed?.Invoke();
     }
@@ -149,26 +170,12 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
     // 순서가 있는 실습은 지금 단계의 대상만 조준할 수 있다
     internal void SetAvailable(bool _available)
     {
-        GetComponent<Collider>().enabled = _available && !IsDone;
-    }
-
-    // 조립을 잘못하면 작업 전 모습으로 되돌린다
-    internal void ResetWorks()
-    {
-        for (int i = current - 1; i >= 0; i--)
+        bool shown = _available && !IsDone && (!appearWhenReady || Blocked.Length == 0);
+        Area.enabled = shown;
+        if (part != null)
         {
-            if (works[i].after != null)
-            {
-                works[i].after.SetActive(false);
-            }
-            if (works[i].before != null)
-            {
-                works[i].before.SetActive(true);
-            }
+            part.ShowGhost(shown && Blocked.Length == 0);
         }
-        current = 0;
-        elapsed = 0f;
-        GetComponent<Collider>().enabled = true;
     }
 
     internal void Finish()

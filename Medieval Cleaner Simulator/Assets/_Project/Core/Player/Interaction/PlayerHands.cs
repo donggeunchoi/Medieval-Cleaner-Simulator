@@ -30,9 +30,19 @@ public sealed class PlayerHands : MonoBehaviour
     [SerializeField] private LitterBag bag = new LitterBag();
     private ToolWheel wheelMenu;
     internal float PracticeReach { get; set; }
+    // 켜져 있으면 마우스로 시점 대신 손에 든 실습 도구를 움직인다. 움직인 각도는 HandLook에 담긴다
+    internal bool HoldsView { get; set; }
+    internal Vector2 HandLook { get; set; }
+    // 작업하는 동안 시점을 살짝 돌려 보여 줄 곳. 없으면 원래 보던 곳으로 돌아간다
+    internal Vector3? Glance { get; set; }
+    // 보여 주려고 돌린 만큼. 조준은 이것을 뺀 원래 방향으로 한다
+    internal Quaternion GlanceTurn { get; set; } = Quaternion.identity;
+    internal Vector3 AimDirection => transform.rotation * Quaternion.Inverse(GlanceTurn) * Vector3.forward;
     private WindowCleaning window;
     // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
     internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip, wheelMenu.Cloth, wheelMenu.Sounds);
+    private AssemblyView assembly;
+    internal AssemblyView Assembly => assembly ??= new AssemblyView(transform);
     private HandItem target;
     private PullAway pull;
     private float holdTime;
@@ -89,6 +99,7 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.Close();
         wheelMenu.EndStroke();
         window?.Restore();
+        assembly?.Restore();
         bareGrip.gameObject.SetActive(false);
         glow.Dispose();
         outline.Dispose();
@@ -177,9 +188,10 @@ public sealed class PlayerHands : MonoBehaviour
     private void LateUpdate()
     {
         UpdateInteraction();
-        mess = Controlling ? FindMess() : null;
+        // 조립 중에는 조준하지 않아도 다음에 만질 부품을 알려 준다
+        mess = !Controlling ? null : Assembly.Active ? Assembly.Shown : FindMess();
         bool empty = (held == null || CarryingBundle) && !wheelMenu.HasWipingTool && !Window.Active;
-        bool open = empty && !CarryingBundle && (bag.Busy || bag.Count > 0);
+        bool open = empty && !CarryingBundle && (bag.Busy || bag.Count > 0 || HoldsBag);
         bag.Show(open);
         if (open || CarryingBundle)
         {
@@ -208,6 +220,7 @@ public sealed class PlayerHands : MonoBehaviour
         {
             wheelMenu.Close();
             Window.Restore();
+            Assembly.Restore();
             charging = false;
             wheelMenu.EndStroke();
             holdTime = 0f;
@@ -230,8 +243,9 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
-        if (wheelMenu.IsOpen || Window.Active)
+        if (wheelMenu.IsOpen || Window.Active || Assembly.Active)
         {
+            target = null;
             return;
         }
 
@@ -363,7 +377,16 @@ public sealed class PlayerHands : MonoBehaviour
         {
             return Unfinished(target);
         }
-        if (!wheelMenu.TryAim(out RaycastHit hit) || !hit.collider.TryGetComponent(out IMess found))
+        if (!wheelMenu.TryAim(out RaycastHit hit))
+        {
+            return null;
+        }
+        if (hit.collider.TryGetComponent(out PracticeArea area))
+        {
+            PracticeTarget ready = area.Ready;
+            return ready != null && hit.distance <= PracticeReach ? Unfinished(ready) : null;
+        }
+        if (!hit.collider.TryGetComponent(out IMess found))
         {
             return null;
         }
@@ -549,6 +572,7 @@ public sealed class PlayerHands : MonoBehaviour
     }
 
     // 도구도 물건도 들지 않아 실습 도구를 잡을 수 있는 상태
+    internal bool HasTool => wheelMenu.Selection != ToolWheel.ETool.Empty;
     internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
     internal int LitterCount => bag.Count;
     internal bool CanOpenScreen => isActiveAndEnabled && !wheelMenu.IsOpen && !Window.Active;
@@ -563,6 +587,21 @@ public sealed class PlayerHands : MonoBehaviour
     }
 
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
+    // 실습에서 낫질처럼 낮은 곳을 작업하는 동안 켠다
+    internal bool Kneels { get; set; }
+    internal bool WorksLow => wheelMenu.ScrubbingFloor || Kneels;
+    // 실습에서 뽑은 잡초를 담는 동안 왼손에 보자기를 든다
+    internal bool HoldsBag
+    {
+        get => Arms.CarriesBag;
+        set => Arms.CarryBag(value);
+    }
+    internal Vector3 BagMouth => bag.Mouth;
+
+    internal void FillBag(int _count)
+    {
+        bag.Fill(_count);
+    }
 
     internal bool TryAim(out RaycastHit _hit)
     {
