@@ -50,7 +50,7 @@ public sealed class FirstPersonArms : MonoBehaviour
             gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press, Transform _floorGrip)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
@@ -88,7 +88,15 @@ public sealed class FirstPersonArms : MonoBehaviour
             Vector3 offset = handPosition - upper.position;
             if (offset.magnitude > reach)
             {
-                upper.position += offset.normalized * (offset.magnitude - reach);
+                Vector3 directionToHand = offset.normalized;
+                if (_floorGrip != null && target.parent == _floorGrip)
+                {
+                    // 팔뼈를 늘리지 않고 어깨를 화면 하단 쪽으로 내려 소매 끝을 숨긴다.
+                    float blend = Mathf.InverseLerp(reach, reach * 2f, offset.magnitude);
+                    Vector3 armDirection = _view.up + _view.forward * 0.65f - _view.right * (pole.x * 0.65f);
+                    directionToHand = Vector3.Slerp(directionToHand, armDirection.normalized, blend).normalized;
+                }
+                upper.position = handPosition - directionToHand * reach;
             }
 
             Vector3 shoulder = upper.position;
@@ -163,7 +171,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f);
-        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled ? cloth.Pressure : 0f);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f, hands.FloorGrip);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled ? cloth.Pressure : 0f, hands.FloorGrip);
     }
 }

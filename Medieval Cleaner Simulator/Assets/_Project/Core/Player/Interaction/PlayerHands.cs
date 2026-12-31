@@ -562,6 +562,7 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.Sounds.Practice(_work);
     }
 
+    internal Transform FloorGrip => wheelMenu != null ? wheelMenu.FloorGrip : null;
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
 
     internal bool TryAim(out RaycastHit _hit)
