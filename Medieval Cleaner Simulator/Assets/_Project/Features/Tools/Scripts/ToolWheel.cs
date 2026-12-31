@@ -26,6 +26,10 @@ public sealed class ToolWheel : MonoBehaviour
 
     [SerializeField] private Texture2D[] faces;
     [SerializeField] private Transform mopGrip;
+    [SerializeField] private Transform mopHead;
+    [SerializeField] private Transform mopHand;
+    private Quaternion mopHeadRest;
+    private Vector3 mopHandRest;
     [SerializeField] private MopFoam mopFoam;
     [SerializeField] private Transform brushGrip;
     [SerializeField] private Transform clothGrip;
@@ -55,12 +59,14 @@ public sealed class ToolWheel : MonoBehaviour
     internal bool CanWashWindow => activeGrip == null || activeGrip == clothGrip;
     private const float reach = 2.5f;
     private Transform floorGrip;
+    internal Transform FloorGrip => floorGrip;
     private Vector3 floorRest;
     private Quaternion floorRotation;
     private float cycle;
     private const float strokeSpeed = 4.2f;
-    // 한 번 왕복하는 동안 솔이 바닥에 닿아 쓰는 비율
-    private const float sweepShare = 0.5f;
+    private bool tracking;
+    private Vector3 strokePoint;
+    private int lastDustFrame = -1;
     // BroomGrip 원점에서 솔 끝까지의 길이. 등급 모델도 같다
     private const float broomHalf = 0.75f;
     private float extension;
@@ -251,17 +257,28 @@ public sealed class ToolWheel : MonoBehaviour
     {
         if (floorGrip != null)
         {
+            if (floorGrip == mopGrip && mopHead && mopHand)
+            {
+                mopHead.localRotation = mopHeadRest;
+                mopHand.localPosition = mopHandRest;
+            }
             floorGrip.localPosition = floorRest;
             floorGrip.localRotation = floorRotation;
             floorGrip = null;
         }
         extension = 0f;
         cycle = 0f;
+        tracking = false;
         ScrubbingFloor = false;
     }
 
     internal void Sweep(Transform _grip, bool _use)
     {
+        if (!_grip || (_grip == mopGrip && (!mopHead || !mopHand || !mopFoam)))
+        {
+            EndStroke();
+            return;
+        }
         if (!_use && floorGrip == null)
         {
             return;
@@ -273,114 +290,181 @@ public sealed class ToolWheel : MonoBehaviour
             floorGrip = _grip;
             floorRest = _grip.localPosition;
             floorRotation = _grip.localRotation;
+            if (_grip == mopGrip)
+            {
+                mopHeadRest = mopHead.localRotation;
+                mopHandRest = mopHand.localPosition;
+            }
         }
 
-        const float raiseSpeed = 3.3f;
-        bool mop = _grip == mopGrip;
-        extension = Mathf.MoveTowards(extension, _use ? 1f : 0f, Time.deltaTime * raiseSpeed);
+        const float approach = 0.15f;
+        float delta = Time.deltaTime;
+        float remaining = (1f - extension) * approach;
+        extension = Mathf.MoveTowards(extension, _use ? 1f : 0f, delta / approach);
         if (extension <= 0f)
         {
             EndStroke();
             return;
         }
 
-        cycle += Time.deltaTime * strokeSpeed;
+        bool mop = _grip == mopGrip;
+        ETool tool = mop ? ETool.Mop : ETool.Broom;
+        int tier = (int)TierOf(tool);
+        float seconds = CleaningSeconds(tool);
+        cycle = Mathf.Repeat(cycle + delta * strokeSpeed * Mathf.Sqrt(tierSpeeds[tier]), 2f * Mathf.PI);
         float weight = Mathf.SmoothStep(0f, 1f, extension);
-        float push = 0f;
+        Vector3 ahead = Vector3.Cross(transform.right, Vector3.up).normalized;
+        bool contact = TrySurface(tool, out FloorDirt dirt, out Vector3 point, out Vector3 normal);
+        bool web = contact && dirt && tool == ETool.Broom && !dirt.IsPile && dirt.RequiredTool == tool;
+        if (!contact)
+        {
+            point = transform.position + ahead * 1.2f + Vector3.down * 1.62f;
+            if (!mop)
+            {
+                float raised = Mathf.InverseLerp(-0.3f, 0f, transform.forward.y);
+                point = Vector3.Lerp(point, transform.TransformPoint(new Vector3(0f, -0.05f, 1.2f)), raised);
+            }
+            normal = Vector3.up;
+        }
+
+        // 사거리 경계나 높이가 달라지는 곳에서 도구가 먼저 도착해야 청소가 시작된다.
+        const float travelSpeed = 9f;
+        Vector3 goal = point;
+        if (!tracking)
+        {
+            strokePoint = goal;
+            tracking = true;
+        }
+        strokePoint = Vector3.MoveTowards(strokePoint, goal, travelSpeed * delta);
+        point = strokePoint;
+        ahead = Vector3.ProjectOnPlane(ahead, normal).normalized;
+        Vector3 right = Vector3.Cross(normal, ahead);
+        const float swingWidth = 0.12f;
+        float push = 0.5f - 0.5f * Mathf.Cos(cycle);
+        Vector3 center = mop ? mopFoam.StrokeCenter(point, ahead, push) : point - right * (Mathf.Sin(cycle) * swingWidth);
+        bool touching = contact && strokePoint == goal && _use && delta > remaining;
+        if (contact && strokePoint == goal && !web)
+        {
+            // 계단 끝에서는 허공으로 넘어가는 동작을 줄이고, 양 끝이 지지되지 않으면 닦지 않는다.
+            float halfWidth = mop ? mopFoam.HalfWidth : swingWidth;
+            Vector3 depth = mop ? ahead * mopFoam.HalfDepth : Vector3.zero;
+            if (!Supported(center, right * halfWidth, depth))
+            {
+                center = point;
+                touching = touching && Supported(center, right * halfWidth, depth);
+            }
+        }
         if (mop)
         {
-            push = PushMop(_grip, weight);
+            PushMop(_grip, weight, ahead, center, normal);
         }
         else
         {
-            SwingBroom(_grip, weight);
+            SwingBroom(_grip, weight, ahead, center, normal, web);
         }
 
-        if (!_use || extension < 0.5f)
+        if (!touching)
         {
             return;
         }
-
-        if (mop && TryAim(out RaycastHit hit))
+        if (mop)
         {
-            bool onDirt = hit.collider.TryGetComponent(out FloorDirt dirt) && dirt.RequiredTool == ETool.Mop;
-            mopFoam.Rub(hit.point, transform.forward, push, tierRadii[(int)TierOf(ETool.Mop)], onDirt);
+            mopFoam.Rub(center, ahead, 0.5f, tierRadii[tier], dirt && dirt.RequiredTool == tool);
         }
-        CleanFloor(mop ? ETool.Mop : ETool.Broom);
+        CleanContact(tool, center, dirt, (delta - remaining) / seconds);
     }
 
-    private float PushMop(Transform _grip, float _weight)
+    private static bool Supported(Vector3 _center, Vector3 _width, Vector3 _depth)
     {
-        float stroke = Mathf.Sin(cycle);
-        float push = 0.5f - 0.5f * Mathf.Cos(cycle);
-        Vector3 offset = new Vector3(0.012f * stroke, 0.06f + 0.14f * push, 0.04f + 0.24f * push);
-        _grip.localPosition = floorRest + offset * _weight;
-        _grip.localRotation = Quaternion.AngleAxis(-stroke * 2f * _weight, Vector3.forward) * floorRotation;
-        return push;
-    }
-
-    // 오른쪽에서 왼쪽으로 바닥을 쓸고, 솔을 든 채 처음 자리로 돌아온다.
-    private void SwingBroom(Transform _grip, float _weight)
-    {
-        const float swingWidth = 0.36f;
-        const float arc = 0.1f;
-        const float liftHeight = 0.16f;
-        const float handShift = 0.07f;
-        float turn = Mathf.Repeat(cycle / (Mathf.PI * 2f), 1f);
-        bool sweeping = turn < sweepShare;
-        float along = sweeping ? turn / sweepShare : (turn - sweepShare) / (1f - sweepShare);
-        float side = Mathf.SmoothStep(1f, -1f, along);
-        float lift = 0f;
-        if (!sweeping)
+        if (_depth == Vector3.zero)
         {
-            side = -side;
-            lift = Mathf.Sin(along * Mathf.PI);
+            return HasFloor(_center) && HasFloor(_center - _width) && HasFloor(_center + _width);
         }
-
-        Vector3 right = transform.right;
-        Vector3 ahead = Vector3.Cross(right, Vector3.up);
-        Vector3 swing = right * (side * swingWidth) - ahead * (side * side * arc);
-        // 솔은 바닥에 두고 자루는 가슴 앞의 손까지 세운다.
-        Vector3 head = FloorAhead(ahead) + swing + Vector3.up * (lift * liftHeight);
-        Vector3 hand = transform.position + right * (0.16f + side * handShift) + ahead * 0.29f + Vector3.down * 0.37f;
-        // 천장 구석의 거미줄처럼 높은 곳을 볼 때는 솔을 위로 뻗는다.
-        float raised = Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(-0.3f, 0f, transform.forward.y));
-        head = Vector3.Lerp(head, transform.TransformPoint(new Vector3(side * swingWidth * 0.5f, -0.05f, 1.2f)), raised);
-        hand = Vector3.Lerp(hand, transform.TransformPoint(new Vector3(0.12f, -0.75f, 0.1f)), raised);
-
-        Vector3 shaft = (hand - head).normalized;
-        // 솔의 넓은 면이 쓸리는 쪽을 향하게 조금 튼다.
-        const float faceAngle = 35f;
-        Vector3 width = Quaternion.AngleAxis(-faceAngle, Vector3.up) * right;
-        Quaternion pose = Quaternion.LookRotation(Vector3.Cross(width, shaft), shaft);
-        // 벽 앞에서 손 전체를 줄이는 HeldItemClearance의 영향을 받지 않도록 부모 대신 눈을 기준으로 바꾼다.
-        Quaternion toView = Quaternion.Inverse(transform.rotation);
-        _grip.localPosition = Vector3.Lerp(floorRest, toView * (head + shaft * broomHalf - transform.position), _weight);
-        _grip.localRotation = Quaternion.Slerp(floorRotation, toView * pose, _weight);
+        return HasFloor(_center) && HasFloor(_center - _width - _depth) && HasFloor(_center + _width - _depth)
+            && HasFloor(_center - _width + _depth) && HasFloor(_center + _width + _depth);
     }
 
-    // 조준한 바닥에 솔을 둔다. 두 손이 닿지 않는 거리면 그 방향의 닿는 곳에 둔다.
-    private Vector3 FloorAhead(Vector3 _ahead)
+    private static bool HasFloor(Vector3 _point)
     {
-        const float nearest = 0.75f;
-        const float farthest = 1.2f;
-        const float eyeHeight = 1.62f;
-        const float flat = 0.7f;
-        const float bristleGap = 0.03f;
-        float height = transform.position.y - eyeHeight;
-        float distance = farthest;
-        // 오염 더미의 윗면이 아니라 그 아래 바닥이나 상판에 솔을 댄다.
-        if (Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        const float tolerance = 0.04f;
+        return Physics.Raycast(_point + Vector3.up * tolerance, Vector3.down, out RaycastHit floor, tolerance * 2f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && floor.normal.y >= 0.7f;
+    }
+
+    private bool TrySurface(ETool _tool, out FloorDirt _dirt, out Vector3 _point, out Vector3 _normal)
+    {
+        _dirt = null;
+        bool aimed = TryAim(out RaycastHit hit);
+        _point = hit.point;
+        _normal = hit.normal;
+        if (!aimed)
         {
-            distance = Vector3.Dot(hit.point - transform.position, _ahead);
-            if (hit.normal.y > flat)
+            return false;
+        }
+        if (hit.collider.TryGetComponent(out _dirt))
+        {
+            if (_tool == ETool.Broom && _dirt.RequiredTool == _tool && !_dirt.IsPile)
             {
-                height = hit.point.y;
+                _normal = Vector3.up;
+                return true;
             }
+
+            // 오염의 판정 상자 윗면이 아닌 바로 아래 바닥·계단·상판을 찾는다.
+            const float margin = 0.1f;
+            float depth = _point.y - hit.collider.bounds.min.y + margin * 2f;
+            if (!Physics.Raycast(_point + Vector3.up * margin, Vector3.down, out RaycastHit floor, depth, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+            {
+                return false;
+            }
+            _point = floor.point;
+            _normal = floor.normal;
         }
-        Vector3 point = transform.position + _ahead * Mathf.Clamp(distance, nearest, farthest);
-        point.y = height + bristleGap;
-        return point;
+        else if (hit.collider.isTrigger)
+        {
+            return false;
+        }
+        return _normal.y >= 0.7f;
+    }
+
+    private void PushMop(Transform _grip, float _weight, Vector3 _ahead, Vector3 _point, Vector3 _normal)
+    {
+        const float cottonHeight = 0.08f;
+        Vector3 head = _point + _normal * cottonHeight;
+        Vector3 hand = transform.position + transform.right * 0.28f + _ahead * 0.18f + Vector3.down * 0.83f;
+        Vector3 shaft = (hand - head).normalized;
+        Quaternion pose = Quaternion.LookRotation(Vector3.Cross(transform.right, shaft), shaft);
+        PlaceGrip(_grip, head - pose * mopHead.localPosition, pose, _weight);
+        // 손은 밀기 위상이 아닌 조준 거리에 맞춰 잡고, 손바닥 중심은 자루 축에 둔다.
+        const float upperGrip = 0.55f;
+        float reachWeight = Mathf.InverseLerp(1.35f, reach, Vector3.Distance(transform.position, _point));
+        float gripHeight = Mathf.Lerp(mopHandRest.y, upperGrip, reachWeight);
+        mopHand.localPosition = Vector3.Lerp(mopHandRest, Vector3.up * gripHeight, _weight);
+        mopHead.localRotation = Quaternion.Slerp(mopHeadRest, Quaternion.Inverse(pose) * Quaternion.LookRotation(_ahead, _normal), _weight);
+    }
+
+    private void SwingBroom(Transform _grip, float _weight, Vector3 _ahead, Vector3 _point, Vector3 _normal, bool _web)
+    {
+        const float bristleGap = 0.03f;
+        float side = -Mathf.Sin(cycle);
+        Vector3 right = Vector3.Cross(_normal, _ahead);
+        Vector3 head = _point + _normal * bristleGap;
+        Vector3 hand = transform.position + right * (0.27f + side * 0.07f) + _ahead * 0.2f + Vector3.down * 0.68f;
+        if (_web)
+        {
+            hand = transform.TransformPoint(new Vector3(0.12f, -0.75f, 0.1f));
+        }
+        Vector3 shaft = (hand - head).normalized;
+        const float faceAngle = 35f;
+        Vector3 width = Quaternion.AngleAxis(-faceAngle, _normal) * right;
+        Quaternion pose = Quaternion.LookRotation(Vector3.Cross(width, shaft), shaft);
+        PlaceGrip(_grip, head + shaft * broomHalf, pose, _weight);
+    }
+
+    // 벽 앞의 HeldItemClearance가 조절하는 표시 배율은 작업 사거리에 반영하지 않는다.
+    private void PlaceGrip(Transform _grip, Vector3 _position, Quaternion _rotation, float _weight)
+    {
+        Quaternion toView = Quaternion.Inverse(transform.rotation);
+        _grip.localPosition = Vector3.Lerp(floorRest, toView * (_position - transform.position), _weight);
+        _grip.localRotation = Quaternion.Slerp(floorRotation, toView * _rotation, _weight);
     }
 
     internal bool TryAim(out RaycastHit _hit)
@@ -396,36 +480,31 @@ public sealed class ToolWheel : MonoBehaviour
 
     private void CleanFloor(ETool _tool)
     {
-        float amount = Time.deltaTime / CleaningSeconds(_tool);
+        if (TryAim(out RaycastHit hit))
+        {
+            hit.collider.TryGetComponent(out FloorDirt dirt);
+            CleanContact(_tool, hit.point, dirt, Time.deltaTime / CleaningSeconds(_tool));
+        }
+    }
+
+    private void CleanContact(ETool _tool, Vector3 _center, FloorDirt _aimed, float _amount)
+    {
+        if (_aimed)
+        {
+            Clean(_aimed, _tool, _amount);
+        }
         float radius = _tool == ETool.Broom && wideBroom ? WideBroomRadius : tierRadii[(int)TierOf(_tool)];
         if (radius <= 0f)
         {
-            if (TryAim(out RaycastHit touched) && touched.collider.TryGetComponent(out FloorDirt dirt))
-            {
-                Clean(dirt, _tool, amount);
-                KickUpDust(_tool, dirt);
-            }
             return;
         }
 
-        if (!Physics.Raycast(transform.position, transform.forward, out RaycastHit hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide))
-        {
-            return;
-        }
-
-        hit.collider.TryGetComponent(out FloorDirt aimed);
-        if (aimed != null)
-        {
-            Clean(aimed, _tool, amount);
-            KickUpDust(_tool, aimed);
-        }
-
-        int found = Physics.OverlapSphereNonAlloc(hit.point, radius, nearby, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
+        int found = Physics.OverlapSphereNonAlloc(_center, radius, nearby, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide);
         for (int i = 0; i < found; i++)
         {
-            if (nearby[i].TryGetComponent(out FloorDirt dirt) && dirt != aimed && CanReach(nearby[i], hit.point))
+            if (nearby[i].TryGetComponent(out FloorDirt dirt) && dirt != _aimed && CanReach(nearby[i], _center))
             {
-                Clean(dirt, _tool, amount);
+                Clean(dirt, _tool, _amount);
             }
         }
     }
@@ -433,11 +512,12 @@ public sealed class ToolWheel : MonoBehaviour
     // 솔이 바닥을 쓰는 동안 솔 끝에서 쓸리는 쪽으로 날린다. 상한에 이르면 입자만 생략된다.
     private void KickUpDust(ETool _tool, FloorDirt _dirt)
     {
-        if (_tool != ETool.Broom || floorGrip == null || !_dirt.IsPile || Mathf.Repeat(cycle / (Mathf.PI * 2f), 1f) >= sweepShare)
+        if (_tool != ETool.Broom || floorGrip == null || !_dirt.IsPile || lastDustFrame == Time.frameCount)
         {
             return;
         }
 
+        lastDustFrame = Time.frameCount;
         if (_dirt.TryGetBits(out int mesh, out Color from, out Color to))
         {
             bitDebt += bitsPerSecond * Time.deltaTime;
@@ -468,7 +548,7 @@ public sealed class ToolWheel : MonoBehaviour
         const float drift = 0.18f;
         const float slowest = 0.4f;
         const float floorGap = 0.03f;
-        Vector3 ahead = (Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized * 0.4f - transform.right).normalized;
+        Vector3 ahead = (Vector3.ProjectOnPlane(transform.forward, Vector3.up).normalized * 0.4f - transform.right * Mathf.Sign(Mathf.Cos(cycle))).normalized;
         Vector2 around = Random.insideUnitCircle * spread;
         ParticleSystem.EmitParams kicked = new ParticleSystem.EmitParams();
         kicked.position = floorGrip.TransformPoint(Vector3.down * broomHalf) + new Vector3(around.x, floorGap, around.y);
@@ -489,6 +569,7 @@ public sealed class ToolWheel : MonoBehaviour
         if (_dirt.Progress > before)
         {
             sounds.Floor(_tool, wideBroom, useRake);
+            KickUpDust(_tool, _dirt);
         }
     }
 
