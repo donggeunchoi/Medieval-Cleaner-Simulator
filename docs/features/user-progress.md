@@ -72,3 +72,5 @@ UserManager.AddQuestLetter는 비어 있는 의뢰와 현재 저장 카탈로그
 소모품과 귀중품을 `inventory`의 `slot`(index, id, count)에 기록한다. `items`에는 장비만 남는다. 형식 1·2에서 `items`에 있던 세정제는 불러올 때 가방 첫 칸으로 옮기고, 다음 저장부터 `inventory`에만 적는다. 옮기기 전 파일은 `.bak`에 남는다. 형식 3의 `items`에 소모품이 있거나 칸 번호가 겹치거나 범위를 벗어나면 손상으로 보고 백업을 읽는다.
 
 InventoryTests의 OldSaveMovesCleanersOnce, FullDepotSaveFreesTheCleanerSlot, SlotsAndCountsSurviveRestart, BrokenSlotRestoresTheBackup에서 확인한다.
+
+정산하지 않은 의뢰에서 주운 귀중품은 `finds`의 `find`(letter, index)에 적는다. 형식 번호는 3을 유지한다. 이 항목이 없는 형식 3 저장은 주운 것이 없는 것으로 읽는다.

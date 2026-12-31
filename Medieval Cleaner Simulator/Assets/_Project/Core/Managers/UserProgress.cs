@@ -28,6 +28,8 @@ internal sealed class UserProgress
 
     internal int Day { get; set; }
     internal bool TutorialDone { get; set; }
+    // 정산하지 않은 의뢰에서 이미 주운 귀중품 번호. 정산하면 지운다
+    internal Dictionary<string, HashSet<int>> PickedFinds { get; } = new Dictionary<string, HashSet<int>>();
     internal HashSet<string> Completed { get; } = new HashSet<string>();
     internal List<LedgerRow> Ledger { get; } = new List<LedgerRow>();
     internal int NextPurchase { get; set; } = 1;
@@ -51,6 +53,7 @@ internal sealed class UserProgress
             new XAttribute("day", Day), new XAttribute("tutorial", TutorialDone),
             new XElement("completed", Completed.Select(_id => new XElement("id", _id))),
             new XElement("ledger", Ledger.Select(EncodeRow)),
+            new XElement("finds", PickedFinds.SelectMany(_letter => _letter.Value.Select(_index => new XElement("find", new XAttribute("letter", _letter.Key), new XAttribute("index", _index))))),
             new XElement("items", Items.Select(_item => new XElement("item", new XAttribute("id", _item.Key), new XAttribute("count", _item.Value)))),
             new XElement("inventory", Enumerable.Range(0, InventorySlots.Capacity).Where(_index => !Inventory[_index].IsEmpty).Select(_index => new XElement("slot", new XAttribute("index", _index), new XAttribute("id", Inventory[_index].ItemId), new XAttribute("count", Inventory[_index].Count)))),
             new XElement("furniture", Furniture.Select(_item => new XElement("item", new XAttribute("id", _item.Key), new XAttribute("cell", _item.Value ?? -1)))),
@@ -151,6 +154,22 @@ internal sealed class UserProgress
         foreach (XElement entry in Entries(_node, "completed", "id"))
         {
             Require(_letters.ContainsKey(entry.Value) && result.Completed.Add(entry.Value), "완료 의뢰");
+        }
+        // 형식 3의 처음 저장에는 이 항목이 없다
+        if (_node.Element("finds") != null)
+        {
+            foreach (XElement entry in Entries(_node, "finds", "find"))
+            {
+                string id = (string)entry.Attribute("letter");
+                int index = (int)entry.Attribute("index");
+                Require(id != null && _letters.ContainsKey(id) && index >= 0, "주운 귀중품");
+                if (!result.PickedFinds.TryGetValue(id, out HashSet<int> picked))
+                {
+                    picked = new HashSet<int>();
+                    result.PickedFinds.Add(id, picked);
+                }
+                Require(picked.Add(index), "주운 귀중품");
+            }
         }
         var sequences = new Dictionary<string, int>();
         foreach (XElement entry in Entries(_node, "ledger", "row"))

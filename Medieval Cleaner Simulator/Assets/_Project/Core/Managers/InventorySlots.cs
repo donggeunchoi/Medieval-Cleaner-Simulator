@@ -56,21 +56,6 @@ internal sealed class InventorySlots
         return true;
     }
 
-    // 서로 다른 아이템을 한 번에 넣는다. 하나라도 넣을 수 없으면 처음 상태로 되돌린다.
-    internal bool TryAddAll(IEnumerable<(string ItemId, int MaxStack)> _items)
-    {
-        InventorySlot[] before = (InventorySlot[])slots.Clone();
-        foreach ((string itemId, int maxStack) in _items)
-        {
-            if (!TryAdd(itemId, 1, maxStack))
-            {
-                before.CopyTo(slots, 0);
-                return false;
-            }
-        }
-        return true;
-    }
-
     internal bool RemoveAt(int _index, int _amount)
     {
         InventorySlot slot = slots[_index];
