@@ -50,13 +50,13 @@ public sealed class FirstPersonArms : MonoBehaviour
             gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press, bool _bare)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
             fore.localRotation = foreRest;
             hand.localRotation = handRest;
-            Transform target = ActiveTarget();
+            Transform target = _bare ? BareTarget() : ActiveTarget();
             Visible = target != null;
             upper.localScale = Visible ? Vector3.one : Vector3.one * HiddenScale;
             if (!Visible)
@@ -127,6 +127,12 @@ public sealed class FirstPersonArms : MonoBehaviour
             }
         }
 
+        // 맨손을 숨기는 씬에서는 집는 오른손만 보인다
+        private Transform BareTarget()
+        {
+            return openTarget.gameObject.activeInHierarchy ? openTarget : null;
+        }
+
         private Transform ActiveTarget()
         {
             foreach (Transform t in targets)
@@ -163,7 +169,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f);
-        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled ? cloth.Pressure : 0f);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f, hands.IsGrabbing);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled && !hands.IsGrabbing ? cloth.Pressure : 0f, hands.IsGrabbing);
     }
 }

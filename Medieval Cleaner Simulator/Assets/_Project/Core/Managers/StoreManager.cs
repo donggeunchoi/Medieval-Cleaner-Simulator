@@ -544,6 +544,29 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 의뢰서 ----------
 
+    // 현장에서 찾은 귀중품을 가방에 넣고 바로 저장한다. 의뢰 단계는 바꾸지 않는다.
+    // 주운 번호를 함께 적어 두어 포기하거나 게임을 껐다 켜도 같은 물건을 다시 줍지 못한다.
+    internal bool PickFind(int _index)
+    {
+        QuestValuables finds = quest.Finds;
+        bool inField = quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready;
+        if (!inField || finds == null || !finds.IsWaiting(_index))
+        {
+            return false;
+        }
+        string id = finds.IdOf(_index);
+        if (!inventory.Add(id, 1))
+        {
+            inventory.Notify(InventoryManager.FullMessage);
+            return false;
+        }
+        finds.Pick(_index);
+        user.RecordFind(quest.Current.Id, _index);
+        NotifyChanged();
+        inventory.Notify("가방에 넣음 · " + finds.NameOf(_index));
+        return true;
+    }
+
     // 은화를 지급하고 의뢰서를 목록에서 뺀다. 빠진 의뢰서는 다시 지급하지 않는다.
     // 금화 계약 작업일은 유지하고 경험치로 오른 평판만 장부에 기록한다.
     public ActionResult CompleteQuestLetter(string _letterId)
@@ -556,8 +579,8 @@ public sealed class StoreManager : MonoBehaviour
             return result;
         }
         QuestValuables finds = quest.Finds;
-        bool keeping = finds != null && finds.Settlement == EFindSettlement.Keep;
-        int reputation = finds != null && finds.Settlement == EFindSettlement.Return ? finds.Reputation : 0;
+        bool returning = finds != null && finds.Settlement == EFindSettlement.Return;
+        int reputation = returning ? finds.Reputation : 0;
         if (!user.CanApplyQuestReward(letter, reputation))
         {
             result.Errors.Add("보상 수량이 허용 범위를 벗어났습니다");
@@ -568,22 +591,24 @@ public sealed class StoreManager : MonoBehaviour
             result.Errors.Add("아직 완료할 수 없는 의뢰입니다");
             return result;
         }
-        // 가방이 모자라면 의뢰를 끝내지 않아 찾은 물건이 현장에 그대로 남는다.
-        if (keeping && !inventory.AddAll(finds.FoundIds))
-        {
-            result.Errors.Add(InventoryManager.FullMessage);
-            return result;
-        }
         quest.TryFinish(letter);
+        if (returning)
+        {
+            foreach (string id in finds.PickedIds)
+            {
+                user.RemoveFromBag(id);
+            }
+        }
+        user.ClearFinds(letter.Id);
         int before = user.Silver;
         int previousReputation = user.GetReputation();
         user.ApplyQuestReward(letter, reputation);
         int reputationDelta = user.GetReputation() - previousReputation - reputation;
         string key = "quest-" + user.Progress.NextQuest;
         ledger.Add(CreateRow(key, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, letter.Title));
-        if (finds != null && finds.Found > 0)
+        if (finds != null && finds.Picked > 0)
         {
-            ledger.Add(CreateRow(key, 2, Day, letter.Id, ECurrency.Silver, before + letter.RewardSilver, 0, reputation, finds.Names + " · " + finds.Receipt));
+            ledger.Add(CreateRow(key, 2, Day, letter.Id, ECurrency.Silver, before + letter.RewardSilver, 0, reputation, finds.Receipt));
         }
         user.Progress.NextQuest++;
         quest.NotifyProgress();

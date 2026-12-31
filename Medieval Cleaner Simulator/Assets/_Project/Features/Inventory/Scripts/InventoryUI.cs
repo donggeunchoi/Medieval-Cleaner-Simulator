@@ -78,7 +78,7 @@ public sealed class InventoryUI : MonoBehaviour
         detail.SellClicked.Subscribe(_ => AskSale()).AddTo(this);
         sellPopup.Confirmed.Subscribe(_sale => Sell(_sale.Slot, _sale.ItemId)).AddTo(this);
         user.Changed.Where(_ => IsOpen).Subscribe(_ => Refresh()).AddTo(this);
-        inventory.Rejected.Subscribe(ShowNotice).AddTo(this);
+        inventory.Notices.Subscribe(ShowNotice).AddTo(this);
         shop.BagRequested.Where(_ => !IsOpen).Subscribe(_ => OpenForSale()).AddTo(this);
     }
 

@@ -134,6 +134,7 @@ public sealed class QuestManager : MonoBehaviour
         {
             Current = accepted ?? letter;
             Finds = QuestValuables.ForLetter(Current, user.Progress.Ledger, Application.persistentDataPath);
+            Finds.Skip(user.PickedFinds(Current.Id));
             SetPhase(EQuestPhase.Traveling);
         }
         return result;

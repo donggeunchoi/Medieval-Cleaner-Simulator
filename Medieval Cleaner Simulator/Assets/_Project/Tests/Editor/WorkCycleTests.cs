@@ -26,6 +26,11 @@ public sealed class WorkCycleTests
         return _user.Silver - StoreManager.Instance.Ledger.Where(_row => _row.Seq == 2 && _row.Key.StartsWith("quest-")).Sum(_row => _row.Delta);
     }
 
+    private static T Field<T>(object _target, string _name)
+    {
+        return (T)_target.GetType().GetField(_name, BindingFlags.Instance | BindingFlags.NonPublic).GetValue(_target);
+    }
+
     private static object Call(object _target, string _method, params object[] _arguments)
     {
         return _target.GetType().GetMethod(_method, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(_target, _arguments);
@@ -1498,6 +1503,80 @@ public sealed class WorkCycleTests
         yield return new ExitPlayMode();
     }
 
+    // 현장에서 귀중품을 하나씩 바라보고 줍는 동안 집으로 돌아가지 않는다
+    [UnityTest]
+    public IEnumerator PickingEveryFindStaysInTheField()
+    {
+        EditorSceneManager.OpenScene(TestScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        yield return null;
+        QuestManager quest = QuestManager.Instance;
+        WorkCycle cycle = Object.FindAnyObjectByType<WorkCycle>();
+        FirstPersonPlayer player = Object.FindAnyObjectByType<FirstPersonPlayer>();
+        PlayerHands hands = player.GetComponentInChildren<PlayerHands>();
+        Assert.IsTrue(quest.Accept(quest.BoardLetters()[0].Id).Ok);
+        var type = typeof(QuestManager).Assembly.GetType("QuestValuables");
+        object finds = null;
+        for (int seed = 0; finds == null || (int)Call(finds, "get_Count") != 2; seed++)
+        {
+            finds = System.Activator.CreateInstance(type, BindingFlags.Instance | BindingFlags.NonPublic, null, new object[] { 5, seed }, null);
+        }
+        typeof(QuestManager).GetProperty("Finds", BindingFlags.Instance | BindingFlags.NonPublic).SetValue(quest, finds);
+        yield return WaitFor(EQuestPhase.Working);
+        QuestField field = Object.FindObjectsByType<QuestField>().Single();
+        Transform eyes = hands.transform;
+        ValuableSpot[] spots = Field<ValuableSpot[]>(field, "valuables");
+        int[] slots = Field<int[]>(finds, "slots");
+        int dirt = (int)Call(field, "get_Remaining");
+        Assert.AreEqual(2, Call(finds, "get_Waiting"), "청소하지 않아도 처음부터 놓여 있다");
+        // 안내 칸보다 긴 문구는 뒤가 잘려 보이지 않는다
+        Text prompt = Field<Text>(cycle, "finishLabel");
+        foreach (string message in new[] { "get_Choice" })
+        {
+            string content = (string)Call(finds, message);
+            var generator = new TextGenerator();
+            generator.Populate(content, prompt.GetGenerationSettings(prompt.rectTransform.rect.size));
+            Assert.GreaterOrEqual(generator.characterCountVisible, content.Length, content);
+        }
+        player.enabled = false;
+        player.GetComponent<CharacterController>().enabled = false;
+        for (int i = 0; i < slots.Length; i++)
+        {
+            Renderer model = spots[slots[i]].GetComponentsInChildren<Renderer>().Single();
+            Vector3 way = Enumerable.Range(0, 200).Select(_try => Quaternion.Euler(-20f - _try % 7 * 10f, _try * 37f, 0f) * Vector3.forward).First(_way => !Physics.Linecast(model.bounds.center + _way, model.bounds.center, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore));
+            eyes.SetPositionAndRotation(model.bounds.center + way, Quaternion.LookRotation(-way));
+            yield return null;
+            StringAssert.Contains("줍기", (string)Call(hands, "get_FindHint"));
+            eyes.rotation = Quaternion.LookRotation(way);
+            yield return null;
+            Assert.IsNull(Call(hands, "get_FindHint"), "바라보지 않으면 줍지 않는다");
+            Assert.IsNull(Call(cycle, "PickAimedFind"));
+            eyes.rotation = Quaternion.LookRotation(-way);
+            yield return null;
+            // 손으로 집어 품에 넣는 동안 도구는 내려가고, 끝나면 물건이 사라지고 도구가 돌아온다
+            var grab = Field<object>(hands, "grab");
+            Transform tool = Field<Transform>(hands, "handRoot");
+            Call(grab, "Begin", Call(cycle, "PickAimedFind"), eyes);
+            Assert.AreEqual(i + 1, InventoryManager.Instance.Used, "동작이 끝나기 전에 저장된다");
+            float lowest = 0f;
+            float until = Time.realtimeSinceStartup + 5f;
+            while ((bool)Call(grab, "get_Busy") && Time.realtimeSinceStartup < until)
+            {
+                lowest = Mathf.Min(lowest, tool.localPosition.y);
+                yield return null;
+            }
+            Assert.IsFalse((bool)Call(grab, "get_Busy"));
+            Assert.Less(lowest, -0.3f);
+            Assert.AreEqual(Vector3.zero, tool.localPosition);
+            Assert.IsTrue(model == null, "주운 물건은 사라진다");
+            Assert.AreEqual(EQuestPhase.Working, quest.Phase);
+            Assert.AreEqual(dirt, Call(field, "get_Remaining"));
+            Assert.IsTrue(field != null && field.isActiveAndEnabled, "현장에 남아 있다");
+        }
+        yield return new ExitPlayMode();
+    }
+
     [UnityTest]
     public IEnumerator EveryFieldReturnsToBoardAndPaysOnce()
     {
@@ -1520,7 +1599,7 @@ public sealed class WorkCycleTests
             Assert.AreEqual(letter.Id, field.LetterId);
             object finds = Call(quest, "get_Finds");
             int count = (int)Call(finds, "get_Count");
-            Assert.AreEqual(0, Call(finds, "get_Found"), letter.Id);
+            Assert.AreEqual(count, Call(finds, "get_Waiting"), "처음부터 숨겨져 있다 " + letter.Id);
             foreach (FloorDirt spot in field.GetComponentsInChildren<FloorDirt>())
             {
                 Call(spot, "Clean", Call(spot, "get_RequiredTool"), 1f);
@@ -1549,9 +1628,15 @@ public sealed class WorkCycleTests
             }
             Assert.AreEqual(0, Call(field, "get_Remaining"), letter.Id);
             Assert.AreEqual(EQuestPhase.Ready, quest.Phase, letter.Id);
-            Assert.AreEqual(count, Call(finds, "get_Found"), letter.Id);
-            string[] kept = ((System.Collections.Generic.IEnumerable<string>)Call(finds, "get_FoundIds")).ToArray();
+            Assert.AreEqual(count, Call(finds, "get_Waiting"), letter.Id);
             int used = InventoryManager.Instance.Used;
+            for (int i = 0; i < count; i++)
+            {
+                Assert.IsTrue((bool)Call(StoreManager.Instance, "PickFind", i), letter.Id);
+                Assert.AreEqual(EQuestPhase.Ready, quest.Phase, "주워도 의뢰가 끝나지 않는다");
+            }
+            string[] kept = ((System.Collections.Generic.IEnumerable<string>)Call(finds, "get_PickedIds")).ToArray();
+            Assert.AreEqual(count, kept.Length, letter.Id);
             Call(cycle, "Finish");
             Assert.AreEqual(EQuestPhase.Result, quest.Phase, letter.Id);
             Assert.IsFalse(quest.Settle().Ok, letter.Id);

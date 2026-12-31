@@ -81,7 +81,7 @@ public sealed class InventoryTests
     {
         Create();
         var notices = new List<string>();
-        using (inventory.Rejected.Subscribe(notices.Add))
+        using (inventory.Notices.Subscribe(notices.Add))
         {
             Assert.IsTrue(inventory.Acquire(Cleaner, 3));
             Assert.IsTrue(inventory.Acquire(Ring, Capacity - 1));
@@ -180,13 +180,13 @@ public sealed class InventoryTests
         int silver = user.Silver;
         Assert.IsTrue(SellSlot(0, Ring));
         AssertSlots((1, Coin, 1), (2, Ring, 1));
-        Assert.AreEqual(silver + 300, user.Silver);
+        Assert.AreEqual(silver + 500, user.Silver);
         LedgerRow row = store.Ledger.Single();
-        Assert.AreEqual((Ring, 300, user.Silver), (row.Item, row.Delta, row.After));
+        Assert.AreEqual((Ring, 500, user.Silver), (row.Item, row.Delta, row.After));
         // 같은 칸을 다시 팔거나 그사이 다른 물품이 된 칸을 팔지 않는다
         Assert.IsFalse(SellSlot(0, Ring));
         Assert.IsFalse(SellSlot(1, Ring));
-        Assert.AreEqual(silver + 300, user.Silver);
+        Assert.AreEqual(silver + 500, user.Silver);
         Assert.AreEqual(1, store.Ledger.Count);
         Assert.AreEqual(2, inventory.Used);
     }
@@ -244,40 +244,112 @@ public sealed class InventoryTests
 
     // ---------- 현장 귀중품 ----------
 
+    // 줍는 순간 가방에 저장되고 의뢰는 계속된다
     [Test]
-    public void KeepingFindsStoresThemWithoutMoney()
+    public void PickingFindsSavesThemAtOnceAndKeepsWorking()
     {
-        Create();
-        PrepareFind();
+        Open();
+        PrepareFind(5, 2);
         int silver = user.Silver;
-        int reputation = user.Reputation;
+        for (int i = 0; i < 2; i++)
+        {
+            Assert.IsTrue(PickFind(i));
+            Assert.IsFalse(PickFind(i), "한 번만 줍는다");
+            Assert.AreEqual(i + 1, inventory.Used);
+            Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
+            Assert.AreEqual(i + 1, XElement.Load(ProgressPath).Element("user").Element("inventory").Elements("slot").Count(), "의뢰를 마치기 전에 저장된다");
+        }
+        Assert.AreEqual(silver, user.Silver);
         Assert.IsTrue(quest.Settle().Ok);
-        AssertSlots((0, Coin, 1));
-        Assert.AreEqual(silver + quest.Letters.First(_letter => _letter.Id == "13").RewardSilver, user.Silver);
-        Assert.AreEqual(reputation, user.Reputation);
-        Assert.AreEqual(2, store.Ledger.Count);
+        Assert.AreEqual(2, inventory.Used, "완료할 때 다시 담지 않는다");
+        Assert.AreEqual(silver + Reward13, user.Silver);
         Assert.AreEqual(0, store.Ledger[1].Delta);
         StringAssert.Contains("가방에 보관", store.Ledger[1].Note);
-        Assert.IsTrue(quest.ReturnToBoard());
-        Assert.IsTrue(SellSlot(0, Coin));
-        Assert.AreEqual(20, store.Ledger[2].Delta, "도감의 판매가를 받는다");
     }
 
     [Test]
-    public void FullBagLeavesFindsAndQuestUntouched()
+    public void FullBagLeavesTheFindOnTheFloor()
     {
         Create();
         Assert.IsTrue(inventory.Acquire(Ring, Capacity));
-        object finds = PrepareFind();
-        int silver = user.Silver;
-        ActionResult result = quest.Settle();
-        CollectionAssert.AreEqual(new[] { "인벤토리 공간이 부족합니다." }, result.Errors);
-        Assert.AreEqual(EQuestPhase.Ready, quest.Phase);
-        Assert.AreEqual(silver, user.Silver);
-        Assert.AreEqual(Capacity, user.CountOf(Ring));
-        Assert.IsEmpty(store.Ledger);
+        PrepareFind(1, 1);
+        var notices = new List<string>();
+        using (inventory.Notices.Subscribe(notices.Add))
+        {
+            Assert.IsFalse(PickFind(0));
+        }
+        CollectionAssert.AreEqual(new[] { "인벤토리 공간이 부족합니다." }, notices);
+        Assert.AreEqual(1, Finds("Waiting"));
+        Assert.AreEqual(0, user.CountOf(Coin));
+        // 줍지 못해도 두고 마칠 수 있고, 두고 온 것은 장부에 적지 않는다
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.AreEqual(1, store.Ledger.Count);
+    }
+
+    // 찾은 것만 돌려준다. 못 찾은 것이 있는지는 알려 주지 않는다
+    [Test]
+    public void ReturningTakesOnlyPickedFindsOutOfTheBag()
+    {
+        Create();
+        Assert.IsTrue(inventory.Acquire(Coin));
+        object finds = PrepareFind(5, 2);
+        int reputation = user.Reputation;
+        Assert.AreEqual(0, Finds("Reputation"));
+        Assert.IsTrue(PickFind(0));
+        int expected = (int)Finds("Reputation");
+        Assert.Greater(expected, 0);
+        StringAssert.DoesNotContain("남음", (string)Finds("Choice"));
         finds.GetType().GetProperty("Settlement", Hidden).SetValue(finds, EFindSettlement.Return);
-        Assert.IsTrue(quest.Settle().Ok, "담지 못해도 돌려줄 수 있다");
+        Assert.IsTrue(quest.Settle().Ok);
+        AssertSlots((0, Coin, 1));
+        Assert.AreEqual(expected, store.Ledger[1].RepDelta);
+        Assert.AreEqual(reputation + expected, user.Reputation);
+    }
+
+    // 줍고 포기하거나 게임을 껐다 켜고 다시 받아도 같은 물건이 또 나오지 않는다
+    [TestCase(false)]
+    [TestCase(true)]
+    public void PickedFindDoesNotComeBack(bool _restart)
+    {
+        Open();
+        string letter = quest.Letters.OrderByDescending(_letter => _letter.Level).Select(_letter => _letter.Id).First(_id =>
+        {
+            quest.SetFields(new[] { _id });
+            bool hasFind = quest.Accept(_id).Ok && (int)Finds("Count") > 0;
+            if (!hasFind && quest.Current != null)
+            {
+                Assert.IsTrue(quest.BeginWork());
+                typeof(QuestManager).GetMethod("Abandon", Hidden).Invoke(quest, null);
+            }
+            return hasFind;
+        });
+        Assert.IsTrue(quest.BeginWork());
+        ShowFinds(Current());
+        int count = (int)Finds("Waiting");
+        for (int i = 0; i < count; i++)
+        {
+            Assert.IsTrue(PickFind(i));
+        }
+        if (_restart)
+        {
+            Open();
+            quest.SetFields(new[] { letter });
+        }
+        else
+        {
+            typeof(QuestManager).GetMethod("Abandon", Hidden).Invoke(quest, null);
+        }
+        Assert.AreEqual(count, inventory.Used);
+        Assert.IsTrue(quest.Accept(letter).Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.AreEqual(count, Finds("Count"), "같은 추첨이다");
+        ShowFinds(Current());
+        Assert.AreEqual(0, Finds("Waiting"));
+        Assert.IsFalse(PickFind(0));
+        Assert.AreEqual(count, inventory.Used);
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.IsEmpty(user.GetType().GetMethod("PickedFinds", Hidden).Invoke(user, new object[] { letter }) as IEnumerable<int>, "마치면 다음 추첨부터 새로 줍는다");
     }
 
     // ---------- 저장 ----------
@@ -358,13 +430,13 @@ public sealed class InventoryTests
 
     // ---------- 자료와 화면 ----------
 
-    // 2026-12-31 귀중품 도감의 표와 같은 값이다
-    [TestCase("VA-01", "왕실 문장 금화", "일반", 20)]
-    [TestCase("VA-02", "비밀 금고 열쇠", "고급", 50)]
-    [TestCase("VA-03", "사파이어 브로치", "희귀", 100)]
-    [TestCase("VA-04", "에메랄드 펜던트", "영웅", 180)]
-    [TestCase("VA-05", "귀족의 루비 반지", "전설", 300)]
-    public void ValuablesFollowTheCatalogue(string _id, string _name, string _grade, int _silver)
+    // features/Valuables.md의 표와 같은 값이다
+    [TestCase("VA-01", "왕실 문장 금화", "일반", 10)]
+    [TestCase("VA-02", "비밀 금고 열쇠", "고급", 60)]
+    [TestCase("VA-03", "사파이어 브로치", "희귀", 180)]
+    [TestCase("VA-04", "에메랄드 펜던트", "영웅", 300)]
+    [TestCase("VA-05", "귀족의 루비 반지", "전설", 500)]
+    public void ValuablesFollowThePlan(string _id, string _name, string _grade, int _silver)
     {
         Create();
         Assert.AreEqual(5, EconomyCatalog.Valuables.Length);
@@ -492,7 +564,7 @@ public sealed class InventoryTests
         Click("Slot_02");
         Assert.AreEqual("왕실 문장 금화", TextAt("DetailPanel/ItemName"));
         Assert.AreEqual("귀중품 · 일반", TextAt("DetailPanel/ItemType"));
-        Assert.AreEqual("20 은화", TextAt("DetailPanel/SellPriceText"));
+        Assert.AreEqual("10 은화", TextAt("DetailPanel/SellPriceText"));
         Assert.IsFalse(Part("DetailPanel/BuyPriceRow").gameObject.activeSelf, "귀중품은 판매가만 있다");
         AssertCannotSell();
         Click("ConsumableButton");
@@ -530,7 +602,7 @@ public sealed class InventoryTests
         Assert.IsFalse(Part("DetailPanel/SellHint").gameObject.activeSelf);
         Click("DetailPanel/SellButton");
         Assert.AreEqual("귀족의 루비 반지", TextAt("SellConfirmPopup/Window/ItemName"));
-        Assert.AreEqual("300 은화", TextAt("SellConfirmPopup/Window/Price"));
+        Assert.AreEqual("500 은화", TextAt("SellConfirmPopup/Window/Price"));
         AssertTextIsVisible();
         Click("SellConfirmPopup/Window/CancelButton");
         Assert.AreEqual(silver, UserManager.Instance.Silver);
@@ -538,8 +610,8 @@ public sealed class InventoryTests
         Button sell = ButtonAt("SellConfirmPopup/Window/SellButton");
         sell.onClick.Invoke();
         sell.onClick.Invoke();
-        Assert.AreEqual(silver + 300, UserManager.Instance.Silver);
-        Assert.AreEqual("은화  " + (silver + 300), TextAt("Header/SilverText"));
+        Assert.AreEqual(silver + 500, UserManager.Instance.Silver);
+        Assert.AreEqual("은화  " + (silver + 500), TextAt("Header/SilverText"));
         Assert.AreEqual("보관 공간   2 / 12", TextAt("CapacityText"));
         Assert.AreEqual(1, StoreManager.Instance.Ledger.Count);
         LogAssert.NoUnexpectedReceived();
@@ -730,33 +802,51 @@ public sealed class InventoryTests
         save.Save(ProgressPath);
     }
 
-    // 13번 의뢰에서 왕실 문장 금화 하나를 찾고 청소를 마친 상태
-    private object PrepareFind()
+    private int Reward13 => quest.Letters.First(_letter => _letter.Id == "13").RewardSilver;
+
+    // 13번 의뢰에 정해진 난이도와 개수의 귀중품이 놓여 있고 청소를 마친 상태. 1성은 왕실 문장 금화만 나온다
+    private object PrepareFind(int _level, int _count)
     {
         quest.SetFields(new[] { "13" });
         Assert.IsTrue(quest.Accept("13").Ok);
         Type type = typeof(QuestManager).Assembly.GetType("QuestValuables");
         ConstructorInfo make = type.GetConstructor(Hidden, null, new[] { typeof(int), typeof(int) }, null);
-        object finds = Enumerable.Range(0, 200).Select(_seed => make.Invoke(new object[] { 1, _seed })).First(_plan => ((int[])type.GetField("tiers", Hidden).GetValue(_plan)).SequenceEqual(new[] { 0 }));
+        object finds = Enumerable.Range(0, 2000).Select(_seed => make.Invoke(new object[] { _level, _seed })).First(_plan => ((int[])type.GetField("tiers", Hidden).GetValue(_plan)).Length == _count);
         typeof(QuestManager).GetProperty("Finds", Hidden).SetValue(quest, finds);
+        ShowFinds(finds);
+        Assert.AreEqual(_count, Finds("Waiting"));
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        return finds;
+    }
+
+    // 현장 배치는 의뢰마다 같은 구조라 13번 현장에 놓는다
+    private static void ShowFinds(object _finds)
+    {
         GameObject field = Object.Instantiate(Resources.Load<GameObject>("QuestFields/Field13"));
         try
         {
-            typeof(QuestField).GetMethod("PrepareValuables", Hidden).Invoke(field.GetComponent<QuestField>(), new[] { finds });
-            foreach (FloorDirt floor in field.GetComponentsInChildren<FloorDirt>(true))
-            {
-                typeof(FloorDirt).GetField("progress", Hidden).SetValue(floor, 1f);
-            }
-            Assert.IsNotNull(typeof(QuestField).GetMethod("RevealValuables", Hidden).Invoke(field.GetComponent<QuestField>(), new[] { finds }));
+            typeof(QuestField).GetMethod("PrepareValuables", Hidden).Invoke(field.GetComponent<QuestField>(), new[] { _finds });
         }
         finally
         {
             Object.DestroyImmediate(field);
         }
-        type.GetProperty("Settlement", Hidden).SetValue(finds, EFindSettlement.Keep);
-        Assert.IsTrue(quest.BeginWork());
-        Assert.IsTrue(quest.ReportFieldClean());
-        return finds;
+    }
+
+    private object Current()
+    {
+        return typeof(QuestManager).GetProperty("Finds", Hidden).GetValue(quest);
+    }
+
+    private object Finds(string _property)
+    {
+        return Current().GetType().GetProperty(_property, Hidden).GetValue(Current());
+    }
+
+    private bool PickFind(int _index)
+    {
+        return (bool)typeof(StoreManager).GetMethod("PickFind", Hidden).Invoke(store, new object[] { _index });
     }
 
     private void AssertSlots(params (int Index, string Id, int Count)[] _expected)
