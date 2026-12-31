@@ -133,6 +133,37 @@ public sealed class LobbyIntegrationTests
     }
 
     [UnityTest]
+    public IEnumerator EditorResetRestoresProgressAndLobbySettings()
+    {
+        UserProgressTests.UseTestDirectory();
+        EditorSceneManager.OpenScene(LobbyScene);
+        yield return new EnterPlayMode();
+        yield return null;
+        LobbyUIManagers ui = Object.FindAnyObjectByType<LobbyUIManagers>();
+        UserManager.Instance.AddEXP(125.5d);
+        Field<Slider>(ui, "master").value = 23;
+        Field<Slider>(ui, "music").value = 24;
+        Field<Slider>(ui, "effects").value = 25;
+        Field<Button>(ui, "nextLanguage").onClick.Invoke();
+        Assert.IsNull(ui.ResetGameDataForEditor());
+        Assert.AreEqual(1, UserManager.Instance.Level);
+        Assert.AreEqual(0d, UserManager.Instance.GetEXP());
+        Assert.AreEqual(0, UserManager.Instance.Silver);
+        Assert.AreEqual(80, PlayerPrefs.GetInt("Lobby.Master"));
+        Assert.AreEqual(55, PlayerPrefs.GetInt("Lobby.Music"));
+        Assert.AreEqual(75, PlayerPrefs.GetInt("Lobby.Effects"));
+        Assert.AreEqual(0, PlayerPrefs.GetInt("Lobby.Language"));
+        Assert.IsFalse(Field<GameObject>(ui, "saveDialog").activeSelf);
+        yield return new ExitPlayMode();
+        yield return new EnterPlayMode();
+        yield return null;
+        Assert.AreEqual(1, UserManager.Instance.Level);
+        Assert.AreEqual(0d, UserManager.Instance.GetEXP());
+        Assert.AreEqual(80, PlayerPrefs.GetInt("Lobby.Master"));
+        yield return new ExitPlayMode();
+    }
+
+    [UnityTest]
     public IEnumerator FirstGameCreatesSaveAndOverwriteRequiresConfirmation()
     {
         UserProgressTests.UseTestDirectory();

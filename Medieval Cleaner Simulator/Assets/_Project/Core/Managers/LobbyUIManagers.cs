@@ -61,6 +61,9 @@ namespace Core.Managers
         private const string MusicKey = "Lobby.Music";
         private const string EffectsKey = "Lobby.Effects";
         private const string LanguageKey = "Lobby.Language";
+        private const int DefaultMaster = 80;
+        private const int DefaultMusic = 55;
+        private const int DefaultEffects = 75;
         private const float Percent = 100f;
         private int language;
         private bool loading;
@@ -89,9 +92,9 @@ namespace Core.Managers
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            master.SetValueWithoutNotify(PlayerPrefs.GetInt(MasterKey, 80));
-            music.SetValueWithoutNotify(PlayerPrefs.GetInt(MusicKey, 55));
-            effects.SetValueWithoutNotify(PlayerPrefs.GetInt(EffectsKey, 75));
+            master.SetValueWithoutNotify(PlayerPrefs.GetInt(MasterKey, DefaultMaster));
+            music.SetValueWithoutNotify(PlayerPrefs.GetInt(MusicKey, DefaultMusic));
+            effects.SetValueWithoutNotify(PlayerPrefs.GetInt(EffectsKey, DefaultEffects));
             ApplyVolume();
             ApplyLanguage(Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, Translations.Length - 1));
 
@@ -273,6 +276,37 @@ namespace Core.Managers
             PlayerPrefs.SetInt(LanguageKey, language);
             PlayerPrefs.Save();
         }
+
+#if UNITY_EDITOR
+        public string ResetGameDataForEditor()
+        {
+            UserProgressFile file = UserManager.Instance?.ProgressFile;
+            if (loading || file == null || file.Blocked || file.NeedsReset || StoreManager.Instance == null)
+            {
+                return "로비에서 저장을 열 수 있는 상태인지 확인하세요.";
+            }
+            try
+            {
+                StoreManager.Instance.StartNewGame();
+            }
+            catch (System.Exception error) when (error is System.IO.IOException || error is System.UnauthorizedAccessException || error is System.IO.InvalidDataException || error is System.OverflowException || error is System.InvalidOperationException || error is System.ArgumentException)
+            {
+                return "게임 진행 초기화에 실패했습니다. Console과 저장 상태를 확인하세요.";
+            }
+            master.SetValueWithoutNotify(DefaultMaster);
+            music.SetValueWithoutNotify(DefaultMusic);
+            effects.SetValueWithoutNotify(DefaultEffects);
+            ApplyVolume();
+            ApplyLanguage(0);
+            SaveSettings();
+            if (saveDialog.activeSelf)
+            {
+                DismissSaveDialog();
+            }
+            RefreshSaveNotice();
+            return null;
+        }
+#endif
 
         private void ChooseGame(bool _newGame)
         {
