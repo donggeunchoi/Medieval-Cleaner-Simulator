@@ -36,7 +36,7 @@ public sealed class UserManager : MonoBehaviour
     public IReadOnlyDictionary<string, int> Items => progress.Items;
     public IReadOnlyDictionary<string, int?> Furniture => progress.Furniture;
 
-    // 장비는 종류당 한 칸, 세정제는 수량과 관계없이 한 칸을 쓴다
+    // 장비만 종류당 한 칸을 쓴다. 소모품과 귀중품은 가방(Inventory)에 있어 세지 않는다
     public int DepotUsed => progress.Items.Count(_pair => _pair.Value > 0);
     public int DepotCapacity => EconomyConfig.DepotSlots[DepotLevel];
     public int CarryCapacity => EconomyConfig.CarrySlots + (HasCart ? EconomyConfig.CartSlots : 0);
@@ -132,7 +132,7 @@ public sealed class UserManager : MonoBehaviour
 
     public int CountOf(string _itemId)
     {
-        return progress.Items.TryGetValue(_itemId, out int count) ? count : 0;
+        return progress.Items.TryGetValue(_itemId, out int count) ? count : progress.Inventory.CountOf(_itemId);
     }
 
     // 장비, 소모품, 가구, 확장을 구분하지 않고 보유 여부를 답한다
@@ -378,9 +378,21 @@ public sealed class UserManager : MonoBehaviour
         progress.Trainings.Add(_licenseId, new HashSet<int>());
     }
 
-    internal void ApplySale(string _itemId, int _gold, int _silver)
+    // 가방에서 고른 칸이 있으면 그 칸에서 줄인다. 상점 화면처럼 칸을 고르지 않으면 null이다.
+    internal void ApplySale(string _itemId, int? _slot, int _gold, int _silver)
     {
-        progress.Items[_itemId] = CountOf(_itemId) - 1;
+        if (_slot.HasValue)
+        {
+            progress.Inventory.RemoveAt(_slot.Value, 1);
+        }
+        else if (progress.Items.ContainsKey(_itemId))
+        {
+            progress.Items[_itemId]--;
+        }
+        else
+        {
+            progress.Inventory.Remove(_itemId, 1);
+        }
         Gold += _gold;
         Silver += _silver;
     }
@@ -396,7 +408,7 @@ public sealed class UserManager : MonoBehaviour
         {
             return false;
         }
-        progress.Items[EconomyConfig.CleanerId]--;
+        progress.Inventory.Remove(EconomyConfig.CleanerId, 1);
         NotifyChanged();
         return true;
     }
@@ -407,13 +419,13 @@ public sealed class UserManager : MonoBehaviour
         Reputation = _reputation;
         if (_cleanerUsed > 0)
         {
-            progress.Items[EconomyConfig.CleanerId] = CountOf(EconomyConfig.CleanerId) - _cleanerUsed;
+            progress.Inventory.Remove(EconomyConfig.CleanerId, _cleanerUsed);
         }
     }
 
-    internal bool CanApplyQuestReward(QuestLetter _letter, int _silver, int _reputation)
+    internal bool CanApplyQuestReward(QuestLetter _letter, int _reputation)
     {
-        return _letter.RewardSilver >= 0 && (long)_letter.RewardSilver + _silver <= int.MaxValue - Silver
+        return _letter.RewardSilver >= 0 && _letter.RewardSilver <= int.MaxValue - Silver
             && _letter.RewardXp >= 0 && Math.Floor((progress.Experience + _letter.RewardXp) / ExperiencePerReputation) + _reputation <= int.MaxValue - Reputation;
     }
 
@@ -422,10 +434,10 @@ public sealed class UserManager : MonoBehaviour
         return progress.QuestLetters.Remove(_letter);
     }
 
-    internal void ApplyQuestReward(QuestLetter _letter, int _silver = 0, int _reputation = 0)
+    internal void ApplyQuestReward(QuestLetter _letter, int _reputation = 0)
     {
         RemoveQuestLetter(_letter);
-        Silver += _letter.RewardSilver + _silver;
+        Silver += _letter.RewardSilver;
         Reputation += _reputation;
         AddEXP(_letter.RewardXp, false);
     }

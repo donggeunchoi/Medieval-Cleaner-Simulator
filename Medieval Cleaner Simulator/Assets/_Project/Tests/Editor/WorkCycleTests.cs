@@ -1550,14 +1550,21 @@ public sealed class WorkCycleTests
             Assert.AreEqual(0, Call(field, "get_Remaining"), letter.Id);
             Assert.AreEqual(EQuestPhase.Ready, quest.Phase, letter.Id);
             Assert.AreEqual(count, Call(finds, "get_Found"), letter.Id);
-            int bonus = (int)Call(finds, "get_Silver");
+            string[] kept = ((System.Collections.Generic.IEnumerable<string>)Call(finds, "get_FoundIds")).ToArray();
+            int used = InventoryManager.Instance.Used;
             Call(cycle, "Finish");
             Assert.AreEqual(EQuestPhase.Result, quest.Phase, letter.Id);
             Assert.IsFalse(quest.Settle().Ok, letter.Id);
-            Assert.AreEqual(silver + letter.RewardSilver + bonus, user.Silver, letter.Id);
+            Assert.AreEqual(silver + letter.RewardSilver, user.Silver, letter.Id);
+            Assert.AreEqual(used + kept.Length, InventoryManager.Instance.Used, letter.Id);
             Call(cycle, "CloseResult");
             yield return WaitFor(EQuestPhase.Board);
             Assert.IsTrue(field == null && player.enabled && quest.IsCompleted(letter.Id), letter.Id);
+            // 51곳을 도는 동안 가방이 차지 않도록 찾은 물건은 판다
+            foreach (string item in kept)
+            {
+                Assert.IsTrue(StoreManager.Instance.Sell(item), letter.Id);
+            }
         }
         yield return new ExitPlayMode();
     }

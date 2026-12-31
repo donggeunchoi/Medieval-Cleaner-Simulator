@@ -14,7 +14,7 @@
   - [쓰레기 보자기](litter-bag.md)
 - 청소와 현장
   - [작업 사이클 · QuestManager](work-cycle.md)
-  - [귀중품 발견과 판매·반환](quest-valuables.md)
+  - [귀중품 발견과 보관·반환](quest-valuables.md)
   - [청소](cleaning.md)
   - [도구](tools.md)
   - [오염](dirt.md)
@@ -91,6 +91,7 @@
   - [경제 · StoreManager](store.md)
   - [상점 NPC](shop-npc.md)
   - [직업 라이선스와 실습](license.md)
+  - [소지품 가방 · InventoryManager](inventory.md)
   - [경제 · ECO-01 웹 시제품](economy.md)
 - 사용자와 화면
   - [사용자 정보 · UserManager](user.md)

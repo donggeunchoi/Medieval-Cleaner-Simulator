@@ -130,7 +130,7 @@ public sealed class WorkCycle : MonoBehaviour
         bool escape = keys.escapeKey.wasPressedThisFrame;
         if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
         {
-            FinishWithChoice(true);
+            FinishWithChoice(EFindSettlement.Return);
             return;
         }
         if (use || escape)
@@ -162,10 +162,10 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void Finish()
     {
-        FinishWithChoice(false);
+        FinishWithChoice(EFindSettlement.Keep);
     }
 
-    private void FinishWithChoice(bool _return)
+    private void FinishWithChoice(EFindSettlement _settlement)
     {
         QuestLetter letter = quest.Current;
         if (letter == null)
@@ -173,11 +173,11 @@ public sealed class WorkCycle : MonoBehaviour
             return;
         }
         QuestValuables finds = quest.Finds;
-        finds.Returning = _return;
+        finds.Settlement = _settlement;
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 판매 / [G] 반환" : "  [E] 재시도");
+            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 다시 담기 / [G] 반환" : "  [E] 재시도");
             return;
         }
         resultTitle.text = letter.Title;
