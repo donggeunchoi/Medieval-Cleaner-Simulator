@@ -63,6 +63,7 @@ public sealed class HomeEntrance : MonoBehaviour
     private bool moved;
 
     internal EPlace Place => place;
+    internal event Action<EPlace> PlaceChanged;
 
     internal void EnterTraining(string _licenseId)
     {
@@ -281,6 +282,7 @@ public sealed class HomeEntrance : MonoBehaviour
             place = destination;
             // 도착한 프레임에 바닥 충돌체가 있도록 상점을 먼저 켠다.
             ShowPlace();
+            PlaceChanged?.Invoke(place);
             body.enabled = false;
             body.transform.SetPositionAndRotation(arrival.position, arrival.rotation);
             eyes.localRotation = Quaternion.identity;

@@ -100,16 +100,12 @@ public sealed class UserProgressTests
         {
             var field = instance.GetComponent<QuestField>();
             typeof(QuestField).GetMethod("PrepareValuables", hidden).Invoke(field, new[] { plan });
-            var reveal = typeof(QuestField).GetMethod("RevealValuables", hidden);
-            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
-            foreach (FloorDirt floor in instance.GetComponentsInChildren<FloorDirt>(true))
-            {
-                typeof(FloorDirt).GetField("progress", hidden).SetValue(floor, 1f);
-            }
-            Assert.AreEqual("왕실 문장 금화", reveal.Invoke(field, new[] { plan }));
-            Assert.IsNull(reveal.Invoke(field, new[] { plan }));
             Assert.IsFalse(quest.Settle().Ok);
             Assert.AreEqual(before, user.Silver);
+            var pick = typeof(StoreManager).GetMethod("PickFind", hidden);
+            Assert.IsTrue((bool)pick.Invoke(store, new object[] { 0 }));
+            Assert.IsFalse((bool)pick.Invoke(store, new object[] { 0 }));
+            Assert.AreEqual(1, user.CountOf("VA-01"));
             Assert.IsTrue(quest.ReportFieldClean());
             type.GetProperty("Settlement", hidden).SetValue(plan, _return ? EFindSettlement.Return : EFindSettlement.Keep);
             Assert.IsTrue(quest.Settle().Ok);

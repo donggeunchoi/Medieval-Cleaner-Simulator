@@ -457,6 +457,10 @@ public sealed class PracticeTools : MonoBehaviour
             target.Branch.Fall();
             Clip(target, leavesPerCut);
         }
+        if (_delta > 0f)
+        {
+            hands.PlayPracticeSound(kind);
+        }
         float around = Mathf.Max(tool.radius, target.Spread);
         if (around > 0f && target.IsDone)
         {

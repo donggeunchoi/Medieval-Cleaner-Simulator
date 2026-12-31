@@ -253,6 +253,9 @@ public sealed class GardenQuestTests
         Assert.AreEqual(_id, field.LetterId);
         Assert.IsTrue(tools.enabled, _id + " 도구를 빌려준다");
         Assert.AreEqual(0f, Read<float>(field, "Progress"));
+        var sound = Object.FindObjectsByType<Core.Managers.SoundManager>().Single();
+        Assert.AreSame(Resources.Load<AudioClip>("FieldMusic/Field" + QuestField.MapOf(_id)), Read<AudioSource>(sound, "music").clip, _id + " 맵의 배경음을 함께 쓴다");
+        Assert.IsNotNull(Read<AudioSource>(sound, "music").clip, _id);
         // 직접 조준을 정하므로 화면 가운데를 읽는 갱신은 멈춘다
         tools.enabled = false;
         var aimed = typeof(PracticeTools).GetField("aimed", Hidden);

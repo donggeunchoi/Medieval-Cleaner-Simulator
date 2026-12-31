@@ -413,6 +413,33 @@ public sealed class UserManager : MonoBehaviour
         return true;
     }
 
+    // 의뢰를 마치기 전에 주운 귀중품의 번호
+    internal IReadOnlyCollection<int> PickedFinds(string _letterId)
+    {
+        return progress.PickedFinds.TryGetValue(_letterId, out HashSet<int> picked) ? picked : (IReadOnlyCollection<int>)Array.Empty<int>();
+    }
+
+    internal void RecordFind(string _letterId, int _index)
+    {
+        if (!progress.PickedFinds.TryGetValue(_letterId, out HashSet<int> picked))
+        {
+            picked = new HashSet<int>();
+            progress.PickedFinds.Add(_letterId, picked);
+        }
+        picked.Add(_index);
+    }
+
+    internal void ClearFinds(string _letterId)
+    {
+        progress.PickedFinds.Remove(_letterId);
+    }
+
+    // 주인에게 돌려준 물건을 가방에서 뺀다
+    internal void RemoveFromBag(string _itemId)
+    {
+        progress.Inventory.Remove(_itemId, 1);
+    }
+
     internal void ApplySettlement(int _gold, int _reputation, int _cleanerUsed)
     {
         Gold = _gold;

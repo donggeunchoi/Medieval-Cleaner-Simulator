@@ -155,16 +155,23 @@ public sealed class QuestField : MonoBehaviour
 
     internal void PrepareValuables(QuestValuables _finds)
     {
-        // 귀중품은 오염 아래에 숨기므로 조경 의뢰에는 없다
-        if (valuables.Length > 0)
+        // 조경 의뢰에는 귀중품이 없다
+        if (valuables.Length == 0)
         {
-            _finds.Place(valuables.Length);
+            return;
         }
+        _finds.Place(valuables.Length);
+        _finds.Show(valuables);
     }
 
-    internal string RevealValuables(QuestValuables _finds)
+    internal int AimedValuable(QuestValuables _finds, Ray _ray, float _reach)
     {
-        return valuables.Length > 0 ? _finds.Reveal(valuables) : null;
+        return valuables.Length == 0 ? -1 : _finds.AimedAt(valuables, _ray, _reach);
+    }
+
+    internal Transform TakeValuable(QuestValuables _finds, int _index)
+    {
+        return _finds.Take(valuables, _index);
     }
 
     internal event Action ProgressChanged;

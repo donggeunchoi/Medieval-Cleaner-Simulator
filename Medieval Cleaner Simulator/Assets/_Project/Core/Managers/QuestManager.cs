@@ -73,6 +73,83 @@ public sealed class QuestManager : MonoBehaviour
         return completed.Contains(_letterId);
     }
 
+    [SerializeField] private string firstGoalId = "13";
+    [SerializeField] private string broomGoalId = "BR-02";
+    [SerializeField] private string trainingGoalId = "LC-02";
+    [SerializeField] private string towerGoalId = "56";
+
+    internal enum EGrowthStage
+    {
+        None, Equipment, License, Training, Board, Tower, Complete
+    }
+
+    internal readonly struct GrowthGoal
+    {
+        internal readonly EGrowthStage Stage;
+        internal readonly ItemDef Equipment;
+        internal readonly LicenseDef License;
+        internal readonly QuestLetter Tower;
+        internal readonly PurchaseResult Check;
+        internal readonly UserManager User;
+
+        internal GrowthGoal(EGrowthStage _stage, UserManager _user, ItemDef _equipment = null, LicenseDef _license = null, QuestLetter _tower = null, PurchaseResult _check = null)
+        {
+            Stage = _stage;
+            User = _user;
+            Equipment = _equipment;
+            License = _license;
+            Tower = _tower;
+            Check = _check;
+        }
+    }
+
+    internal GrowthGoal GetGrowthGoal()
+    {
+        if (!IsCompleted(firstGoalId) || user.Silver < 0 || (Phase != EQuestPhase.Board && Phase != EQuestPhase.Result))
+        {
+            return default;
+        }
+        if (user.HasLicense(trainingGoalId))
+        {
+            if (!lettersById.TryGetValue(towerGoalId, out var tower))
+            {
+                return default;
+            }
+            if (IsCompleted(towerGoalId))
+            {
+                return new GrowthGoal(EGrowthStage.Complete, user, _tower: tower);
+            }
+            if (!openFields.Contains(towerGoalId))
+            {
+                return default;
+            }
+            // 정산 중에는 CheckAccept가 항상 실패한다. 게시판에서만 실제 수락 가능 여부를 판단한다.
+            if (Phase == EQuestPhase.Result)
+            {
+                return new GrowthGoal(EGrowthStage.Board, user);
+            }
+            return CheckAccept(towerGoalId).Ok ? new GrowthGoal(EGrowthStage.Tower, user, _tower: tower) : default;
+        }
+        if (!EconomyCatalog.Licenses.TryGetValue(trainingGoalId, out var license) || license.SilverPrice < 0)
+        {
+            return default;
+        }
+        if (user.OwnsLicense(trainingGoalId))
+        {
+            return new GrowthGoal(EGrowthStage.Training, user, _license: license);
+        }
+        // 판매 후에도 장부의 구매 기록은 이어하기에 남는다.
+        if (user.Has(broomGoalId) || store.Ledger.Any(_row => _row.Item == broomGoalId && _row.Key?.StartsWith("buy-", StringComparison.Ordinal) == true))
+        {
+            return new GrowthGoal(EGrowthStage.License, user, _license: license, _check: store.CheckLicense(trainingGoalId));
+        }
+        if (!EconomyCatalog.Items.TryGetValue(broomGoalId, out var broom) || broom.SilverPrice < 0 || broom.Price != 0)
+        {
+            return default;
+        }
+        return new GrowthGoal(EGrowthStage.Equipment, user, _equipment: broom, _check: store.CheckPurchase(broomGoalId));
+    }
+
     // 게시판에 붙은 의뢰서. 첫 의뢰 한 장, 그 의뢰를 뺀 나머지, 전부 순서로 늘어난다.
     // 전부 붙은 뒤에는 완료한 의뢰도 계속 다시 맡을 수 있다.
     public IReadOnlyList<QuestLetter> BoardLetters()
@@ -134,6 +211,7 @@ public sealed class QuestManager : MonoBehaviour
         {
             Current = accepted ?? letter;
             Finds = QuestValuables.ForLetter(Current, user.Progress.Ledger, Application.persistentDataPath);
+            Finds.Skip(user.PickedFinds(Current.Id));
             SetPhase(EQuestPhase.Traveling);
         }
         return result;

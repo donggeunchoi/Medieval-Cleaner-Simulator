@@ -50,13 +50,13 @@ public sealed class FirstPersonArms : MonoBehaviour
             gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, bool _palm, float _press, float _size)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, bool _palm, float _press, float _size, bool _bare)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
             fore.localRotation = foreRest;
             hand.localRotation = handRest;
-            Transform target = ActiveTarget();
+            Transform target = _bare ? BareTarget() : ActiveTarget();
             Visible = target != null;
             upper.localScale = Vector3.one * (Visible ? _size : HiddenScale);
             float upperSpan = upperLength * _size;
@@ -131,6 +131,12 @@ public sealed class FirstPersonArms : MonoBehaviour
             }
         }
 
+        // 맨손을 숨기는 씬에서는 집는 오른손만 보인다
+        private Transform BareTarget()
+        {
+            return openTarget.gameObject.activeInHierarchy ? openTarget : null;
+        }
+
         private Transform ActiveTarget()
         {
             foreach (Transform t in targets)
@@ -167,7 +173,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, hands.Arms.LeftPalm, 0f, hands.Arms.LeftSize);
-        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, hands.Arms.RightPalm, cloth.isActiveAndEnabled ? cloth.Pressure : 0f, hands.Arms.RightSize);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, hands.Arms.LeftPalm, 0f, hands.Arms.LeftSize, hands.IsGrabbing);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, hands.Arms.RightPalm, cloth.isActiveAndEnabled && !hands.IsGrabbing ? cloth.Pressure : 0f, hands.Arms.RightSize, hands.IsGrabbing);
     }
 }
