@@ -8,7 +8,7 @@ public sealed class InventoryDetailUI : MonoBehaviour
 {
     // 물품을 고르기 전에는 숨긴다
     [SerializeField] private GameObject[] content;
-    [SerializeField] private GameObject emptyHint;
+    [SerializeField] private Text emptyHint;
     [SerializeField] private Image icon;
     [SerializeField] private Text itemName;
     [SerializeField] private Text itemType;
@@ -35,8 +35,9 @@ public sealed class InventoryDetailUI : MonoBehaviour
         sellHint.SetActive(!_selling);
     }
 
-    internal void Clear()
+    internal void Clear(string _hint)
     {
+        emptyHint.text = _hint;
         SetContent(false);
         buyRow.SetActive(false);
         sellButton.interactable = false;
@@ -49,7 +50,7 @@ public sealed class InventoryDetailUI : MonoBehaviour
         itemName.text = _data.ItemName;
         bool graded = !string.IsNullOrEmpty(_data.Grade);
         itemType.text = TypeLabel(_data.ItemType) + (graded ? " · " + _data.Grade : string.Empty);
-        itemType.color = graded ? _data.GradeColor : typeColor;
+        itemType.color = graded ? Color.Lerp(_data.GradeColor, Color.black, 0.12f) : typeColor;
         description.text = _data.Description;
         quantity.text = _count + "개";
         ItemDef item = EconomyCatalog.Items[_data.ItemId];
@@ -66,6 +67,6 @@ public sealed class InventoryDetailUI : MonoBehaviour
         {
             part.SetActive(_visible);
         }
-        emptyHint.SetActive(!_visible);
+        emptyHint.gameObject.SetActive(!_visible);
     }
 }

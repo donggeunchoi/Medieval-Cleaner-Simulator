@@ -37,6 +37,11 @@ public sealed class InventorySlotUI : MonoBehaviour, IPointerClickHandler, IPoin
         icon.enabled = _data != null;
         icon.sprite = _data != null ? _data.Icon : null;
         count.text = _data != null && _data.MaxStack > 1 ? _count.ToString() : string.Empty;
+        SetSelected(_selected);
+    }
+
+    internal void SetSelected(bool _selected)
+    {
         selection.SetActive(_selected);
     }
 

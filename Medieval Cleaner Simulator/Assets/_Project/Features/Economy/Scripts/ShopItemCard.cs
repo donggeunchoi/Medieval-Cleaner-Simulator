@@ -7,7 +7,7 @@ using UnityEngine.UI;
 public sealed class ShopItemCard : MonoBehaviour
 {
     private static readonly Color AffordableColor = new Color32(0xF5, 0xC6, 0x6D, 0xFF);
-    private static readonly Color BlockedColor = new Color32(0xA8, 0x9A, 0x86, 0xFF);
+    private static readonly Color BlockedColor = new Color32(0xD8, 0xC6, 0xAC, 0xFF);
 
     [SerializeField] private string itemId;
     [SerializeField] private Button button;
