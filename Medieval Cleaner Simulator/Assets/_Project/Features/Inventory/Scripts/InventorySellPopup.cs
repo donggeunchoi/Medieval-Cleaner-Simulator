@@ -6,6 +6,7 @@ using UnityEngine.UI;
 // 판매 전에 물품과 금액을 확인한다. 한 번 열면 판매는 한 번만 알린다.
 public sealed class InventorySellPopup : MonoBehaviour
 {
+    [SerializeField] private Image itemIcon;
     [SerializeField] private Text itemName;
     [SerializeField] private Text price;
     [SerializeField] private Button cancelButton;
@@ -33,10 +34,16 @@ public sealed class InventorySellPopup : MonoBehaviour
     {
         slot = _slot;
         itemId = _data.ItemId;
+        itemIcon.sprite = _data.Icon;
         itemName.text = _data.ItemName;
         (int gold, int silver) = StoreManager.SaleValue(EconomyCatalog.Items[itemId]);
         price.text = ShopItemCard.PriceLabel(gold, silver);
         gameObject.SetActive(true);
+    }
+
+    internal bool Matches(int _slot, string _itemId)
+    {
+        return slot == _slot && itemId == _itemId;
     }
 
     internal void Close()

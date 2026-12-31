@@ -421,6 +421,42 @@ public sealed class InventoryTests
         Assert.IsFalse(panel.gameObject.activeSelf);
     }
 
+    [Test]
+    public void BagPopupBlocksShopAndRestoresInput()
+    {
+        GameObject bag = AssetDatabase.LoadAssetAtPath<GameObject>(Screen);
+        GameObject shop = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Economy/ShopScreen.prefab");
+        Assert.Greater(bag.GetComponent<Canvas>().sortingOrder, shop.GetComponent<Canvas>().sortingOrder);
+        Transform panel = bag.transform.Find("InventoryPanel");
+        var dim = (RectTransform)panel.Find("BackgroundDim");
+        Assert.AreEqual(Vector2.zero, dim.anchorMin);
+        Assert.AreEqual(Vector2.one, dim.anchorMax);
+        Assert.IsTrue(dim.GetComponent<Image>().raycastTarget);
+        Assert.AreEqual(0, dim.GetSiblingIndex());
+        var frame = (RectTransform)panel.Find("WindowFrame");
+        Assert.AreEqual(Vector2.one * 0.5f, frame.anchorMin);
+        Assert.AreEqual(frame.anchorMin, frame.anchorMax);
+        Assert.AreEqual(Vector2.zero, frame.anchoredPosition);
+        Assert.IsNotNull(frame.GetComponent<Shadow>());
+        var instance = Object.Instantiate(shop);
+        try
+        {
+            var screen = instance.GetComponent<ShopScreen>();
+            var group = instance.GetComponent<CanvasGroup>();
+            var covered = typeof(ShopScreen).GetProperty("Covered", Hidden);
+            covered.SetValue(screen, true);
+            Assert.IsFalse(group.interactable);
+            Assert.IsFalse(group.blocksRaycasts);
+            covered.SetValue(screen, false);
+            Assert.IsTrue(group.interactable);
+            Assert.IsTrue(group.blocksRaycasts);
+        }
+        finally
+        {
+            Object.DestroyImmediate(instance);
+        }
+    }
+
     [UnityTest]
     public IEnumerator KeysOpenAndCloseWhileControlsStop()
     {
@@ -541,6 +577,7 @@ public sealed class InventoryTests
         Assert.AreEqual(silver + 300, UserManager.Instance.Silver);
         Assert.AreEqual("은화  " + (silver + 300), TextAt("Header/SilverText"));
         Assert.AreEqual("보관 공간   2 / 12", TextAt("CapacityText"));
+        Assert.AreEqual(2f / Capacity, ((RectTransform)Part("CapacityText/Track/Fill")).anchorMax.x, 0.001f);
         Assert.AreEqual(1, StoreManager.Instance.Ledger.Count);
         LogAssert.NoUnexpectedReceived();
     }

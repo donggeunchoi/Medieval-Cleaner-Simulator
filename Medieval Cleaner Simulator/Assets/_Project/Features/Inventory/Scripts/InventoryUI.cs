@@ -1,5 +1,4 @@
 using System;
-using System.Linq;
 using UniRx;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -8,6 +7,8 @@ using UnityEngine.UI;
 // 소지품 가방 화면. I 키로 열면 보기만 하고, 상점 상인과 거래하며 열면 물품을 팔 수 있다.
 // I 키로 연 동안에는 이동과 청소를 멈추고 커서를 켠다. 상점에서는 상점이 이미 멈춰 두었다.
 // 물품과 재화가 바뀔 때만 다시 그린다. 수량과 판매 판단은 InventoryManager와 StoreManager가 맡는다.
+// 같은 프레임의 이동·도구 휠 입력보다 가방 키를 먼저 처리한다.
+[DefaultExecutionOrder(-50)]
 public sealed class InventoryUI : MonoBehaviour
 {
     [Serializable]
@@ -30,9 +31,11 @@ public sealed class InventoryUI : MonoBehaviour
     [Header("화면")]
     [SerializeField] private GameObject panel;
     [SerializeField] private Button closeButton;
+    [SerializeField] private Text titleText;
     [SerializeField] private Text goldText;
     [SerializeField] private Text silverText;
     [SerializeField] private Text capacityText;
+    [SerializeField] private RectTransform capacityFill;
     [SerializeField] private Category[] categories;
     [SerializeField] private Sprite normalTab;
     [SerializeField] private Sprite selectedTab;
@@ -46,6 +49,7 @@ public sealed class InventoryUI : MonoBehaviour
     [SerializeField] private Text noticeText;
     [SerializeField, Min(0.5f)] private float noticeSeconds = 2.5f;
 
+    private readonly SerialDisposable controlReturn = new SerialDisposable();
     private readonly SerialDisposable noticeTimer = new SerialDisposable();
     // 화면의 각 칸이 보여 주는 가방 칸 번호. 분류를 고르면 해당 물품을 앞에서부터 채운다
     private int[] shown;
@@ -55,6 +59,10 @@ public sealed class InventoryUI : MonoBehaviour
     private Category current;
     private int selected = None;
     private bool selling;
+    private bool ownsInput;
+    private int visibleCount;
+    private InventorySlotUI selectedView;
+    private InventorySlotUI hoveredView;
 
     public bool IsOpen => panel.activeSelf;
 
@@ -74,21 +82,43 @@ public sealed class InventoryUI : MonoBehaviour
             slot.Clicked.Subscribe(Select).AddTo(this);
             slot.Hovered.Subscribe(_hover => ShowTooltip(_hover.Slot, _hover.Inside)).AddTo(this);
         }
-        closeButton.OnClickAsObservable().Subscribe(_ => Close()).AddTo(this);
+        closeButton.OnClickAsObservable().Subscribe(_ => Back()).AddTo(this);
         detail.SellClicked.Subscribe(_ => AskSale()).AddTo(this);
         sellPopup.Confirmed.Subscribe(_sale => Sell(_sale.Slot, _sale.ItemId)).AddTo(this);
         user.Changed.Where(_ => IsOpen).Subscribe(_ => Refresh()).AddTo(this);
         inventory.Rejected.Subscribe(ShowNotice).AddTo(this);
-        shop.BagRequested.Where(_ => !IsOpen).Subscribe(_ => OpenForSale()).AddTo(this);
+        shop.BagRequested.Where(_ => isActiveAndEnabled && !IsOpen && !ownsInput).Subscribe(_ => OpenForSale()).AddTo(this);
+    }
+
+    private void OnDisable()
+    {
+        controlReturn.Disposable = null;
+        if (!ownsInput)
+        {
+            return;
+        }
+        HidePanel();
+        ReturnControls();
     }
 
     private void OnDestroy()
     {
+        controlReturn.Dispose();
         noticeTimer.Dispose();
     }
 
     private void Update()
     {
+        // 다른 화면의 지연된 조작 복귀가 겹쳐도 팝업 아래에서 움직이거나 휠을 열 수 없다.
+        if (IsOpen && selling && !shop.IsOpen)
+        {
+            Close();
+            return;
+        }
+        if (IsOpen || shop.IsOpen)
+        {
+            BlockPlayerInput();
+        }
         Keyboard keys = Keyboard.current;
         if (keys == null)
         {
@@ -103,11 +133,7 @@ public sealed class InventoryUI : MonoBehaviour
             }
             return;
         }
-        if (toggle)
-        {
-            Close();
-        }
-        else if (keys.escapeKey.wasPressedThisFrame)
+        if (toggle || keys.escapeKey.wasPressedThisFrame)
         {
             Back();
         }
@@ -116,27 +142,42 @@ public sealed class InventoryUI : MonoBehaviour
     // 상점, 의뢰서, 일시정지, 이동 연출은 모두 조작을 꺼 두므로 그때는 열지 않는다
     private bool CanOpen()
     {
-        return movement.enabled && hands.CanOpenScreen;
+        return !ownsInput && !shop.IsOpen && movement.enabled && hands.CanOpenScreen;
+    }
+
+    private void BlockPlayerInput()
+    {
+        if (movement.enabled)
+        {
+            movement.enabled = false;
+        }
+        if (hands.enabled)
+        {
+            hands.enabled = false;
+        }
     }
 
     private void Open()
     {
-        movement.enabled = false;
-        hands.enabled = false;
+        BlockPlayerInput();
         Show(false);
     }
 
-    // 상점 화면은 뒤에 그대로 두고 Esc만 가방이 받는다
+    // 상점 화면은 뒤에 그대로 두고 가방만 입력을 받는다
     private void OpenForSale()
     {
+        BlockPlayerInput();
         shop.Covered = true;
         Show(true);
     }
 
     private void Show(bool _selling)
     {
+        ownsInput = true;
         selling = _selling;
+        titleText.text = selling ? "소지품 가방 · 판매" : "소지품 가방";
         selected = None;
+        selectedView = null;
         detail.SetSelling(selling);
         sellPopup.Close();
         tooltip.Hide();
@@ -157,62 +198,123 @@ public sealed class InventoryUI : MonoBehaviour
     // 화면을 닫은 Esc가 일시정지 메뉴를 열거나 상점까지 닫지 않도록 다음 프레임에 되돌린다
     private void Close()
     {
+        if (!IsOpen)
+        {
+            return;
+        }
+        HidePanel();
+        controlReturn.Disposable = Observable.NextFrame().Subscribe(_ => ReturnControls());
+    }
+
+    private void HidePanel()
+    {
         sellPopup.Close();
+        noticeTimer.Disposable = null;
+        notice.SetActive(false);
+        hoveredView = null;
         tooltip.Hide();
         panel.SetActive(false);
-        Observable.NextFrame().Subscribe(_ => ReturnControls()).AddTo(this);
     }
 
     private void ReturnControls()
     {
-        if (selling)
+        if (!ownsInput)
         {
-            shop.Covered = false;
             return;
         }
-        hands.enabled = true;
-        movement.enabled = true;
+        ownsInput = false;
+        if (selling)
+        {
+            if (shop != null)
+            {
+                shop.Covered = false;
+            }
+            return;
+        }
+        if (shop != null && !shop.IsOpen && hands != null && movement != null && gameObject.scene.isLoaded)
+        {
+            hands.enabled = true;
+            movement.enabled = true;
+        }
     }
 
     private void ShowCategory(Category _category)
     {
+        if (sellPopup.IsOpen)
+        {
+            return;
+        }
         current = _category;
         foreach (Category category in categories)
         {
             category.frame.sprite = category == _category ? selectedTab : normalTab;
         }
-        if (selected != None && !Matches(selected))
-        {
-            selected = None;
-        }
         Refresh();
-    }
-
-    private bool Matches(int _index)
-    {
-        InventorySlot slot = inventory.SlotAt(_index);
-        return !current.filters || (!slot.IsEmpty && inventory.DataOf(slot.ItemId).ItemType == current.kind);
     }
 
     private void Refresh()
     {
-        if (selected != None && inventory.SlotAt(selected).IsEmpty)
+        goldText.text = "금화  " + user.Gold;
+        silverText.text = "은화  " + user.Silver;
+        int used = inventory.Used;
+        capacityText.text = $"보관 공간   {used} / {inventory.Capacity}";
+        capacityFill.anchorMax = new Vector2((float)used / inventory.Capacity, 1f);
+
+        // 전체 탭은 빈칸을 보존하고, 분류 탭에서만 일치하는 항목을 앞으로 모은다.
+        int next = 0;
+        visibleCount = 0;
+        selectedView = null;
+        for (int index = 0; index < inventory.Capacity; index++)
+        {
+            InventorySlot slot = inventory.SlotAt(index);
+            InventoryItemData data = slot.IsEmpty ? null : inventory.DataOf(slot.ItemId);
+            if (current.filters && (data == null || data.ItemType != current.kind))
+            {
+                continue;
+            }
+            if (data != null)
+            {
+                visibleCount++;
+            }
+            bool chosen = data != null && selected == index;
+            if (chosen)
+            {
+                selectedView = slots[next];
+            }
+            shown[next] = data == null ? None : index;
+            slots[next].Show(data, slot.Count, chosen);
+            next++;
+        }
+        for (; next < slots.Length; next++)
+        {
+            shown[next] = None;
+            slots[next].Show(null, 0, false);
+        }
+        if (selectedView == null)
         {
             selected = None;
         }
-        goldText.text = "금화  " + user.Gold;
-        silverText.text = "은화  " + user.Silver;
-        capacityText.text = $"보관 공간   {inventory.Used} / {inventory.Capacity}";
-        int[] matching = Enumerable.Range(0, inventory.Capacity).Where(Matches).ToArray();
-        for (int i = 0; i < slots.Length; i++)
+        if (sellPopup.IsOpen && (selected == None || !sellPopup.Matches(selected, inventory.SlotAt(selected).ItemId)))
         {
-            shown[i] = i < matching.Length ? matching[i] : None;
-            InventorySlot slot = shown[i] == None ? default : inventory.SlotAt(shown[i]);
-            slots[i].Show(slot.IsEmpty ? null : inventory.DataOf(slot.ItemId), slot.Count, shown[i] != None && shown[i] == selected);
+            sellPopup.Close();
         }
+        RefreshDetail();
+        if (hoveredView != null)
+        {
+            ShowTooltip(hoveredView, true);
+        }
+    }
+
+    private void RefreshDetail()
+    {
         if (selected == None)
         {
-            detail.Clear();
+            string hint = selling ? "판매할 물품을 선택하세요" : "물품을 선택하면\n자세한 내용이 표시됩니다";
+            if (visibleCount == 0)
+            {
+                hint = current.filters ? "이 분류에 물품이 없습니다" : "가방이 비어 있습니다";
+            }
+            detail.Clear(hint);
             return;
         }
         InventorySlot item = inventory.SlotAt(selected);
@@ -222,25 +324,34 @@ public sealed class InventoryUI : MonoBehaviour
     private void Select(InventorySlotUI _slot)
     {
         int index = shown[Array.IndexOf(slots, _slot)];
-        selected = index == None || inventory.SlotAt(index).IsEmpty ? None : index;
-        Refresh();
+        if (!IsOpen || index == None || index == selected || sellPopup.IsOpen)
+        {
+            return;
+        }
+        selectedView?.SetSelected(false);
+        selected = index;
+        selectedView = _slot;
+        selectedView.SetSelected(true);
+        RefreshDetail();
     }
 
     private void ShowTooltip(InventorySlotUI _slot, bool _inside)
     {
+        hoveredView = _inside ? _slot : null;
         int index = shown[Array.IndexOf(slots, _slot)];
-        if (!_inside || index == None || inventory.SlotAt(index).IsEmpty)
+        if (!_inside || index == None || sellPopup.IsOpen)
         {
             tooltip.Hide();
             return;
         }
-        tooltip.Show(inventory.DataOf(inventory.SlotAt(index).ItemId).ItemName, _slot.transform);
+        tooltip.Show(inventory.DataOf(inventory.SlotAt(index).ItemId).ItemName);
     }
 
     private void AskSale()
     {
-        if (selling && selected != None && !sellPopup.IsOpen && store.CanSell(inventory.SlotAt(selected).ItemId))
+        if (IsOpen && selling && shop.IsOpen && shop.Covered && selected != None && !sellPopup.IsOpen && store.CanSell(inventory.SlotAt(selected).ItemId))
         {
+            tooltip.Hide();
             sellPopup.Open(selected, inventory.DataOf(inventory.SlotAt(selected).ItemId));
         }
     }
@@ -255,7 +366,7 @@ public sealed class InventoryUI : MonoBehaviour
 
     private void ShowNotice(string _message)
     {
-        noticeText.text = _message;
+        noticeText.text = user.SavePending ? _message + " · 저장 대기" : _message;
         notice.SetActive(true);
         noticeTimer.Disposable = Observable.Timer(TimeSpan.FromSeconds(noticeSeconds), Scheduler.MainThreadIgnoreTimeScale).Subscribe(_ => notice.SetActive(false));
     }
