@@ -54,14 +54,14 @@
 
 - 새 오염 종류는 만들지 않았다. 손잡이의 흙은 RobeMud, 문턱의 진흙은 StallMud에 새 모델을 입혔고, 흙물은 기존 걷기 기능(PullAway)을 쓴다.
 - 지도는 아래층과 침실 두 장이 높이에 따라 바뀐다.
-- 의뢰 67번은 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 조경 목표만 `QuestOptionalLandscaping.csv`에 있다.
+- 의뢰 67번은 집 게시판 다섯째 장에서 받는다. [현장 연결](work-cycle.md#순례자-숙소와-부두-계량소-연결) 조경 목표는 `QuestOptionalLandscaping.csv`에 있다.
 
 ## 에셋
 
 - VARCO 3D 12개: 신발장 벤치, 망토 걸이, 숙소지기 책상, 발 씻는 돌 대야, 긴 식탁, 조개 벽난로, 순례자 침대, 제단, 길가 성소, 수프 조리대, 순례자 짐, 순례길 지도판.
 - Blender: 건물과 종탑, 계단, 돌 문턱, 지팡이 6종과 받침통, 신발 흙긁개, 간판, 쉼터와 화단, 라벤더, 순례길과 언덕.
 - 재사용: 항구 여관, 뱃사공 오두막, 자수 공방, 기사 훈련장, 수도원 양봉장 등의 가구와 기존 재질. 원본은 바꾸지 않았다.
-- 새 파일은 `Art/House/PilgrimHostel`, `Prefabs/Art/House/PilgrimHostel`, `Scenes/TestScenes/PilgrimHostel_Test`에 있다. 오염 모델은 `Art/Quests/Star3/67`, 오염 프리팹은 `Prefabs/Art/67`, 현장 프리팹은 `Prefabs/Quest/PilgrimHostelField`다. Main 씬과 게시판에는 연결하지 않았고 빌드 목록에도 없다.
+- 새 파일은 `Art/House/PilgrimHostel`, `Prefabs/Art/House/PilgrimHostel`, `Scenes/TestScenes/PilgrimHostel_Test`에 있다. 오염 모델은 `Art/Quests/Star3/67`, 오염 프리팹은 `Prefabs/Art/67`, 현장 프리팹은 `Prefabs/Quest/PilgrimHostelField`다. 현장 프리팹은 2026-12-31 Main 씬과 게시판에 연결했다. [현장 연결](work-cycle.md#순례자-숙소와-부두-계량소-연결) 테스트 씬은 빌드 목록에 없다.
 
 ## 확인 방법
 
