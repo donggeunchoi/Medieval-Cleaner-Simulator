@@ -5,20 +5,18 @@ using System.Linq;
 // 정산 전까지는 장부나 소지품을 바꾸지 않는다. 같은 의뢰의 정산 횟수가 늘어야 다음 추첨이 열린다.
 internal sealed class QuestValuables
 {
-    private static readonly (string name, int silver, int reputation, int weight)[] items =
+    // 이름과 판매가는 가방에서도 쓰므로 ValuableData.csv에서 읽는다. 일반부터 전설 순서다.
+    private static readonly (string id, int reputation, int weight)[] items =
     {
-        ("왕실 문장 금화", 10, 1, 50),
-        ("비밀 금고 열쇠", 60, 2, 25),
-        ("사파이어 브로치", 180, 4, 15),
-        ("에메랄드 펜던트", 300, 7, 7),
-        ("귀족의 루비 반지", 500, 10, 3)
+        ("VA-01", 1, 50),
+        ("VA-02", 2, 25),
+        ("VA-03", 4, 15),
+        ("VA-04", 7, 7),
+        ("VA-05", 10, 3)
     };
 
-    // 0, 1, 2개까지의 누적 백분율. 나머지는 3개.
-    private static readonly (int none, int one, int two)[] limits =
-    {
-        (90, 100, 100), (80, 100, 100), (70, 95, 100), (60, 90, 100), (50, 85, 98)
-    };
+    // 1~5성 의뢰에서 귀중품을 발견할 확률(%). 한 의뢰에 최대 하나다.
+    private static readonly int[] findChances = { 5, 10, 15, 20, 25 };
 
     private readonly int[] tiers;
     private readonly int[] slots;
@@ -26,12 +24,13 @@ internal sealed class QuestValuables
     private readonly int positionSeed;
     internal int Count => tiers.Length;
     internal int Found { get; private set; }
-    internal int Silver { get; private set; }
     internal int Reputation { get; private set; }
     internal string Names { get; private set; } = "";
-    internal string Choice => $"[E] 판매 +{Silver}은화   [G] 반환 평판 +{Reputation}";
-    internal bool Returning { get; set; }
-    internal string Receipt => Returning ? $"반환 · 평판 +{Reputation}" : $"판매 · {Silver}은화";
+    internal string Choice => $"[E] 가방에 담기   [G] 반환 평판 +{Reputation}";
+    internal EFindSettlement Settlement { get; set; }
+    private readonly List<string> foundIds = new List<string>();
+    internal IReadOnlyCollection<string> FoundIds => foundIds;
+    internal string Receipt => Settlement == EFindSettlement.Return ? $"반환 · 평판 +{Reputation}" : "가방에 보관";
 
     internal static QuestValuables ForLetter(QuestLetter _letter, IEnumerable<LedgerRow> _ledger, string _profile)
     {
@@ -47,42 +46,29 @@ internal sealed class QuestValuables
 
     internal QuestValuables(int _level, int _seed)
     {
-        int level = Math.Clamp(_level, 1, items.Length);
+        int level = Math.Clamp(_level, 1, findChances.Length);
         var random = new Random(_seed);
-        var limit = limits[level - 1];
-        int roll = random.Next(100);
-        int count = roll < limit.none ? 0 : roll < limit.one ? 1 : roll < limit.two ? 2 : 3;
+        int count = random.Next(100) < findChances[level - 1] ? 1 : 0;
         tiers = new int[count];
         found = new bool[count];
         slots = new int[count];
         positionSeed = random.Next();
-        if (count == 0)
-        {
-            return;
-        }
-
-        // 현재 등급에서 가능한 가중치만 합산한다. 일반만 중복되며 영웅과 전설은 한 자리를 공유한다.
-        int[] weights = items.Select(_item => _item.weight).ToArray();
-        int total = weights.Take(level).Sum();
         for (int i = 0; i < count; i++)
         {
-            int pick = random.Next(total);
-            int tier = 0;
-            while (pick >= weights[tier])
-            {
-                pick -= weights[tier++];
-            }
-            tiers[i] = tier;
-            if (tier >= 3)
-            {
-                level = 3;
-            }
-            else if (tier > 0)
-            {
-                weights[tier] = 0;
-            }
-            total = weights.Take(level).Sum();
+            tiers[i] = PickTier(random);
         }
+    }
+
+    // 어떤 물건인지는 의뢰 난이도와 관계없이 가중치로만 정한다
+    private static int PickTier(Random _random)
+    {
+        int pick = _random.Next(items.Sum(_item => _item.weight));
+        int tier = 0;
+        while (pick >= items[tier].weight)
+        {
+            pick -= items[tier++].weight;
+        }
+        return tier;
     }
 
     internal void Place(int _capacity)
@@ -108,11 +94,12 @@ internal sealed class QuestValuables
             }
             found[i] = true;
             var item = items[tiers[i]];
-            Names += (Found == 0 ? "" : ", ") + item.name;
+            ItemDef goods = EconomyCatalog.Items[item.id];
+            Names += (Found == 0 ? "" : ", ") + goods.Name;
             Found++;
-            Silver += item.silver;
+            foundIds.Add(item.id);
             Reputation += item.reputation;
-            latest = item.name;
+            latest = goods.Name;
         }
         return latest;
     }

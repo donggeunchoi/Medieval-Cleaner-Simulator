@@ -90,10 +90,10 @@ public sealed class UserProgressTests
         int before = user.Silver;
         int reputation = user.Reputation;
         var type = typeof(QuestManager).Assembly.GetType("QuestValuables");
-        // 1성 의뢰에서 금화가 나온 상태를 고정한다. 실제 배치 지점의 완료 전후를 각각 검사한다.
+        // 금화 하나가 나온 상태를 고정한다. 실제 배치 지점의 완료 전후를 각각 검사한다.
         var make = type.GetConstructor(hidden, null, new[] { typeof(int), typeof(int) }, null);
         var plan = Enumerable.Range(0, 200).Select(_seed => make.Invoke(new object[] { 1, _seed }))
-            .First(_p => (int)type.GetProperty("Count", hidden).GetValue(_p) == 1);
+            .First(_p => ((int[])type.GetField("tiers", hidden).GetValue(_p)).SequenceEqual(new[] { 0 }));
         typeof(QuestManager).GetProperty("Finds", hidden).SetValue(quest, plan);
         var instance = UnityEngine.Object.Instantiate(Resources.Load<GameObject>("QuestFields/Field13"));
         try
@@ -111,11 +111,12 @@ public sealed class UserProgressTests
             Assert.IsFalse(quest.Settle().Ok);
             Assert.AreEqual(before, user.Silver);
             Assert.IsTrue(quest.ReportFieldClean());
-            type.GetProperty("Returning", hidden).SetValue(plan, _return);
+            type.GetProperty("Settlement", hidden).SetValue(plan, _return ? EFindSettlement.Return : EFindSettlement.Keep);
             Assert.IsTrue(quest.Settle().Ok);
             Assert.IsFalse(quest.Settle().Ok);
             Open();
-            Assert.AreEqual(before + 15 + (_return ? 0 : 10), user.Silver);
+            Assert.AreEqual(before + 15, user.Silver);
+            Assert.AreEqual(_return ? 0 : 1, user.CountOf("VA-01"));
             Assert.AreEqual(reputation + (_return ? 1 : 0), user.Reputation);
             Assert.AreEqual(2, store.Ledger.Count);
             Assert.AreEqual(store.Ledger[0].Key, store.Ledger[1].Key);
@@ -210,7 +211,7 @@ public sealed class UserProgressTests
         Open();
         Assert.AreEqual(25d, user.GetEXP());
         user.AddEXP(2d);
-        Assert.AreEqual(2, (int)XElement.Load(path).Attribute("schemaVersion"));
+        Assert.AreEqual(3, (int)XElement.Load(path).Attribute("schemaVersion"));
         Assert.AreEqual(1, (int)XElement.Load(path + ".bak").Attribute("schemaVersion"));
         Open();
         Assert.AreEqual(27d, user.GetEXP());

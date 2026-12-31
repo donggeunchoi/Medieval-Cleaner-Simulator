@@ -14,6 +14,8 @@ public sealed class StoreManager : MonoBehaviour
     [SerializeField] private UserManager user;
     [SerializeField] private TextAsset shopData;
     [SerializeField] private TextAsset licenseData;
+    [SerializeField] private TextAsset valuableData;
+    [SerializeField] private InventoryManager inventory;
     [SerializeField] private QuestManager quest;
 
     // 판매가는 구매가의 절반이고 소수점은 버린다
@@ -64,6 +66,7 @@ public sealed class StoreManager : MonoBehaviour
     public void StartNewGame()
     {
         EconomyCatalog.LoadLicenses(licenseData.text);
+        EconomyCatalog.LoadValuables(valuableData.text);
         EconomyCatalog.LoadShop(shopData.text);
         UserProgress next = user.PrepareNewGame();
         settled.Clear();
@@ -76,10 +79,10 @@ public sealed class StoreManager : MonoBehaviour
 
     // ---------- 상점 ----------
 
-    // 검사 순서: 장소, 소유 한도, 자격, 보관 칸, 금화, 은화
+    // 검사 순서: 장소, 소유 한도, 자격, 보관 칸(소모품은 가방 칸), 금화, 은화
     public PurchaseResult CheckPurchase(string _itemId)
     {
-        if (string.IsNullOrEmpty(_itemId) || !EconomyCatalog.Items.TryGetValue(_itemId, out ItemDef item))
+        if (string.IsNullOrEmpty(_itemId) || !EconomyCatalog.Items.TryGetValue(_itemId, out ItemDef item) || item.Kind == EItemKind.Valuable)
         {
             return Reject(EPurchaseFailReason.NotReady, "상품 정보를 확인할 수 없습니다");
         }
@@ -97,8 +100,11 @@ public sealed class StoreManager : MonoBehaviour
         {
             return Reject(EPurchaseFailReason.License, EconomyCatalog.Licenses[item.License].Name + " 자격 필요");
         }
-        bool usesDepot = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
-        if (usesDepot && user.CountOf(_itemId) == 0 && user.DepotUsed >= user.DepotCapacity)
+        if (item.Kind == EItemKind.Consumable && !inventory.CanAdd(_itemId))
+        {
+            return Reject(EPurchaseFailReason.Storage, InventoryManager.FullMessage);
+        }
+        if (item.Kind == EItemKind.Equipment && user.CountOf(_itemId) == 0 && user.DepotUsed >= user.DepotCapacity)
         {
             return Reject(EPurchaseFailReason.Storage, "거점 보관 칸 부족 (" + user.DepotUsed + "/" + user.DepotCapacity + ")");
         }
@@ -132,7 +138,14 @@ public sealed class StoreManager : MonoBehaviour
         {
             return CheckPurchase(_itemId);
         }
-        user.ApplyPurchase(item);
+        if (item.Kind == EItemKind.Consumable)
+        {
+            inventory.Add(_itemId, 1);
+        }
+        else
+        {
+            user.ApplyPurchase(item);
+        }
         string key = "buy-" + user.Progress.NextPurchase;
         if (result.Price > 0 || result.SilverPrice == 0)
         {
@@ -148,15 +161,15 @@ public sealed class StoreManager : MonoBehaviour
         return result;
     }
 
-    // 보유한 장비와 소모품만 되판다. 기본 지급품, 확장, 가구는 팔 수 없다.
+    // 보유한 장비, 소모품, 귀중품만 거점에서 판다. 기본 지급품, 확장, 가구는 팔 수 없다.
     public bool CanSell(string _itemId)
     {
         if (string.IsNullOrEmpty(_itemId) || !EconomyCatalog.Items.TryGetValue(_itemId, out ItemDef item))
         {
             return false;
         }
-        bool sellable = item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable;
-        if (Phase != EContractPhase.Base || !sellable || item.Starter || user.CountOf(_itemId) == 0)
+        bool sellable = item.Kind == EItemKind.Equipment || (inventory.DataOf(_itemId)?.CanSell ?? false);
+        if (!AtBase || !sellable || item.Starter || user.CountOf(_itemId) == 0)
         {
             return false;
         }
@@ -164,12 +177,31 @@ public sealed class StoreManager : MonoBehaviour
         return gold <= int.MaxValue - user.Gold && silver <= int.MaxValue - user.Silver;
     }
 
+    // 의뢰 현장에 나가 있는 동안은 거점이 아니다
+    internal bool AtBase => Phase == EContractPhase.Base && quest.Phase == EQuestPhase.Board;
+
+    // 귀중품은 사는 값이 없어 자료에 적은 판매가를 그대로 준다
     public static (int Gold, int Silver) SaleValue(ItemDef _item)
     {
+        if (_item.Kind == EItemKind.Valuable)
+        {
+            return (_item.Price, _item.SilverPrice);
+        }
         return (_item.Price / SaleDivisor, _item.SilverPrice / SaleDivisor);
     }
 
     public bool Sell(string _itemId)
+    {
+        return Sell(_itemId, null);
+    }
+
+    // 가방에서 고른 칸의 물품 한 개를 판다. 확인하는 사이 그 칸의 물품이 바뀌었으면 팔지 않는다.
+    internal bool SellSlot(int _slot, string _itemId)
+    {
+        return inventory.SlotAt(_slot).ItemId == _itemId && Sell(_itemId, _slot);
+    }
+
+    private bool Sell(string _itemId, int? _slot)
     {
         if (!CanSell(_itemId))
         {
@@ -187,7 +219,7 @@ public sealed class StoreManager : MonoBehaviour
         {
             ledger.Add(CreateRow(key, gold > 0 ? 2 : 1, Day, _itemId, ECurrency.Silver, user.Silver, silver, 0, note));
         }
-        user.ApplySale(_itemId, gold, silver);
+        user.ApplySale(_itemId, _slot, gold, silver);
         user.Progress.NextSale++;
         NotifyChanged();
         return true;
@@ -524,27 +556,34 @@ public sealed class StoreManager : MonoBehaviour
             return result;
         }
         QuestValuables finds = quest.Finds;
-        int silver = finds != null && !finds.Returning ? finds.Silver : 0;
-        int reputation = finds != null && finds.Returning ? finds.Reputation : 0;
-        if (!user.CanApplyQuestReward(letter, silver, reputation))
+        bool keeping = finds != null && finds.Settlement == EFindSettlement.Keep;
+        int reputation = finds != null && finds.Settlement == EFindSettlement.Return ? finds.Reputation : 0;
+        if (!user.CanApplyQuestReward(letter, reputation))
         {
             result.Errors.Add("보상 수량이 허용 범위를 벗어났습니다");
             return result;
         }
-        if (!quest.TryFinish(letter))
+        if (quest.Phase != EQuestPhase.Ready || quest.Current != letter)
         {
             result.Errors.Add("아직 완료할 수 없는 의뢰입니다");
             return result;
         }
+        // 가방이 모자라면 의뢰를 끝내지 않아 찾은 물건이 현장에 그대로 남는다.
+        if (keeping && !inventory.AddAll(finds.FoundIds))
+        {
+            result.Errors.Add(InventoryManager.FullMessage);
+            return result;
+        }
+        quest.TryFinish(letter);
         int before = user.Silver;
         int previousReputation = user.GetReputation();
-        user.ApplyQuestReward(letter, silver, reputation);
+        user.ApplyQuestReward(letter, reputation);
         int reputationDelta = user.GetReputation() - previousReputation - reputation;
         string key = "quest-" + user.Progress.NextQuest;
         ledger.Add(CreateRow(key, 1, Day, letter.Id, ECurrency.Silver, before, letter.RewardSilver, reputationDelta, letter.Title));
         if (finds != null && finds.Found > 0)
         {
-            ledger.Add(CreateRow(key, 2, Day, letter.Id, ECurrency.Silver, before + letter.RewardSilver, silver, reputation, finds.Names + " · " + finds.Receipt));
+            ledger.Add(CreateRow(key, 2, Day, letter.Id, ECurrency.Silver, before + letter.RewardSilver, 0, reputation, finds.Names + " · " + finds.Receipt));
         }
         user.Progress.NextQuest++;
         quest.NotifyProgress();

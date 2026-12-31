@@ -7,6 +7,9 @@ using System.Xml.Linq;
 // 데이터 파일에는 콘텐츠 ID를 기록하고 의뢰 본문과 가격은 현재 카탈로그에서 다시 읽는다.
 internal sealed class UserProgress
 {
+    // 가방 칸을 따로 기록하기 시작한 저장 형식
+    internal const int InventoryVersion = 3;
+
     internal int Gold { get; set; }
     internal int Silver { get; set; }
     internal int Reputation { get; set; }
@@ -15,6 +18,8 @@ internal sealed class UserProgress
     internal int DepotLevel { get; set; }
     internal bool HasCart { get; set; }
     internal Dictionary<string, int> Items { get; } = new Dictionary<string, int>();
+    // 소모품과 귀중품. 장비를 담는 Items와 겹치지 않는다
+    internal InventorySlots Inventory { get; } = new InventorySlots();
     internal Dictionary<string, int?> Furniture { get; } = new Dictionary<string, int?>();
     internal Dictionary<string, HashSet<int>> Trainings { get; } = new Dictionary<string, HashSet<int>>();
     internal HashSet<string> Licenses { get; } = new HashSet<string>();
@@ -47,6 +52,7 @@ internal sealed class UserProgress
             new XElement("completed", Completed.Select(_id => new XElement("id", _id))),
             new XElement("ledger", Ledger.Select(EncodeRow)),
             new XElement("items", Items.Select(_item => new XElement("item", new XAttribute("id", _item.Key), new XAttribute("count", _item.Value)))),
+            new XElement("inventory", Enumerable.Range(0, InventorySlots.Capacity).Where(_index => !Inventory[_index].IsEmpty).Select(_index => new XElement("slot", new XAttribute("index", _index), new XAttribute("id", Inventory[_index].ItemId), new XAttribute("count", Inventory[_index].Count)))),
             new XElement("furniture", Furniture.Select(_item => new XElement("item", new XAttribute("id", _item.Key), new XAttribute("cell", _item.Value ?? -1)))),
             new XElement("training", Trainings.Select(_course => new XElement("course", new XAttribute("id", _course.Key), _course.Value.Select(_step => new XElement("step", _step))))),
             new XElement("licenses", Licenses.Select(_id => new XElement("id", _id))),
@@ -78,7 +84,24 @@ internal sealed class UserProgress
             int count = (int)entry.Attribute("count");
             Require(EconomyCatalog.Items.TryGetValue(id, out ItemDef item) && (item.Kind == EItemKind.Equipment || item.Kind == EItemKind.Consumable) && count >= 0, "물품");
             Require(count <= (item.Kind == EItemKind.Consumable ? EconomyConfig.CleanerStack : 1), "보유 한도");
-            result.Items.Add(id, count);
+            if (item.Kind == EItemKind.Equipment)
+            {
+                result.Items.Add(id, count);
+                continue;
+            }
+            // 형식 2까지는 소모품을 장비와 함께 적었다. 한 번 가방으로 옮기면 다음 저장부터 inventory에만 적는다.
+            Require(_version < InventoryVersion && result.Inventory.CountOf(id) == 0, "소모품 위치");
+            Require(count == 0 || result.Inventory.TryAdd(id, count, EconomyConfig.CleanerStack), "소모품 이전");
+        }
+        if (_version >= InventoryVersion)
+        {
+            foreach (XElement entry in Entries(_node, "inventory", "slot"))
+            {
+                string id = (string)entry.Attribute("id");
+                int count = (int)entry.Attribute("count");
+                Require(id != null && EconomyCatalog.Items.TryGetValue(id, out ItemDef item) && (item.Kind == EItemKind.Consumable || (item.Kind == EItemKind.Valuable && count == 1)), "가방 물품");
+                Require(result.Inventory.Restore((int)entry.Attribute("index"), id, count), "가방 칸");
+            }
         }
         Require(result.Items.Count(_pair => _pair.Value > 0) <= EconomyConfig.DepotSlots[result.DepotLevel], "거점 보관 칸");
         HashSet<int> occupied = new HashSet<int>();
