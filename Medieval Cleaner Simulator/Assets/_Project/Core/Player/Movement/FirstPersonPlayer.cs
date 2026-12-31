@@ -14,6 +14,10 @@ public sealed class FirstPersonPlayer : MonoBehaviour
     [SerializeField, Min(0.01f)] private float crouchSeconds = 0.3f;
     [SerializeField, Min(0f)] private float sensitivity = 1f;
     [SerializeField, Range(0f, 89f)] private float pitchLimit = 80f;
+    // 작업하는 손 쪽으로 돌리는 비율과 걸리는 시간. 이보다 옆에 있는 것은 끝까지 따라가지 않는다
+    [SerializeField, Range(0f, 1f)] private float glanceShare = 0.6f;
+    [SerializeField, Min(0.05f)] private float glanceSeconds = 0.5f;
+    [SerializeField, Range(0f, 90f)] private float glanceLimit = 60f;
 
     internal event System.Action EscapeRequested;
     internal float LookSensitivity
@@ -28,6 +32,8 @@ public sealed class FirstPersonPlayer : MonoBehaviour
     private Transform view;
     private PlayerHands hands;
     private float pitch;
+    private float glanceBlend;
+    private Vector3 glancePoint;
     private bool waitingForRelease;
     private bool crouching;
     private bool wantsCrouch;
@@ -95,6 +101,10 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 
     private void Update()
     {
+        if (hands != null)
+        {
+            hands.HandLook = Vector2.zero;
+        }
         if (!Application.isFocused)
         {
             return;
@@ -139,6 +149,15 @@ public sealed class FirstPersonPlayer : MonoBehaviour
             return;
         }
 
+        if (hands != null && hands.Assembly.Active)
+        {
+            hands.HandLook = look * sensitivity;
+            hands.Assembly.Tick(look * sensitivity, escape || openWheel);
+            hands.Arms.Move(Vector3.zero, true, crouching, runSpeed);
+            waitingForRelease = true;
+            return;
+        }
+
         if (escape)
         {
             // 상점이나 의뢰서를 닫은 키로 메뉴가 다시 열리지 않게 한다.
@@ -172,10 +191,40 @@ public sealed class FirstPersonPlayer : MonoBehaviour
             return;
         }
 
+        if (hands != null && hands.HoldsView)
+        {
+            hands.HandLook = look * sensitivity;
+            waitingForRelease = true;
+            Move(Vector2.zero, false, false);
+            return;
+        }
+
         waitingForRelease = waitingForRelease && (forward || back || left || right || run);
         Vector2 move = new Vector2((right ? 1 : 0) - (left ? 1 : 0), (forward ? 1 : 0) - (back ? 1 : 0));
         ApplyLook(look);
         Move(waitingForRelease ? Vector2.zero : move, run, toggleCrouch && !waitingForRelease);
+    }
+
+    // 풀무질처럼 손이 화면 밖에서 움직이는 작업은 그쪽으로 시점을 조금 돌린다. 몸과 조준 방향은 그대로다
+    private void TurnToGlance()
+    {
+        if (hands == null || (!hands.Glance.HasValue && glanceBlend <= 0f))
+        {
+            return;
+        }
+        if (hands.Glance.HasValue)
+        {
+            glancePoint = hands.Glance.Value;
+        }
+        glanceBlend = Mathf.MoveTowards(glanceBlend, hands.Glance.HasValue ? 1f : 0f, Time.deltaTime / glanceSeconds);
+        Vector3 offset = transform.InverseTransformPoint(glancePoint) - view.localPosition;
+        float distance = new Vector2(offset.x, offset.z).magnitude;
+        float share = glanceShare * Mathf.SmoothStep(0f, 1f, glanceBlend);
+        float yaw = Mathf.Clamp(Mathf.Atan2(offset.x, offset.z) * Mathf.Rad2Deg, -glanceLimit, glanceLimit) * share;
+        float tilt = Mathf.Lerp(pitch, Mathf.Atan2(-offset.y, distance) * Mathf.Rad2Deg, share);
+        Quaternion straight = Quaternion.Euler(pitch, 0f, 0f);
+        view.localRotation = Quaternion.Euler(tilt, yaw, 0f);
+        hands.GlanceTurn = Quaternion.Inverse(straight) * view.localRotation;
     }
 
     private void ApplyLook(Vector2 _look)
@@ -267,13 +316,14 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         }
 
         // 낮은 천장 아래에서는 일어서기 요청을 유지한다.
-        if (scrubbing != (hands != null && hands.ScrubbingFloor))
+        if (scrubbing != (hands != null && hands.WorksLow))
         {
             scrubbing = !scrubbing;
             keepAim = true;
         }
         SetCrouching(wantsCrouch || scrubbing);
         EaseView();
+        TurnToGlance();
         float speed = crouching ? crouchSpeed : (_run ? runSpeed : walkSpeed);
         Vector2 direction = Vector2.ClampMagnitude(_input, 1f);
         Vector3 velocity = (transform.right * direction.x + transform.forward * direction.y) * speed;

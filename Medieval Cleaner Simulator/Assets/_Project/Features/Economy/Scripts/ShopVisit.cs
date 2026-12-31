@@ -44,8 +44,14 @@ public sealed class ShopVisit : MonoBehaviour
         movement.enabled = true;
         if (pending != null)
         {
-            entrance.EnterTraining(pending);
+            StartTraining(pending);
         }
+    }
+
+    internal void StartTraining(string _licenseId)
+    {
+        pending = _licenseId;
+        entrance.EnterTraining(_licenseId);
     }
 
     private void Update()

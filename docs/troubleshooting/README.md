@@ -4,6 +4,7 @@
 
 | 기능 | 증상 또는 오류 메시지 | 해결 기록 |
 |---|---|---|
+| 직업 라이선스 | 편집 모드 검사에서 떨어지는 물건이 제자리에 있는 것으로 보고됨 | [WaitForSeconds 대신 게임 시간 세기](editmode-wait-seconds.md) |
 | 의뢰 반복 | 경험치 표시 또는 게시판 기본 선택 불일치 | [정산·귀환 검사 시점](work-cycle-observation.md) |
 | 성문 필경소 | 통 옆 잉크가 남음 | [걸어서 조준할 자리 선택](gate-ink-aim.md) |
 | 옛 수도원 회랑 | 이동 검사에서 물고기 타일과 화단 위치를 찾지 못함 | [최상위 맵 선택](abbey-test-root.md) |
@@ -75,9 +76,11 @@
 | 플레이어 | 벽이나 물체 앞에서 손과 도구가 뚫고 들어가 사라짐 | [해결 기록](held-item-wall-clipping.md) |
 | 플레이어 | 도구를 쓰거나 창문을 닦을 때 소매의 잘린 단면이 보임 | [해결 기록](tool-sleeve-cut-end.md) |
 | 라이선스 실습 | 오답 후 허공에서 버튼을 놓아도 다음 클릭 무시 | [해결 기록](practice-release.md) |
+| 라이선스 실습 | 마차 진흙 일부가 조준해도 반응하지 않음 | [해결 기록](wagon-mud-aim.md) |
 | 라이선스 실습 | 작업 가능한 바퀴의 빨간 테두리 누락 | [해결 기록](practice-reach.md) |
 | 라이선스 실습 | 이어하기에서 세척 90%가 100%로 변경 | [해결 기록](practice-resume.md) |
 | 라이선스 실습 | 조준할 때 `MessOutline.Draw`의 IndexOutOfRangeException과 화면 멈춤 | [테두리를 그릴 모습 연결](practice-target-outline.md) |
+| 라이선스 실습 | 화로 앞면이나 풀무 막대를 보고 좌클릭하면 반응 없음 | [화로 조준 영역 추가](practice-forge-aim.md) |
 | 현장 청소 검사 | 로딩이 끝나는 순간 조준이 풀려 오염이 남음 | [몸과 카메라 함께 옮기기](cleanup-test-aim-reset.md) |
 | Unity 통합 검사 | Play 전환 후 캡처 변수 할당에서 NullReferenceException | [도메인 재로드와 람다 캡처](unity-test-domain-reload-closure.md) |
 | 빵집 | 입장 후 천장에 나뭇잎이 보임 | [나무 위치 조정](bakery-ceiling-tree.md) |

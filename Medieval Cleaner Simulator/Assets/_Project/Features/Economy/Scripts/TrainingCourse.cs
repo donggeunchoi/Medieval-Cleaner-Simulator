@@ -19,13 +19,8 @@ public sealed class TrainingCourse : MonoBehaviour
         // 있으면 주운 쓰레기를 여기에 넣어야 센다
         [SerializeField] internal LitterBin bin;
         [SerializeField] internal PracticeTarget[] targets = Array.Empty<PracticeTarget>();
-        // 고르면 이 단계를 처음부터 다시 하는 잘못된 부품
-        [SerializeField] internal PracticeTarget[] wrong = Array.Empty<PracticeTarget>();
         // 잔디처럼 일부만 남아도 마친 것으로 보는 비율
         [SerializeField, Range(0.1f, 1f)] internal float required = 1f;
-        // 단계 중에 다시 쓰는 대상. 수에 넣지 않고 마치면 바로 처음 상태로 돌린다
-        [SerializeField] internal PracticeTarget[] helpers = Array.Empty<PracticeTarget>();
-        [SerializeField] internal bool showsHeat;
 
         internal int Total => surfaces.Length + litter.Length + targets.Length;
         internal float Share => (surfaces.Count(_surface => _surface.Progress >= 1f) + LitterDone + targets.Sum(_target => _target.Share)) / Total;
@@ -39,23 +34,22 @@ public sealed class TrainingCourse : MonoBehaviour
     // 앞 단계를 마쳐야 다음 단계의 대상을 고를 수 있다
     [SerializeField] private bool ordered;
     [SerializeField] private Step[] steps;
+    // 순서가 있는 실습에서 keepers를 안내할 단계
+    [SerializeField, Min(0)] private int keeperStep;
     // 작업하면 안 되는 식물이나 멀쩡한 부품
     [SerializeField] private PracticeTarget[] keepers = Array.Empty<PracticeTarget>();
-    // 온도를 맞추는 실습에만 연결한다
-    [SerializeField] private HeatedPiece piece;
+    // 모두 마친 뒤 완성품을 비춰 주는 자리. 없으면 바로 끝난다
+    [SerializeField] private AssemblyBench finale;
     private const float ShareTolerance = 0.0001f;
     private bool[] skipped;
 
     public string LicenseId => licenseId;
     public EPlace Place => place;
+    internal AssemblyBench Finale => finale;
     internal int StepCount => steps.Length;
-    internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets.Concat(_step.wrong).Concat(_step.helpers)).Concat(keepers).ToArray();
-    // 지금 단계에서 보여 줄 온도. 없으면 null
-    internal HeatedPiece ShownHeat => Enumerable.Range(0, steps.Length).Any(_index => !IsDone(_index)) && steps[CurrentStep].showsHeat ? piece : null;
+    internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets).Concat(keepers).ToArray();
     private int CurrentStep => Enumerable.Range(0, steps.Length).FirstOrDefault(_index => !IsDone(_index));
     internal event Action ProgressChanged;
-    // 잘못된 부품을 골라 단계를 되돌렸을 때 이유를 알린다
-    internal event Action<string> Mistaken;
 
     // 이어할 때는 이미 마친 단계의 대상을 치워 둔다
     internal void Begin(Func<int, bool> _isTrained)
@@ -80,17 +74,6 @@ public sealed class TrainingCourse : MonoBehaviour
                     target.Finish();
                 }
                 target.Changed += OnProgressChanged;
-                target.Failed += _reason => Mistaken?.Invoke(_reason);
-            }
-            Step step = steps[i];
-            foreach (PracticeTarget helper in step.helpers)
-            {
-                helper.Changed += () => RestartHelper(helper);
-                helper.Failed += _reason => Mistaken?.Invoke(_reason);
-            }
-            foreach (PracticeTarget target in step.wrong)
-            {
-                target.Changed += () => Restart(step, target.Mistake);
             }
             if (steps[i].bin != null)
             {
@@ -101,25 +84,6 @@ public sealed class TrainingCourse : MonoBehaviour
         UpdateAvailable();
     }
 
-    private void Restart(Step _step, string _reason)
-    {
-        foreach (PracticeTarget target in _step.targets.Concat(_step.wrong))
-        {
-            target.ResetWorks();
-        }
-        OnProgressChanged();
-        Mistaken?.Invoke(_reason);
-    }
-
-    private void RestartHelper(PracticeTarget _helper)
-    {
-        if (_helper.IsDone)
-        {
-            _helper.ResetWorks();
-        }
-        UpdateAvailable();
-    }
-
     private void UpdateAvailable()
     {
         if (!ordered)
@@ -127,9 +91,14 @@ public sealed class TrainingCourse : MonoBehaviour
             return;
         }
         int current = CurrentStep;
+        // 멀쩡하다는 안내는 손상을 찾는 단계에만 필요하다. 다른 단계에도 남기면 앞바퀴가 뒤쪽 진흙의 조준을 가린다
+        foreach (PracticeTarget keeper in keepers)
+        {
+            keeper.SetAvailable(current == keeperStep);
+        }
         for (int i = 0; i < steps.Length; i++)
         {
-            foreach (PracticeTarget target in steps[i].targets.Concat(steps[i].wrong).Concat(steps[i].helpers))
+            foreach (PracticeTarget target in steps[i].targets)
             {
                 target.SetAvailable(i == current && !IsDone(i));
             }
@@ -162,6 +131,15 @@ public sealed class TrainingCourse : MonoBehaviour
     internal string Hint(int _step)
     {
         return steps[_step].hint;
+    }
+
+    // 모두 마친 뒤에는 남은 잔디처럼 하지 않아도 되는 대상도 더는 조준되지 않는다
+    internal void Close()
+    {
+        foreach (PracticeTarget target in PracticeTargets)
+        {
+            target.SetAvailable(false);
+        }
     }
 
     // 보자기에 담긴 쓰레기는 실습장 밖으로 옮겨져 있어 따로 지운다
