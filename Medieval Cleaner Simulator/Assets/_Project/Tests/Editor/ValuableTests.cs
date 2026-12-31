@@ -30,44 +30,43 @@ public sealed class ValuableTests
         }
     }
 
-    [TestCase(1, 90, 10, 0, 0)]
-    [TestCase(2, 80, 20, 0, 0)]
-    [TestCase(3, 70, 25, 5, 0)]
-    [TestCase(4, 60, 30, 10, 0)]
-    [TestCase(5, 50, 35, 13, 2)]
-    public void CountAndGradeRules(int _level, int _none, int _one, int _two, int _three)
+    // 난이도는 발견 확률만 바꾸고, 어떤 물건인지는 모든 난이도에서 같은 비율이다
+    [TestCase(1, 5)]
+    [TestCase(2, 10)]
+    [TestCase(3, 15)]
+    [TestCase(4, 20)]
+    [TestCase(5, 25)]
+    public void FindChanceAndGradeRules(int _level, int _chance)
     {
-        int[] counts = new int[4];
         int[] grades = new int[5];
-        const int samples = 10000;
+        const int samples = 40000;
         for (int seed = 0; seed < samples; seed++)
         {
             object plan = draw.Invoke(new object[] { _level, seed });
             int[] tiers = (int[])tierField.GetValue(plan);
-            counts[tiers.Length]++;
+            Assert.LessOrEqual(tiers.Length, 1, "의뢰당 최대 1개");
             if (tiers.Length == 0)
             {
                 continue;
             }
             grades[tiers[0]]++;
-            Assert.IsTrue(tiers.All(_t => _t >= 0 && _t < _level));
-            Assert.LessOrEqual(tiers.Count(_t => _t >= 3), 1);
-            Assert.IsTrue(tiers.Where(_t => _t != 0).GroupBy(_t => _t).All(_g => _g.Count() == 1));
             place.Invoke(plan, new object[] { 6 });
-            int[] slots = (int[])slotField.GetValue(plan);
-            Assert.AreEqual(tiers.Length, slots.Distinct().Count());
-            Assert.IsTrue(slots.All(_s => _s >= 0 && _s < 6));
+            Assert.That(((int[])slotField.GetValue(plan)).Single(), Is.InRange(0, 5));
         }
-        int[] percentages = { _none, _one, _two, _three };
-        for (int i = 0; i < 4; i++)
-        {
-            Assert.AreEqual(percentages[i] * samples / 100, counts[i], percentages[i] == 0 ? 0 : 12);
-        }
+        int found = grades.Sum();
+        Assert.AreEqual(_chance / 100d, (double)found / samples, .01);
         int[] weights = { 50, 25, 15, 7, 3 };
-        for (int i = 0; i < _level; i++)
+        for (int i = 0; i < weights.Length; i++)
         {
-            Assert.AreEqual((double)weights[i] / weights.Take(_level).Sum(), (double)grades[i] / grades.Sum(), .025);
+            Assert.AreEqual(weights[i] / 100d, (double)grades[i] / found, .035);
         }
+    }
+
+    [Test]
+    public void ReturnReputationFollowsTheCatalogue()
+    {
+        var items = (Array)roll.GetField("items", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+        CollectionAssert.AreEqual(new[] { ("VA-01", 1, 50), ("VA-02", 2, 25), ("VA-03", 4, 15), ("VA-04", 7, 7), ("VA-05", 10, 3) }, items);
     }
 
     [Test]

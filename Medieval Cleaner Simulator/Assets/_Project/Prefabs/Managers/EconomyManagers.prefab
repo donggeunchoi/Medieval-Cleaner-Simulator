@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 8099492070487836516}
   - component: {fileID: 6700100656059903754}
   - component: {fileID: 580914207897953129}
+  - component: {fileID: 8343966023298803821}
   m_Layer: 0
   m_Name: EconomyManagers
   m_TagString: Untagged
@@ -61,6 +62,8 @@ MonoBehaviour:
   user: {fileID: 8099492070487836516}
   shopData: {fileID: 4900000, guid: 9a38c9b2bb6545d180f381f3af1aa41d, type: 3}
   licenseData: {fileID: 4900000, guid: 9f7f4770e0c0a6b438de30b183af3fcc, type: 3}
+  valuableData: {fileID: 4900000, guid: b7d4d460bcf0dc543a2e1f701149b99d, type: 3}
+  inventory: {fileID: 8343966023298803821}
   quest: {fileID: 580914207897953129}
 --- !u!114 &580914207897953129
 MonoBehaviour:
@@ -77,3 +80,23 @@ MonoBehaviour:
   user: {fileID: 8099492070487836516}
   store: {fileID: 6700100656059903754}
   letterData: {fileID: 4900000, guid: 36d3a1012ad92544b88258592f156e5d, type: 3}
+--- !u!114 &8343966023298803821
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9209559491563572260}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b1dc77d612f5a8540b59e3f8ab144efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventoryManager
+  user: {fileID: 8099492070487836516}
+  items:
+  - {fileID: 11400000, guid: 4fee5ad90d6032e41abbf8a071c8b9f6, type: 2}
+  - {fileID: 11400000, guid: 437b60abc6e2a2c4da9e15d74d4140f8, type: 2}
+  - {fileID: 11400000, guid: 395e547ecdded0940a22964555d11668, type: 2}
+  - {fileID: 11400000, guid: ca7d098c8f487234981ce6a02850db0a, type: 2}
+  - {fileID: 11400000, guid: 6389cefb0cbef3e4ca566e128810b16d, type: 2}
+  - {fileID: 11400000, guid: f0b1878a5e91daf40870194cb0c06306, type: 2}

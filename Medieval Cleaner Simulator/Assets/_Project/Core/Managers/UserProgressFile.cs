@@ -8,7 +8,7 @@ using System.Xml.Linq;
 // 로비에서 열고 매니저가 사라질 때 닫는다. 같은 프로필을 연 두 실행본의 쓰기를 막는다.
 internal sealed class UserProgressFile : IDisposable
 {
-    private const int SchemaVersion = 2;
+    private const int SchemaVersion = UserProgress.InventoryVersion;
     private readonly string path;
     private readonly IReadOnlyDictionary<string, QuestLetter> letters;
     private FileStream sessionLock;

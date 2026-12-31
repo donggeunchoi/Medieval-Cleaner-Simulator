@@ -21,7 +21,8 @@ UserManager가 담당하는 사용자 정보의 범위와 변경 시점을 기�
 | 첫 아침 | 튜토리얼 완료 | bool | 있음 | UserManager | 저장 형식 2 |
 | 성장 | 평판 | 0 이상 정수 | 있음 | UserManager | 저장 계약 |
 | 성장 | 경험치 | double | 있음 | UserManager | 평판 증가 후 남은 소수 경험치까지 저장 |
-| 소유 | 장비와 세정제의 번호, 수량 | 번호별 정수 | 있음 | UserManager | 저장 계약 |
+| 소유 | 장비의 번호, 수량 | 번호별 정수 | 있음 | UserManager | 저장 계약 |
+| 소유 | 소모품과 귀중품의 가방 칸, 번호, 수량 | 12칸 | 있음 | UserManager | [소지품 가방](inventory.md), 저장 형식 3 |
 | 소유 | 물품 위치(거점 보관 또는 마차 적재) | 물품별 위치 하나 | 없음 | UserManager | [거점과 이동식 창고](../../features/systems.md#거점과-이동식-창고-운영) |
 | 소유 | 가구 번호, 놓은 위치 | 가구별 칸 번호 | 있음 | UserManager | 저장 계약 |
 | 소유 | 가구 방향, 자유 배치 좌표 | 각도, 좌표 | 없음 | UserManager | 저장 계약, [T57](../../features/acceptance.md) |

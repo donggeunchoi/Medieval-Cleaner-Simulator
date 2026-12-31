@@ -536,6 +536,7 @@ public sealed class PlayerHands : MonoBehaviour
     // 도구도 물건도 들지 않아 실습 도구를 잡을 수 있는 상태
     internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
     internal int LitterCount => bag.Count;
+    internal bool CanOpenScreen => isActiveAndEnabled && !wheelMenu.IsOpen && !Window.Active;
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
 
     internal bool TryAim(out RaycastHit _hit)

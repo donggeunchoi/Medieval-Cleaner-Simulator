@@ -41,6 +41,22 @@ public sealed class SilverChargeWindow : EditorWindow
                 EditorUtility.DisplayDialog("레벨 올리기", error ?? $"레벨 변경 완료 · 현재 레벨 {user.Level:N0}", "확인");
             }
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("가방 확인용 물품", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox("귀중품을 종류마다 하나씩 가방에 담습니다. 저장에 남으므로 시험용 진행에서만 사용하세요.", MessageType.Info);
+        using (new EditorGUI.DisabledScope(user == null || InventoryManager.Instance == null))
+        {
+            if (GUILayout.Button("귀중품 담기"))
+            {
+                int added = 0;
+                foreach (ItemDef item in EconomyCatalog.Valuables)
+                {
+                    added += InventoryManager.Instance.Acquire(item.Id) ? 1 : 0;
+                }
+                EditorUtility.DisplayDialog("가방 확인용 물품", $"{added}개를 담았습니다.", "확인");
+            }
+        }
     }
 
     private void OnInspectorUpdate()

@@ -9,7 +9,7 @@
 | 구분 | 다음 실행에 가져오는 값 |
 |---|---|
 | 재화·성장 | 금화, 은화, 평판, 다음 평판까지 누적한 경험치(double) |
-| 소유·확장 | 장비·세정제 ID와 수량, 가구 ID와 배치 칸 또는 미배치 상태, 주택·거점 단계, 마차 보유 |
+| 소유·확장 | 장비 ID와 수량, [가방](inventory.md)의 칸 번호·물품 ID·수량, 가구 ID와 배치 칸 또는 미배치 상태, 주택·거점 단계, 마차 보유 |
 | 훈련 | 구매한 라이선스, 개별 실습 완료 단계, 취득한 자격, 익힌 조작 |
 | 경제·튜토리얼 | 작업일, 장부 거래 행, 첫 아침 완료 여부 |
 | 의뢰 | 완료한 의뢰 ID와 수락 후 정산하지 않은 의뢰서의 ID와 순서. 본문·목표·보상은 현재 카탈로그에서 조회 |
@@ -66,3 +66,9 @@ UserProgress.cs, UserProgressFile.cs, UserManager.cs, QuestManager.cs, StoreMana
 저장 가능한 의뢰만 수락 목록에 넣는다. 잘못된 의뢰서, 실습 번호와 단계는 게임 상태를 바꾸지 않아야 한다. 손상된 본파일 대신 백업을 읽은 뒤 최초 저장은 정상 백업을 유지한다.
 
 UserManager.AddQuestLetter는 비어 있는 의뢰와 현재 저장 카탈로그에 없는 ID를 거부한다. UserProgressFile.ContainsLetter로 기존 복원 목록과 같은 기준을 사용한다. UserProgressTests에서 임시 파일에 잘못된 XML을 기록해 백업 복구 후 저장했을 때 정상 백업 바이트와 재실행 경험치를 확인했다. [의뢰 검증 기록](../troubleshooting/progress-invalid-letter.md)
+
+## 저장 형식 3 · 가방
+
+소모품과 귀중품을 `inventory`의 `slot`(index, id, count)에 기록한다. `items`에는 장비만 남는다. 형식 1·2에서 `items`에 있던 세정제는 불러올 때 가방 첫 칸으로 옮기고, 다음 저장부터 `inventory`에만 적는다. 옮기기 전 파일은 `.bak`에 남는다. 형식 3의 `items`에 소모품이 있거나 칸 번호가 겹치거나 범위를 벗어나면 손상으로 보고 백업을 읽는다.
+
+InventoryTests의 OldSaveMovesCleanersOnce, FullDepotSaveFreesTheCleanerSlot, SlotsAndCountsSurviveRestart, BrokenSlotRestoresTheBackup에서 확인한다.
