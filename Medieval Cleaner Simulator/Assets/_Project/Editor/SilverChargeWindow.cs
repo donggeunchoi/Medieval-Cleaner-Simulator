@@ -41,6 +41,23 @@ public sealed class SilverChargeWindow : EditorWindow
                 EditorUtility.DisplayDialog("레벨 올리기", error ?? $"레벨 변경 완료 · 현재 레벨 {user.Level:N0}", "확인");
             }
         }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("게임 데이터 초기화", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox("Lobby에서 Play한 뒤 초기화하세요. 진행 상황과 음량·언어 설정이 기본값으로 바뀝니다.", MessageType.Warning);
+        if (GUILayout.Button("게임 데이터 초기화"))
+        {
+            Core.Managers.LobbyUIManagers lobby = EditorApplication.isPlaying ? Object.FindFirstObjectByType<Core.Managers.LobbyUIManagers>() : null;
+            if (lobby == null)
+            {
+                EditorUtility.DisplayDialog("게임 데이터 초기화", "Lobby 씬을 열고 Play한 뒤 다시 시도하세요.", "확인");
+            }
+            else if (EditorUtility.DisplayDialog("게임 데이터 초기화", "진행 상황과 음량·언어 설정을 초기화할까요? 기존 진행은 새 게임 데이터로 덮어쓰입니다.", "초기화", "취소"))
+            {
+                string error = lobby.ResetGameDataForEditor();
+                EditorUtility.DisplayDialog("게임 데이터 초기화", error ?? "게임 진행과 음량·언어 설정을 초기화했습니다.", "확인");
+            }
+        }
     }
 
     private void OnInspectorUpdate()
