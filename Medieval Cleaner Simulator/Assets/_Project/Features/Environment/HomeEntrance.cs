@@ -154,7 +154,7 @@ public sealed class HomeEntrance : MonoBehaviour
                 promptText.text = PromptFor(aimed);
             }
         }
-        if (aimed != null && Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame)
+        if (aimed != null && GameControls.Down(GameAction.Interact))
         {
             BeginCrossing(aimed);
         }
@@ -195,7 +195,7 @@ public sealed class HomeEntrance : MonoBehaviour
     {
         if (_exit == shopSign)
         {
-            return "[E]  상점으로 가기";
+            return $"[{GameControls.Label(GameAction.Interact)}]  상점으로 가기";
         }
         if (_exit == hallSign)
         {
@@ -203,18 +203,18 @@ public sealed class HomeEntrance : MonoBehaviour
         }
         if (_exit == shopDoor)
         {
-            return "[E]  집으로 돌아가기";
+            return $"[{GameControls.Label(GameAction.Interact)}]  집으로 돌아가기";
         }
         if (place == EPlace.GuildHall)
         {
             Station station = StationAt(_exit);
             if (station != null)
             {
-                return "[E]  " + EconomyCatalog.Licenses[station.course.LicenseId].Name + " 실습 선택";
+                return $"[{GameControls.Label(GameAction.Interact)}]  " + EconomyCatalog.Licenses[station.course.LicenseId].Name + " 실습 선택";
             }
-            return "[E]  상점으로 돌아가기";
+            return $"[{GameControls.Label(GameAction.Interact)}]  상점으로 돌아가기";
         }
-        return "[E]  집으로 들어가기";
+        return $"[{GameControls.Label(GameAction.Interact)}]  집으로 들어가기";
     }
 
     private bool IsAimingAt(Transform _door)

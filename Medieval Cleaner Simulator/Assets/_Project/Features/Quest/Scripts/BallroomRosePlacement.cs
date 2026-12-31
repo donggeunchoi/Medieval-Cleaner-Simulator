@@ -34,14 +34,14 @@ public sealed class BallroomRosePlacement : MonoBehaviour, IFieldSceneBinding
             return;
 
         int index = Target();
-        if (Keyboard.current.rKey.wasPressedThisFrame && carrying >= 0)
+        if (GameControls.Down(GameAction.Page) && carrying >= 0)
             ReturnPot();
-        else if (Keyboard.current.fKey.wasPressedThisFrame && index >= 0)
+        else if (GameControls.Down(GameAction.Plant) && index >= 0)
             Interact(index);
 
         string action = carrying < 0
-            ? (Target() >= 0 ? "[F] 장미 화분 들기" : "입구 양옆의 장미 화분을 양쪽 창가로 옮기세요")
-            : (Target() >= 0 ? "[F] 창가에 놓기" : "빈 창가 받침대로 이동   [R] 화분 돌려놓기");
+            ? (Target() >= 0 ? $"[{GameControls.Label(GameAction.Plant)}] 장미 화분 들기" : "입구 양옆의 장미 화분을 양쪽 창가로 옮기세요")
+            : (Target() >= 0 ? $"[{GameControls.Label(GameAction.Plant)}] 창가에 놓기" : $"빈 창가 받침대로 이동   [{GameControls.Label(GameAction.Page)}] 화분 돌려놓기");
         prompt.text = IsComplete ? "조경 완료   ·   양쪽 창가에 장미 화분을 놓았습니다" : $"선택 조경   {placed}/2     {action}";
     }
 

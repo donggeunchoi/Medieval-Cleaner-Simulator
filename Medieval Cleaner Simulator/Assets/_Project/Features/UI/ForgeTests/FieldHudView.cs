@@ -75,6 +75,27 @@ public sealed class FieldHudView : MonoBehaviour
     private readonly int[] counts = new int[5];
     private readonly int[] last = { -1, -1, -1, -1, -1 };
 
+    [SerializeField] private Text wheelHint;
+
+    private void OnEnable()
+    {
+        GameControls.Changed += RefreshControls;
+        RefreshControls();
+    }
+
+    private void OnDisable()
+    {
+        GameControls.Changed -= RefreshControls;
+    }
+
+    private void RefreshControls()
+    {
+        if (wheelHint)
+        {
+            wheelHint.text = GameControls.Label(GameAction.Wheel) + " 유지";
+        }
+    }
+
     private void Start()
     {
         if (UserManager.Instance != null)
