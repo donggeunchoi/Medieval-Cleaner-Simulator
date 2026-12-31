@@ -70,7 +70,7 @@ public sealed class PracticeTools : MonoBehaviour
     private void LateUpdate()
     {
         Aim();
-        bool use = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.isPressed;
+        bool use = GameControls.Held(GameAction.Use);
         Work(use, Time.deltaTime);
     }
 
@@ -115,7 +115,7 @@ public sealed class PracticeTools : MonoBehaviour
         {
             hands.Arms.Hold(tool.grip);
         }
-        Message = aimed.IsHeating ? $"좌클릭 유지   {tool.hint}   ·   적정 온도에서 놓기" : $"좌클릭 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
+        Message = aimed.IsHeating ? $"{GameControls.Label(GameAction.Use)} 유지   {tool.hint}   ·   적정 온도에서 놓기" : $"{GameControls.Label(GameAction.Use)} 길게   {tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%";
         if (!_use || waitingForRelease)
         {
             if (!_use)

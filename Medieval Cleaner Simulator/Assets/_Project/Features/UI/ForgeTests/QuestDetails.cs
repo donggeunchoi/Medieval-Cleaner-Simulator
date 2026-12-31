@@ -39,7 +39,7 @@ public sealed class QuestDetails : MonoBehaviour
         status.text = string.IsNullOrEmpty(_reason) ? (planned ? string.Empty : _letter.Warning) : _reason;
         bool acceptable = string.IsNullOrEmpty(_reason);
         accept.interactable = acceptable || _opensLicense;
-        acceptLabel.text = _opensLicense ? "필요 자격   [E]" : acceptText;
+        acceptLabel.text = _opensLicense ? $"필요 자격   [{GameControls.Label(GameAction.Interact)}]" : GameControls.Hint(acceptText);
         declineLabel.text = acceptable ? "거절   [Esc]" : "닫기   [Esc]";
         gameObject.SetActive(true);
     }

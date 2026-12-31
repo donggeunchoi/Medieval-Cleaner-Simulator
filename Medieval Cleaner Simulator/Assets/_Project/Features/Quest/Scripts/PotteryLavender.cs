@@ -30,7 +30,7 @@ public sealed class PotteryLavender : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindPot();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             flowers[target].gameObject.SetActive(true);
             planted++;
@@ -46,7 +46,7 @@ public sealed class PotteryLavender : MonoBehaviour, IFieldSceneBinding
         if (target == previous)
             return;
         previous = target;
-        string hint = target < 0 ? "돌계단 옆 토분에 라벤더 심기" : "[F] 라벤더 심기";
+        string hint = target < 0 ? "돌계단 옆 토분에 라벤더 심기" : $"[{GameControls.Label(GameAction.Plant)}] 라벤더 심기";
         prompt.text = $"선택 조경   {planted}/{flowers.Length}     {hint}";
     }
 

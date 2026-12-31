@@ -30,7 +30,7 @@ public sealed class SeaThrift : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindPot();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             flowers[target].gameObject.SetActive(true);
             planted++;
@@ -46,7 +46,7 @@ public sealed class SeaThrift : MonoBehaviour, IFieldSceneBinding
         if (target == previous)
             return;
         previous = target;
-        string hint = target < 0 ? "방파제 오른쪽 토분에 아르메리아 심기" : "[F] 아르메리아 심기";
+        string hint = target < 0 ? "방파제 오른쪽 토분에 아르메리아 심기" : $"[{GameControls.Label(GameAction.Plant)}] 아르메리아 심기";
         prompt.text = $"선택 조경   {planted}/{flowers.Length}     {hint}";
     }
 

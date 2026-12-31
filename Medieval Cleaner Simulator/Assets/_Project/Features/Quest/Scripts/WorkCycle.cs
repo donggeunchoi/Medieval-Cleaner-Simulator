@@ -31,6 +31,7 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Text resultEnding;
     [SerializeField] private Text resultObjective;
     [SerializeField] private Text resultReward;
+    [SerializeField] private Text resultKeys;
     [SerializeField] private RectTransform villageLocation;
     [SerializeField] private Text fieldName;
     [SerializeField] private FieldHudView map;
@@ -103,7 +104,7 @@ public sealed class WorkCycle : MonoBehaviour
     private void OnQuestChanged()
     {
         noticeUntil = 0f;
-        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 ? quest.Finds.Choice : readyLabel;
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 ? quest.Finds.Choice : GameControls.Hint(readyLabel);
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
         if (quest.Phase == EQuestPhase.Traveling)
         {
@@ -128,9 +129,9 @@ public sealed class WorkCycle : MonoBehaviour
         {
             return;
         }
-        bool use = keys.eKey.wasPressedThisFrame;
+        bool use = GameControls.Down(GameAction.Interact);
         bool escape = keys.escapeKey.wasPressedThisFrame;
-        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
+        if (GameControls.Down(GameAction.ReturnGoods) && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
         {
             FinishWithChoice(EFindSettlement.Return);
             return;
@@ -145,7 +146,7 @@ public sealed class WorkCycle : MonoBehaviour
     {
         if (pauseMenu.gameObject.activeSelf)
         {
-            pauseMenu.HandleInput(_escape, _use);
+            pauseMenu.HandleInput(_escape, _use && GameControls.AllowsMenuShortcut(GameAction.Interact));
         }
         else if (quest.Phase == EQuestPhase.Result && (_use || _escape))
         {
@@ -179,7 +180,7 @@ public sealed class WorkCycle : MonoBehaviour
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 다시 담기 / [G] 반환" : "  [E] 재시도");
+            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? $"  [{GameControls.Label(GameAction.Interact)}] 다시 담기 / [{GameControls.Label(GameAction.ReturnGoods)}] 반환" : $"  [{GameControls.Label(GameAction.Interact)}] 재시도");
             return;
         }
         resultTitle.text = letter.Title;
@@ -193,6 +194,7 @@ public sealed class WorkCycle : MonoBehaviour
         bool pending = UserManager.Instance && UserManager.Instance.SavePending;
         resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
         SetControls(false);
+        resultKeys.text = $"[{GameControls.Label(GameAction.Interact)} / Esc]  내 집으로 돌아가기";
         resultPanel.SetActive(true);
     }
 

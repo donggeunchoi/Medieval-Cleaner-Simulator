@@ -103,18 +103,18 @@ public sealed class FirstPersonPlayer : MonoBehaviour
 #if ENABLE_INPUT_SYSTEM
         Keyboard keyboard = Keyboard.current;
         Mouse mouse = Mouse.current;
-        bool openWheel = mouse != null && mouse.rightButton.wasPressedThisFrame;
-        bool holdingWheel = mouse != null && mouse.rightButton.isPressed;
+        bool openWheel = GameControls.Down(GameAction.Wheel);
+        bool holdingWheel = GameControls.Held(GameAction.Wheel);
         float scroll = mouse == null ? 0f : mouse.scroll.ReadValue().y;
         bool escape = keyboard != null && keyboard.escapeKey.wasPressedThisFrame;
-        bool wipe = mouse != null && mouse.leftButton.isPressed;
+        bool wipe = GameControls.Held(GameAction.Use);
         bool click = mouse != null && mouse.leftButton.wasPressedThisFrame;
-        bool forward = keyboard != null && keyboard.wKey.isPressed;
-        bool back = keyboard != null && keyboard.sKey.isPressed;
-        bool left = keyboard != null && keyboard.aKey.isPressed;
-        bool right = keyboard != null && keyboard.dKey.isPressed;
-        bool run = keyboard != null && keyboard.shiftKey.isPressed;
-        bool toggleCrouch = keyboard != null && keyboard.cKey.wasPressedThisFrame;
+        bool forward = GameControls.Held(GameAction.Forward);
+        bool back = GameControls.Held(GameAction.Back);
+        bool left = GameControls.Held(GameAction.Left);
+        bool right = GameControls.Held(GameAction.Right);
+        bool run = GameControls.Held(GameAction.Run);
+        bool toggleCrouch = GameControls.Down(GameAction.Crouch);
         const float degreesPerPixel = 0.1f;
         Vector2 look = mouse != null ? mouse.delta.ReadValue() * degreesPerPixel : Vector2.zero;
 #else

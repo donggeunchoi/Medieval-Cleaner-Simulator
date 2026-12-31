@@ -31,7 +31,7 @@ public sealed class MarketFlowerTubs : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindSpot();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             guides[target].gameObject.SetActive(false);
             flowers[target].gameObject.SetActive(true);
@@ -48,7 +48,7 @@ public sealed class MarketFlowerTubs : MonoBehaviour, IFieldSceneBinding
         if (target == previous)
             return;
         previous = target;
-        string hint = target < 0 ? "장터 입구 금색 원에 꽃통 놓기" : "[F] 꽃통 놓기";
+        string hint = target < 0 ? "장터 입구 금색 원에 꽃통 놓기" : $"[{GameControls.Label(GameAction.Plant)}] 꽃통 놓기";
         prompt.text = $"선택 조경   {placed}/{flowers.Length}     {hint}";
     }
 

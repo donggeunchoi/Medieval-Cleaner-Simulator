@@ -156,12 +156,12 @@ public sealed class TrainingCourse : MonoBehaviour
 
     internal string Control(int _step)
     {
-        return steps[_step].control;
+        return GameControls.Hint(steps[_step].control);
     }
 
     internal string Hint(int _step)
     {
-        return steps[_step].hint;
+        return GameControls.Hint(steps[_step].hint);
     }
 
     // 보자기에 담긴 쓰레기는 실습장 밖으로 옮겨져 있어 따로 지운다

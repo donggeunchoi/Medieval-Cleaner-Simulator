@@ -26,7 +26,7 @@ internal sealed class QuestValuables
     internal int Found { get; private set; }
     internal int Reputation { get; private set; }
     internal string Names { get; private set; } = "";
-    internal string Choice => $"[E] 가방에 담기   [G] 반환 평판 +{Reputation}";
+    internal string Choice => $"[{GameControls.Label(GameAction.Interact)}] 가방에 담기   [{GameControls.Label(GameAction.ReturnGoods)}] 반환 평판 +{Reputation}";
     internal EFindSettlement Settlement { get; set; }
     private readonly List<string> foundIds = new List<string>();
     internal IReadOnlyCollection<string> FoundIds => foundIds;

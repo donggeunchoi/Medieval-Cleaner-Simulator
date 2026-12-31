@@ -30,7 +30,7 @@ public sealed class RoyalBasil : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindBed();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             herbs[target].gameObject.SetActive(true);
             planted++;
@@ -46,7 +46,7 @@ public sealed class RoyalBasil : MonoBehaviour, IFieldSceneBinding
         if (target == previous)
             return;
         previous = target;
-        string hint = target < 0 ? "안뜰 화단에 수프용 바질 심기" : "[F] 바질 심기";
+        string hint = target < 0 ? "안뜰 화단에 수프용 바질 심기" : $"[{GameControls.Label(GameAction.Plant)}] 바질 심기";
         prompt.text = $"선택 조경   {planted}/{herbs.Length}     {hint}";
     }
 

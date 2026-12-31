@@ -1,7 +1,4 @@
 using UnityEngine;
-#if ENABLE_INPUT_SYSTEM
-using UnityEngine.InputSystem;
-#endif
 
 public sealed class BakeryEntrance : MonoBehaviour
 {
@@ -41,9 +38,8 @@ public sealed class BakeryEntrance : MonoBehaviour
         }
 
 #if ENABLE_INPUT_SYSTEM
-        Keyboard keyboard = Keyboard.current;
-        bool use = keyboard != null && keyboard.eKey.wasPressedThisFrame;
-        bool skip = keyboard != null && keyboard.spaceKey.wasPressedThisFrame;
+        bool use = GameControls.Down(GameAction.Interact);
+        bool skip = GameControls.Down(GameAction.Skip);
 #else
         bool use = Input.GetKeyDown(KeyCode.E);
         bool skip = Input.GetKeyDown(KeyCode.Space);
@@ -156,7 +152,7 @@ public sealed class BakeryEntrance : MonoBehaviour
 
     private void LateUpdate()
     {
-        SetPrompt(available ? "[E]  빵집 문 열기" : playing && !skipScan ? "[Space]  둘러보기 건너뛰기" : null);
+        SetPrompt(available ? $"[{GameControls.Label(GameAction.Interact)}]  빵집 문 열기" : playing && !skipScan ? $"[{GameControls.Label(GameAction.Skip)}]  둘러보기 건너뛰기" : null);
     }
 
     private void SetPrompt(string _message)
