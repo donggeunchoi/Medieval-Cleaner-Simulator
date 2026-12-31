@@ -53,7 +53,7 @@ internal sealed class QuestValuables
     internal IEnumerable<string> PickedIds => Enumerable.Range(0, Count).Where(_index => states[_index] == EState.Picked).Select(IdOf);
     internal int Reputation => Enumerable.Range(0, Count).Where(_index => states[_index] == EState.Picked).Sum(_index => items[tiers[_index]].reputation);
     internal EFindSettlement Settlement { get; set; }
-    internal string Choice => $"[E] 의뢰 완료\n[G] 주운 귀중품 반환 평판 +{Reputation}";
+    internal string Choice => $"[{GameControls.Label(GameAction.Interact)}] 의뢰 완료\n[{GameControls.Label(GameAction.ReturnGoods)}] 주운 귀중품 반환 평판 +{Reputation}";
     internal string Receipt => string.Join(", ", PickedIds.Select(_id => EconomyCatalog.Items[_id].Name)) + (Settlement == EFindSettlement.Return ? $" · 반환 · 평판 +{Reputation}" : " · 가방에 보관");
 
     internal static QuestValuables ForLetter(QuestLetter _letter, IEnumerable<LedgerRow> _ledger, string _profile)

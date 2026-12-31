@@ -134,12 +134,12 @@ public sealed class TrainingCourse : MonoBehaviour
 
     internal string Control(int _step)
     {
-        return steps[_step].control;
+        return GameControls.Hint(steps[_step].control);
     }
 
     internal string Hint(int _step)
     {
-        return steps[_step].hint;
+        return GameControls.Hint(steps[_step].hint);
     }
 
     // 모두 마친 뒤에는 남은 잔디처럼 하지 않아도 되는 대상도 더는 조준되지 않는다

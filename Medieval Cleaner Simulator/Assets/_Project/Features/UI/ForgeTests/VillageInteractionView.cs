@@ -121,16 +121,16 @@ public sealed class VillageInteractionView : MonoBehaviour
             {
                 CloseLetter();
             }
-            else if (keys.eKey.wasPressedThisFrame)
+            else if (GameControls.AllowsMenuShortcut(GameAction.Interact) && GameControls.Down(GameAction.Interact))
             {
                 AcceptLetter();
             }
             return;
         }
         bool ready = quest.Phase == EQuestPhase.Board && Cursor.lockState == CursorLockMode.Locked && Application.isFocused;
-        if (ready && keys != null && keys.rKey.wasPressedThisFrame && IsFacingBoard())
+        if (ready && keys != null && GameControls.Down(GameAction.Page) && IsFacingBoard())
         {
-            if (keys.shiftKey.isPressed)
+            if (GameControls.Held(GameAction.Run))
             {
                 MoveSheet(-1);
             }
@@ -153,13 +153,13 @@ public sealed class VillageInteractionView : MonoBehaviour
         }
         if (current == Board)
         {
-            if (keys.eKey.wasPressedThisFrame || (Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame))
+            if (GameControls.Down(GameAction.Interact) || GameControls.Down(GameAction.Use))
             {
                 OpenLetter();
             }
             return;
         }
-        if (current >= 0 && keys.eKey.wasPressedThisFrame)
+        if (current >= 0 && GameControls.Down(GameAction.Interact))
         {
             if (NeedsLicense(itemIds[current]))
             {
@@ -308,7 +308,7 @@ public sealed class VillageInteractionView : MonoBehaviour
             heading.text = "도구 상점   ·   기본 지급";
             title.text = "대걸레";
             detail.text = "바닥의 진흙 발자국을 닦습니다.";
-            action.text = "우클릭 유지   |   도구 선택";
+            action.text = $"{GameControls.Label(GameAction.Wheel)} 유지   |   도구 선택";
             return;
         }
         var item = EconomyCatalog.Items[itemIds[current]];
@@ -316,7 +316,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         heading.text = $"도구 상점   ·   보유 {user.OwnedQuantity(item.Id)}";
         title.text = item.Name;
         detail.text = $"{ShopItemCard.PriceLabel(item.Price, item.SilverPrice)}\n{item.Effect}";
-        action.text = check.Ok ? "[E] 구매" : NeedsLicense(item.Id) ? $"{check.Message}   ·   [E] 자격 보기" : check.Message;
+        action.text = check.Ok ? $"[{GameControls.Label(GameAction.Interact)}] 구매" : NeedsLicense(item.Id) ? $"{check.Message}   ·   [{GameControls.Label(GameAction.Interact)}] 자격 보기" : check.Message;
     }
 
     // 지금 맡을 수 있는 의뢰서만 붙인다. 처음에는 마구간 한 장, 이후에는 현장이 연결된 의뢰서 가운데 펼친 장이다.
@@ -404,7 +404,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         heading.text = multiple ? $"의뢰 {letter.Id}번    ·    {sheet + 1}/{count}장" : $"의뢰 게시판    {letter.Id}번";
         title.text = letter.Title;
         detail.text = $"{letter.Place}   ·   {UIManager.RewardLabel(letter)}\n{letter.ObjectiveSummary}";
-        action.text = multiple ? "[E] 상세   [Shift+R] 이전   [R] 다음" : "[E]  상세보기   ·   좌클릭";
+        action.text = multiple ? $"[{GameControls.Label(GameAction.Interact)}] 상세   [{GameControls.Label(GameAction.Run)}+{GameControls.Label(GameAction.Page)}] 이전   [{GameControls.Label(GameAction.Page)}] 다음" : $"[{GameControls.Label(GameAction.Interact)}]  상세보기   ·   {GameControls.Label(GameAction.Use)}";
     }
 
     private void OpenLetter()

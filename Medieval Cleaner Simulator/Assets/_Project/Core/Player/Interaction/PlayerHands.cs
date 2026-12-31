@@ -258,13 +258,13 @@ public sealed class PlayerHands : MonoBehaviour
         }
 
 #if ENABLE_INPUT_SYSTEM
-        bool interact = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
-        bool click = Mouse.current != null && Mouse.current.leftButton.wasPressedThisFrame;
-        bool cancel = Mouse.current != null && Mouse.current.rightButton.wasPressedThisFrame;
+        bool interact = GameControls.Down(GameAction.Interact);
+        bool click = GameControls.Down(GameAction.Use);
+        bool cancel = GameControls.Down(GameAction.Wheel);
         float wheel = Mouse.current == null ? 0f : Mouse.current.scroll.ReadValue().y;
-        bool fine = Keyboard.current != null && Keyboard.current.shiftKey.isPressed;
-        bool use = Mouse.current != null && Mouse.current.leftButton.isPressed;
-        bool aiming = Mouse.current != null && Mouse.current.rightButton.isPressed;
+        bool fine = GameControls.Held(GameAction.Run);
+        bool use = GameControls.Held(GameAction.Use);
+        bool aiming = GameControls.Held(GameAction.Wheel);
 #else
         bool interact = Input.GetKeyDown(KeyCode.E);
         bool click = Input.GetMouseButtonDown(0);
@@ -700,21 +700,21 @@ public sealed class PlayerHands : MonoBehaviour
         else if (wheelMenu.BrushEquipped && mess is FloorDirt stain && stain.CanUseCleaner && UserManager.Instance &&
             UserManager.Instance.Has(EconomyConfig.CleanerId) && QuestManager.Instance && QuestManager.Instance.Phase == EQuestPhase.Working)
         {
-            DrawHint("좌클릭   솔질     E   세정제 1개 사용", 0);
+            DrawHint($"{GameControls.Label(GameAction.Use)}   솔질     {GameControls.Label(GameAction.Interact)}   세정제 1개 사용", 0);
         }
         else if (pull != null)
         {
-            DrawHint("좌클릭 길게   " + pull.Prompt, 0);
+            DrawHint($"{GameControls.Label(GameAction.Use)} 길게   " + pull.Prompt, 0);
             DrawHint($"{Mathf.FloorToInt(pull.Progress * 100f)}%", 1);
         }
         else if (bin != null)
         {
-            DrawHint($"좌클릭   쓰레기 {bag.Count}개 넣기", 0);
+            DrawHint($"{GameControls.Label(GameAction.Use)}   쓰레기 {bag.Count}개 넣기", 0);
         }
         else if (CarryingBundle)
         {
-            DrawHint(target == null ? "쓰레기 보따리   수레에 싣거나 내려놓으세요" : "좌클릭   수레에 싣기", 0);
-            string hint = "우클릭   내려놓기     길게   던지기";
+            DrawHint(target == null ? "쓰레기 보따리   수레에 싣거나 내려놓으세요" : $"{GameControls.Label(GameAction.Use)}   수레에 싣기", 0);
+            string hint = $"{GameControls.Label(GameAction.Wheel)}   내려놓기     길게   던지기";
             if (Time.time < dropBlockedUntil)
             {
                 hint = "이곳에는 내려놓거나 던질 수 없습니다";
@@ -727,26 +727,26 @@ public sealed class PlayerHands : MonoBehaviour
         }
         else if (target != null && target.Kind == HandItem.EKind.Bundle)
         {
-            DrawHint("좌클릭   쓰레기 보따리 들기", 0);
+            DrawHint($"{GameControls.Label(GameAction.Use)}   쓰레기 보따리 들기", 0);
         }
         else if (CarryingBody)
         {
-            DrawHint(target == null ? "수레로 운반하세요" : "좌클릭   천으로 감싸 수레에 싣기", 0);
-            DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : "우클릭   내려놓기", 1);
+            DrawHint(target == null ? "수레로 운반하세요" : $"{GameControls.Label(GameAction.Use)}   천으로 감싸 수레에 싣기", 0);
+            DrawHint(Time.time < dropBlockedUntil ? "내려놓을 자리가 없습니다" : $"{GameControls.Label(GameAction.Wheel)}   내려놓기", 1);
         }
         else if (target != null && target.Kind == HandItem.EKind.Body)
         {
-            DrawHint(UserManager.Instance && UserManager.Instance.Has("LT-01") ? "좌클릭 / E   들것으로 들기" : "좌클릭   시체 들기", 0);
+            DrawHint(UserManager.Instance && UserManager.Instance.Has("LT-01") ? $"{GameControls.Label(GameAction.Use)} / {GameControls.Label(GameAction.Interact)}   들것으로 들기" : $"{GameControls.Label(GameAction.Use)}   시체 들기", 0);
         }
         else if (held != null && held.UsesPlacement)
         {
-            DrawHint(valid ? "좌클릭 / E   놓기" : "이곳에는 놓을 수 없습니다", 0);
-            DrawHint("휠   회전     Shift + 휠   미세 회전", 1);
-            DrawHint("우클릭   원위치", 2);
+            DrawHint(valid ? $"{GameControls.Label(GameAction.Use)} / {GameControls.Label(GameAction.Interact)}   놓기" : "이곳에는 놓을 수 없습니다", 0);
+            DrawHint($"휠   회전     {GameControls.Label(GameAction.Run)} + 휠   미세 회전", 1);
+            DrawHint($"{GameControls.Label(GameAction.Wheel)}   원위치", 2);
         }
         else if (target != null && target.UsesPlacement)
         {
-            DrawHint("좌클릭 길게 / E   옮기기", 0);
+            DrawHint($"{GameControls.Label(GameAction.Use)} 길게 / {GameControls.Label(GameAction.Interact)}   옮기기", 0);
         }
 
         if (held == null && target == null && pull == null && thrown != null && thrown.WasReturned)

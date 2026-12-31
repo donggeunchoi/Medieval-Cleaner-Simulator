@@ -56,7 +56,7 @@ public sealed class GardenWork : MonoBehaviour
         }
         // 이동 화면과 메뉴에서는 감춘다
         panel.SetActive(hands.isActiveAndEnabled);
-        hint.text = tools.Message.Length > 0 ? tools.Message : course.CurrentHint;
+        hint.text = GameControls.Hint(tools.Message.Length > 0 ? tools.Message : course.CurrentHint);
     }
 
     private void OnProgress()

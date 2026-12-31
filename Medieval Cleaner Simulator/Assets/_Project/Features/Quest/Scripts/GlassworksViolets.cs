@@ -31,7 +31,7 @@ public sealed class GlassworksViolets : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindPot();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             if (wilted[target].gameObject.activeSelf)
                 wilted[target].gameObject.SetActive(false);
@@ -53,7 +53,7 @@ public sealed class GlassworksViolets : MonoBehaviour, IFieldSceneBinding
             return;
         previous = target;
         string hint = target < 0 ? "오른쪽 창가 화분에 제비꽃 심기" :
-            wilted[target].gameObject.activeSelf ? "[F] 시든 꽃 뽑기" : "[F] 제비꽃 심기";
+            wilted[target].gameObject.activeSelf ? $"[{GameControls.Label(GameAction.Plant)}] 시든 꽃 뽑기" : $"[{GameControls.Label(GameAction.Plant)}] 제비꽃 심기";
         prompt.text = $"선택 조경   {planted}/{violets.Length}     {hint}";
     }
 

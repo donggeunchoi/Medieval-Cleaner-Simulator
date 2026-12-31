@@ -6,6 +6,8 @@ using Core.Managers;
 public sealed class GamePauseMenu : MonoBehaviour
 {
     [SerializeField] private GameObject main;
+    [SerializeField] private Button bindingsButton;
+    [SerializeField] private KeyBindingMenu bindings;
     [SerializeField] private GameObject settings;
     [SerializeField] private GameObject confirmation;
     [SerializeField] private Button resume;
@@ -44,6 +46,7 @@ public sealed class GamePauseMenu : MonoBehaviour
         resume.onClick.AddListener(() => Close(false));
         abandon.onClick.AddListener(() => Ask(false));
         options.onClick.AddListener(ShowSettings);
+        bindingsButton.onClick.AddListener(() => bindings.Open(settings, bindingsButton));
         quit.onClick.AddListener(() => Ask(true));
         cancel.onClick.AddListener(Back);
         confirm.onClick.AddListener(Confirm);
@@ -77,6 +80,14 @@ public sealed class GamePauseMenu : MonoBehaviour
     {
         if (Time.frameCount == openedFrame)
         {
+            return;
+        }
+        if (bindings.gameObject.activeSelf)
+        {
+            if (_escape)
+            {
+                bindings.Back();
+            }
             return;
         }
         if (_escape)

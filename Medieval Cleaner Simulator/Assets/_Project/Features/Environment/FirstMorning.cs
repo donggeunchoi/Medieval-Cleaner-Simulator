@@ -33,6 +33,7 @@ public sealed class FirstMorning : MonoBehaviour
     [SerializeField] private RectTransform marker;
     [SerializeField] private RectTransform washProgress;
     [SerializeField] private GameObject paper;
+    [SerializeField] private Text letterKeys;
     [SerializeField] private Text title;
     [SerializeField] private Text client;
     [SerializeField] private Text story;
@@ -121,8 +122,8 @@ public sealed class FirstMorning : MonoBehaviour
     private void LateUpdate()
     {
 #if ENABLE_INPUT_SYSTEM
-        bool back = Keyboard.current != null && Keyboard.current.qKey.wasPressedThisFrame;
-        bool use = Keyboard.current != null && Keyboard.current.eKey.wasPressedThisFrame;
+        bool back = GameControls.Down(GameAction.CloseLetter);
+        bool use = GameControls.Down(GameAction.Interact);
 #else
         bool back = Input.GetKeyDown(KeyCode.Q);
         bool use = Input.GetKeyDown(KeyCode.E);
@@ -189,7 +190,7 @@ public sealed class FirstMorning : MonoBehaviour
             travel.y = 0f;
             if (travel.magnitude < WalkDistance)
             {
-                Show("첫 아침   /   01   이동", "WASD로 걷고 마우스로 주변을 둘러보세요.");
+                Show("첫 아침   /   01   이동", $"{GameControls.Label(GameAction.Forward)}·{GameControls.Label(GameAction.Left)}·{GameControls.Label(GameAction.Back)}·{GameControls.Label(GameAction.Right)}로 걷고 마우스로 주변을 둘러보세요.");
                 return;
             }
             stage = Stage.Wash;
@@ -226,7 +227,7 @@ public sealed class FirstMorning : MonoBehaviour
         {
             bool near = PointAt(board);
             marker.gameObject.SetActive(!near && free);
-            Show("첫 아침   /   03   첫 의뢰", near ? "[E]  벽에 걸린 의뢰서 읽기" : "현관 옆 벽에 걸린 의뢰서를 확인하세요.");
+            Show("첫 아침   /   03   첫 의뢰", near ? $"[{GameControls.Label(GameAction.Interact)}]  벽에 걸린 의뢰서 읽기" : "현관 옆 벽에 걸린 의뢰서를 확인하세요.");
             if (free && near && _use)
             {
                 ReadLetter();
@@ -250,7 +251,7 @@ public sealed class FirstMorning : MonoBehaviour
         }
         bool near = PointAt(board);
         marker.gameObject.SetActive(!near && !wheel.IsOpen);
-        Show("첫 아침   /   03   첫 의뢰", near ? "13번 의뢰서를 화면 가운데에 맞추고 [E]를 누르세요." : "현관 옆 게시판에서 의뢰서를 확인하세요.");
+        Show("첫 아침   /   03   첫 의뢰", near ? $"13번 의뢰서를 화면 가운데에 맞추고 [{GameControls.Label(GameAction.Interact)}]를 누르세요." : "현관 옆 게시판에서 의뢰서를 확인하세요.");
     }
 
     private string GetCleaningHint()
@@ -258,18 +259,18 @@ public sealed class FirstMorning : MonoBehaviour
         if (wheel.IsOpen)
         {
             return wheel.Selection == ToolWheel.ETool.Mop
-                ? "대걸레를 선택했습니다. 마우스 오른쪽 버튼을 놓으세요."
+                ? $"대걸레를 선택했습니다. {GameControls.Label(GameAction.Wheel)} 버튼을 놓으세요."
                 : "오른쪽 아래의 대걸레로 마우스를 옮기세요.";
         }
         if (!mop.gameObject.activeInHierarchy)
         {
-            return "마우스 오른쪽 버튼을 길게 눌러 도구를 펼치세요.";
+            return $"{GameControls.Label(GameAction.Wheel)} 버튼을 길게 눌러 도구를 펼치세요.";
         }
         if (wheel.TryGetFloorTarget(out FloorDirt target) && target == mud)
         {
             return mud.Progress > 0f
-                ? "마우스 왼쪽 버튼을 계속 눌러 발자국을 지우세요."
-                : "마우스 왼쪽 버튼을 길게 눌러 닦으세요.";
+                ? $"{GameControls.Label(GameAction.Use)} 버튼을 계속 눌러 발자국을 지우세요."
+                : $"{GameControls.Label(GameAction.Use)} 버튼을 길게 눌러 닦으세요.";
         }
         Vector3 offset = mud.transform.position - body.transform.position;
         offset.y = 0f;
@@ -418,7 +419,7 @@ public sealed class FirstMorning : MonoBehaviour
         if (remaining == 0)
         {
             marker.gameObject.SetActive(false);
-            Show("청소 완료   /   " + AcceptedLetter.Place, "[E]  내 집으로 돌아가기");
+            Show("청소 완료   /   " + AcceptedLetter.Place, $"[{GameControls.Label(GameAction.Interact)}]  내 집으로 돌아가기");
             stage = Stage.Done;
             elapsed = 0f;
             return;
@@ -461,6 +462,7 @@ public sealed class FirstMorning : MonoBehaviour
         reward.text = string.Join(" · ", letter.Objectives[0].Tools) + "     /     은화 " + letter.RewardSilver + "닢";
         HideGuide();
         SetControls(false);
+        letterKeys.text = $"[{GameControls.Label(GameAction.Interact)}]  수락하고 출발      [{GameControls.Label(GameAction.CloseLetter)}]  닫기";
         paper.SetActive(true);
         hands.PlayLetterSound();
         stage = Stage.Reading;

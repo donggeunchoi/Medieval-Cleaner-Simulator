@@ -108,7 +108,7 @@ public sealed class LicenseTraining : MonoBehaviour
     // 조준한 대상의 안내가 먼저다. 없으면 아직 마치지 않은 단계 가운데 처음 쓰는 조작을 안내한다.
     private void ShowHint()
     {
-        string text = tools.Message;
+        string text = GameControls.Hint(tools.Message);
         if (text == "")
         {
             for (int step = 0; step < course.StepCount; step++)
