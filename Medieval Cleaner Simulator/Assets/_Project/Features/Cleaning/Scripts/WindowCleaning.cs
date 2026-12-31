@@ -1,3 +1,4 @@
+using Core.Managers;
 using UnityEngine;
 
 internal sealed class WindowCleaning
@@ -5,6 +6,7 @@ internal sealed class WindowCleaning
     private const float transitionTime = 0.32f;
     private const float clothRadius = 0.1f;
     private const float reach = 2.5f;
+    private readonly SoundManager.CleaningSounds sounds;
     private readonly Camera view;
     private readonly Transform cloth;
     private readonly WipingCloth fabric;
@@ -23,8 +25,9 @@ internal sealed class WindowCleaning
     internal bool Active { get; private set; }
     internal WindowDirt Pane => pane;
 
-    internal WindowCleaning(Camera _view, Transform _cloth, WipingCloth _fabric)
+    internal WindowCleaning(Camera _view, Transform _cloth, WipingCloth _fabric, SoundManager.CleaningSounds _sounds)
     {
+        sounds = _sounds;
         view = _view;
         cloth = _cloth;
         fabric = _fabric;
@@ -106,7 +109,12 @@ internal sealed class WindowCleaning
         cloth.gameObject.SetActive(true);
         if (_pressed)
         {
+            float before = pane.Progress;
             pane.Wipe(touching ? previous : point, point, clothRadius);
+            if (pane.Progress > before)
+            {
+                sounds.Window();
+            }
         }
         touching = _pressed;
     }

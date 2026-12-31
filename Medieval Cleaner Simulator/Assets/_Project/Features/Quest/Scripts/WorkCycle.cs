@@ -48,6 +48,8 @@ public sealed class WorkCycle : MonoBehaviour
 
     // 플레이어를 옮긴 직후 알린다. 참이면 의뢰 현장, 거짓이면 복귀 지점이다.
     internal event System.Action<bool> PlayerMoved;
+    internal event System.Action ValuableFound;
+    internal event System.Action QuestCompleted;
 
     private void Start()
     {
@@ -369,9 +371,16 @@ public sealed class WorkCycle : MonoBehaviour
             return;
         }
         string item = field.RevealValuables(quest.Finds);
+        if (item != null)
+        {
+            ValuableFound?.Invoke();
+        }
         if (field.Remaining == 0)
         {
-            quest.ReportFieldClean();
+            if (quest.ReportFieldClean())
+            {
+                QuestCompleted?.Invoke();
+            }
         }
         else if (item != null && !pauseMenu.gameObject.activeSelf)
         {

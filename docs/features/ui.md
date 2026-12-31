@@ -74,7 +74,7 @@ ShopScreen.prefab이 상품 16종의 목록, 상세, 구매 결과를 표시한�
 ### Lobby 시작 메뉴와 크레딧
 
 - Lobby.unity의 Lobby UI는 05-Forge의 lobby.svg, Corner.svg, Dialog.svg, CrestTrim.svg를 ForgeLayerImporter.cs와 ForgeVector.cs로 분리한 벡터 레이어를 사용한다. 1920×1080 기준 CanvasScaler Expand, 메뉴 버튼 480×76, 중심 간격 93. 화면 중앙에 프로젝트명을 고정한다.
-- Core/Managers/LobbyUIManagers.cs가 이어하기와 새로하기(Main), 설정, 게임 종료(에디터에서는 Play 종료)를 처리한다. 설정 닫기 또는 Esc로 복귀한다. 전체 음량은 AudioListener에, 음악과 효과음은 로비의 LobbyLute와 LobbyTap에 각각 적용한다. 로비 문구는 한국어·영어·중국어 간체·일본어·태국어를 지원한다. 설정을 닫을 때 PlayerPrefs에 음량과 언어를 저장한다.
+- Core/Managers/LobbyUIManagers.cs가 이어하기와 새로하기(Main), 설정, 게임 종료(에디터에서는 Play 종료)를 처리한다. 설정 닫기 또는 Esc로 복귀한다. [SoundManager](sound.md)가 전체 음량을 AudioListener에 적용하고 로비와 각 의뢰 현장에서 음악 설정을 공유한다. 로비 버튼은 효과음 설정을 따른다. 로비 문구는 한국어·영어·중국어 간체·일본어·태국어를 지원한다. 설정을 닫을 때 PlayerPrefs에 음량과 언어를 저장한다.
 - 설정 → 크레딧 → 좌우 버튼으로 출처와 라이선스를 전환하고 휠이나 스크롤바로 원문을 읽는다. 뒤로 또는 Esc로 설정에 복귀한다. 추가 고지문은 TextAsset으로 가져와 Inspector의 Credits 배열에 이름과 함께 지정한다. 5안 SVG에는 별도 라이선스가 동봉되지 않았다.
 - ForgePreview에 로비 에셋 출처, UniRx 및 Unity UI·Input System 고지문을 포함한다. 기존 3종과 [Noto Sans SC](https://github.com/google/fonts/tree/main/ofl/notosanssc), [JP](https://github.com/google/fonts/tree/main/ofl/notosansjp), [Thai](https://github.com/google/fonts/tree/main/ofl/notosansthai)의 로비 전용 글자 부분집합 및 OFL 원문을 사용한다. 번역 문구를 늘릴 때 해당 폰트의 글자 포함 여부를 확인한다.
 - Unity 6000.4.0f1 Play 검증 결과(3840×2160) — 메뉴·설정·크레딧 캡처, 배경 입력 차단, 고지문 10개 순환과 스크롤 끝, 음량 43/29/66%, 5개 언어 전환, 다시 Play 후 설정 복원, Main 전환과 종료 버튼의 Play 중지 확인. 독립 실행 빌드 종료는 미검증.

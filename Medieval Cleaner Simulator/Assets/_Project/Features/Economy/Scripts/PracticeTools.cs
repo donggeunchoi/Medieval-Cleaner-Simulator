@@ -131,6 +131,10 @@ public sealed class PracticeTools : MonoBehaviour
             waitingForRelease = true;
             return;
         }
+        if (_delta > 0f)
+        {
+            hands.PlayPracticeSound(kind);
+        }
         if (tool.radius > 0f && target.IsDone)
         {
             WorkAround(target.transform.position, tool);

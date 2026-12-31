@@ -1,3 +1,4 @@
+using Core.Managers;
 using UnityEngine;
 using UniRx;
 
@@ -19,6 +20,9 @@ public sealed class ToolWheel : MonoBehaviour
         Ultra,
         SuperUltra
     }
+
+    [SerializeField] private SoundManager.CleaningSounds sounds = new SoundManager.CleaningSounds();
+    internal SoundManager.CleaningSounds Sounds => sounds;
 
     [SerializeField] private Texture2D[] faces;
     [SerializeField] private Transform mopGrip;
@@ -78,6 +82,16 @@ public sealed class ToolWheel : MonoBehaviour
     internal bool IsOpen { get; private set; }
     internal ETool Selection { get; private set; }
     internal bool HasWipingTool => activeGrip != null;
+
+    private void LateUpdate()
+    {
+        sounds.Release();
+    }
+
+    private void OnDisable()
+    {
+        sounds.Stop();
+    }
 
     private void Awake()
     {
@@ -172,9 +186,12 @@ public sealed class ToolWheel : MonoBehaviour
         return floorCleaningSeconds / tierSpeeds[(int)TierOf(_tool)];
     }
 
+    // 빗자루는 손에 든 물건으로 관리하고 나머지 도구는 휠에 저장한다.
+    internal ETool CurrentTool(bool _broom) => _broom ? ETool.Broom : equipped;
+
     internal void Open(bool _broom)
     {
-        Selection = _broom ? ETool.Broom : equipped;
+        Selection = CurrentTool(_broom);
         EndStroke();
         pointer = Vector2.zero;
         IsOpen = true;
@@ -466,7 +483,13 @@ public sealed class ToolWheel : MonoBehaviour
         {
             scrubbedFloor = IsOnFloor(_dirt);
         }
-        _dirt.Clean(_tool, rake && _dirt.IsLeaves && _tool == ETool.Broom ? 1f : _amount);
+        bool useRake = rake && _dirt.IsLeaves && _tool == ETool.Broom;
+        float before = _dirt.Progress;
+        _dirt.Clean(_tool, useRake ? 1f : _amount);
+        if (_dirt.Progress > before)
+        {
+            sounds.Floor(_tool, wideBroom, useRake);
+        }
     }
 
     // 벽에 붙은 오염과 가구 위의 오염은 서서 닦는다.
