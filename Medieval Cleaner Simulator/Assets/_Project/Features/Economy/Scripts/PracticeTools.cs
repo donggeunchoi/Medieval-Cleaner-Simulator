@@ -289,7 +289,7 @@ public sealed class PracticeTools : MonoBehaviour
         bool ready = aimed != null && !aimed.IsDone && aimed.Blocked.Length == 0;
         bool working = ready && _use && !waitingForRelease;
         PracticeMotions moving = active == null ? null : MotionsFor(active.work);
-        Kneel(ready && (aimed.NextWork == EPracticeWork.Mow || aimed.NextWork == EPracticeWork.Weed), working, moving != null && moving.StaysLow, _delta);
+        Kneel(ready && !aimed.Raised && (aimed.NextWork == EPracticeWork.Mow || aimed.NextWork == EPracticeWork.Weed), working, moving != null && moving.StaysLow, _delta);
         // 뽑은 잡초를 던지는 것처럼 마무리 동작이 끝나야 다음 작업을 한다. 낫질은 멈추지 않고 이어 간다
         hands.Assembly.Working = working && aimed.Bench != null && hands.Assembly.Active ? aimed : null;
         if (!(working && aimed.NextWork == EPracticeWork.Mow) && moving != null && moving.Settle(working, _delta))
@@ -310,6 +310,13 @@ public sealed class PracticeTools : MonoBehaviour
         if (aimed.Blocked.Length > 0)
         {
             Message = aimed.Blocked;
+            Show(null);
+            return;
+        }
+        string refusal = clicked == null ? Refusal(aimed.NextWork) : "";
+        if (refusal.Length > 0)
+        {
+            Message = refusal;
             Show(null);
             return;
         }
@@ -374,7 +381,7 @@ public sealed class PracticeTools : MonoBehaviour
             }
             case EPracticeGesture.Click:
             {
-                Message = "좌클릭   " + tool.hint;
+                Message = "좌클릭   " + HintFor(tool);
                 if (clicked != null)
                 {
                     break;
@@ -454,9 +461,10 @@ public sealed class PracticeTools : MonoBehaviour
         {
             hands.PlayPracticeSound(kind);
         }
-        if (tool.radius > 0f && target.IsDone)
+        float around = Mathf.Max(tool.radius, target.Spread);
+        if (around > 0f && target.IsDone)
         {
-            WorkAround(target.transform.position, tool);
+            WorkAround(target.transform.position, tool, around);
         }
     }
 
@@ -476,7 +484,26 @@ public sealed class PracticeTools : MonoBehaviour
 
     private string HoldMessage(Tool _tool)
     {
-        return $"좌클릭 길게   {_tool.hint}   {Mathf.FloorToInt(aimed.Progress * 100f)}%" + (hands.Assembly.Active ? "   ·   우클릭   나가기" : "");
+        return $"좌클릭 길게   {HintFor(_tool)}   {Mathf.FloorToInt(aimed.Progress * 100f)}%" + (hands.Assembly.Active ? "   ·   우클릭   나가기" : "");
+    }
+
+    private string HintFor(Tool _tool)
+    {
+        return string.IsNullOrEmpty(aimed.Hint) ? _tool.hint : aimed.Hint;
+    }
+
+    // 화분을 든 채 다른 일을 하는 것처럼 지금 할 수 없는 작업이면 그 이유
+    private string Refusal(EPracticeWork _work)
+    {
+        foreach (PracticeMotions motion in motions)
+        {
+            string reason = motion.Refusal(_work);
+            if (reason.Length > 0)
+            {
+                return reason;
+            }
+        }
+        return "";
     }
 
     private void BeginRub(Tool _tool)
@@ -630,9 +657,9 @@ public sealed class PracticeTools : MonoBehaviour
         return Array.Find(motions, _motions => _motions.Plays(_work));
     }
 
-    private void WorkAround(Vector3 _center, Tool _tool)
+    private void WorkAround(Vector3 _center, Tool _tool, float _radius)
     {
-        foreach (PracticeTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == _tool.work && Vector3.Distance(_target.transform.position, _center) <= _tool.radius).ToArray())
+        foreach (PracticeTarget other in targets.Where(_target => !_target.MustKeep && !_target.IsDone && _target.NextWork == _tool.work && Vector3.Distance(_target.transform.position, _center) <= _radius).ToArray())
         {
             GameObject before = other.Before;
             other.CompleteWork();
@@ -742,8 +769,8 @@ public sealed class PracticeTools : MonoBehaviour
         if (aimed.Branch != null)
         {
             aimed.Branch.Shake();
-            Clip(aimed, leavesPerSnip);
         }
+        Clip(aimed, leavesPerSnip);
     }
 
     private static void CloseBlades(Tool _tool, float _amount)

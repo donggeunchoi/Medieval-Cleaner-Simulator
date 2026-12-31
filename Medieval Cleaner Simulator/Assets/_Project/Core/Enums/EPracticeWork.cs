@@ -38,4 +38,7 @@ public enum EPracticeWork
     LiftIron,
     PlaceIron,
     DriveNail,
+    Plant,
+    LiftPot,
+    PlacePot,
 }

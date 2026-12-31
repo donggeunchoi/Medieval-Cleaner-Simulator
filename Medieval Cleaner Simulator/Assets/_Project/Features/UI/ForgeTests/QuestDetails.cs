@@ -92,7 +92,7 @@ public static class GrowthGoalView
             {
                 string tower = $"{goal.Tower.Level}성 {goal.Tower.Id}번 {goal.Tower.Place}";
                 return _letterId == goal.Tower.Id ?
-                    "선택 조경 · 입구 뒤 돌계단 위 금색 끈 담쟁이 3곳 · 자격 불필요" :
+                    "추천 의뢰 · 이곳을 청소하면 성장 목표 달성 · 자격 불필요" :
                     $"다른 의뢰 추천 · {tower} · 자격 불필요";
             }
             case QuestManager.EGrowthStage.Complete:

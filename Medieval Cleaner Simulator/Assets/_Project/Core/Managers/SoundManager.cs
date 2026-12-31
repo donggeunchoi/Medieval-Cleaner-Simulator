@@ -350,7 +350,7 @@ namespace Core.Managers
         {
             StopQuestSounds();
             // 의뢰 번호의 앞자리 0을 보존한다. 집이 없는 공용 검증 씬은 복귀 시 무음이다.
-            PlayMusic(_toField ? Resources.Load<AudioClip>(FieldPath + QuestManager.Instance.Current.Id) : homeMusic);
+            PlayMusic(_toField ? Resources.Load<AudioClip>(FieldPath + QuestField.MapOf(QuestManager.Instance.Current.Id)) : homeMusic);
         }
 
         private void OnPlaceChanged(EPlace _place)

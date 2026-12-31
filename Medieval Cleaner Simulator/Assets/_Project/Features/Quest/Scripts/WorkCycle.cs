@@ -23,6 +23,7 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private Text finishLabel;
     private string readyLabel;
+    private const string GardenReadyLabel = "조경 완료   [E]  의뢰 마치기";
     private const int None = -1;
     private int aimedFind = None;
     [SerializeField] private GameObject resultPanel;
@@ -48,6 +49,9 @@ public sealed class WorkCycle : MonoBehaviour
     private bool crossing;
     private bool moved;
     private bool activationFailed;
+
+    // 플레이어가 있는 의뢰 현장. 마을에서는 null
+    internal QuestField Field => field;
 
     // 플레이어를 옮긴 직후 알린다. 참이면 의뢰 현장, 거짓이면 복귀 지점이다.
     internal event System.Action<bool> PlayerMoved;
@@ -115,7 +119,7 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void ShowFinishPrompt()
     {
-        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 ? quest.Finds.Choice : GameControls.Hint(readyLabel);
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 ? quest.Finds.Choice : GameControls.Hint(field && field.Garden ? GardenReadyLabel : readyLabel);
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
     }
 

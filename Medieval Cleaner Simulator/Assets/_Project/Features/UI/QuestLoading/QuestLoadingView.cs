@@ -73,7 +73,7 @@ public sealed class QuestLoadingView : MonoBehaviour
         client.text = $"— {_letter.Client}";
         foreach (Location location in locations)
         {
-            bool matches = location.letterId == _letter.Id;
+            bool matches = location.letterId == QuestField.MapOf(_letter.Id);
             location.seal.SetActive(matches);
             if (matches)
             {

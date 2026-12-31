@@ -48,54 +48,50 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
-    - target: {fileID: 8617921970658385632, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-      propertyPath: m_Name
-      value: HerbalistBarnField
-      objectReference: {fileID: 0}
-    - target: {fileID: 8617921970658385632, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-      propertyPath: m_IsActive
-      value: 0
-      objectReference: {fileID: 0}
-    - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-      propertyPath: sceneBindings.Array.size
-      value: 2
-      objectReference: {fileID: 0}
-    - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-      propertyPath: 'sceneBindings.Array.data[0]'
-      value:
-      objectReference: {fileID: 10000000000}
-    - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-      propertyPath: 'sceneBindings.Array.data[1]'
-      value:
-      objectReference: {fileID: 10000000001}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: valuables.Array.size
       value: 6
       objectReference: {fileID: 0}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[0]'
-      value:
+      value: 
       objectReference: {fileID: 209625710118757522}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[1]'
-      value:
+      value: 
       objectReference: {fileID: 6042492771779523873}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[2]'
-      value:
+      value: 
       objectReference: {fileID: 4459766351924485518}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[3]'
-      value:
+      value: 
       objectReference: {fileID: 8929331270131488682}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[4]'
-      value:
+      value: 
       objectReference: {fileID: 9208731168125931745}
     - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
       propertyPath: 'valuables.Array.data[5]'
-      value:
+      value: 
       objectReference: {fileID: 1013114712404282082}
+    - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
+      propertyPath: sceneBindings.Array.size
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 6597341679898731842, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
+      propertyPath: 'sceneBindings.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2600896300330437414}
+    - target: {fileID: 8617921970658385632, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
+      propertyPath: m_Name
+      value: Field58
+      objectReference: {fileID: 0}
+    - target: {fileID: 8617921970658385632, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
+      propertyPath: m_IsActive
+      value: 0
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects:
@@ -119,28 +115,6 @@ PrefabInstance:
       addedObject: {fileID: 633653642769374995}
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
---- !u!114 &10000000000 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 2600896299826258665, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-  m_PrefabInstance: {fileID: 1041721807}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 8d6ad97621c753341b814e32077dce57, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
---- !u!114 &10000000001 stripped
-MonoBehaviour:
-  m_CorrespondingSourceObject: {fileID: 6998727156386665976, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
-  m_PrefabInstance: {fileID: 1041721807}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 0}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 93756f3fa7e865f4f867264d10307d64, type: 3}
-  m_Name:
-  m_EditorClassIdentifier:
 --- !u!4 &969023322323776416 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 969023322492377711, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
@@ -155,7 +129,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
 --- !u!114 &2130727045438659957 stripped
 MonoBehaviour:
@@ -166,8 +140,19 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
+--- !u!114 &2600896300330437414 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2600896299826258665, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
+  m_PrefabInstance: {fileID: 1041721807}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 8d6ad97621c753341b814e32077dce57, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::FieldAtmosphere
 --- !u!114 &4811734313019610551 stripped
 MonoBehaviour:
   m_CorrespondingSourceObject: {fileID: 4811734312447704184, guid: f368a64101e4c4c4ab62dc195ca48a65, type: 3}
@@ -177,7 +162,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
 --- !u!114 &5408469083446852071 stripped
 MonoBehaviour:
@@ -188,7 +173,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
 --- !u!114 &7613557869671022176 stripped
 MonoBehaviour:
@@ -199,7 +184,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
 --- !u!114 &8360988821360044092 stripped
 MonoBehaviour:
@@ -210,7 +195,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a6b4efe75a9ca724880ca4068b8f10dc, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::FloorDirt
 --- !u!1001 &1275273509056883171
 PrefabInstance:
@@ -283,7 +268,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!1001 &2113698337419134867
 PrefabInstance:
@@ -351,7 +336,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!4 &300830431129383267 stripped
 Transform:
@@ -429,7 +414,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!1001 &5505332923920930336
 PrefabInstance:
@@ -497,7 +482,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!4 &6133693779795402960 stripped
 Transform:
@@ -575,7 +560,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!1001 &7230172351745291435
 PrefabInstance:
@@ -643,7 +628,7 @@ MonoBehaviour:
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: a606405be0f35a04eaf7f34a238aba68, type: 3}
-  m_Name:
+  m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ValuableSpot
 --- !u!4 &9020470003329876571 stripped
 Transform:

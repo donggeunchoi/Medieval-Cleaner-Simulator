@@ -2,6 +2,8 @@
 
 [기능 목차](README.md) · [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md) · [11번 납골당의 촛농](crypt.md) · [62번 길드 회관의 장화 때](guild-hall.md) · [의뢰서 데이터](quest-letters.md) · [청소](cleaning.md) · [도구](tools.md)
 
+2026-12-31 이 맵의 선택 조경을 청소 의뢰에서 빼고 별도의 [조경 의뢰](landscape-quests.md)로 옮겼다. 이 문서의 F키 조경 설명은 독립 테스트 씬에만 해당한다.
+
 ## 동작
 
 | 청소 목표 | 조작 | 담당 |

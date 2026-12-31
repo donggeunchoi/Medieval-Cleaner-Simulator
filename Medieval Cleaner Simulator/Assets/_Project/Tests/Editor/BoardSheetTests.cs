@@ -17,7 +17,8 @@ public sealed class BoardSheetTests
     private const string SecondSheet = "05,06,07,09,11,12,23,24,25,40,53,59";
     private const string ThirdSheet = "08,26,27,28,29,30,31,44,46,47,48,52";
     private const string FourthSheet = "33,34,35,36,37,38,39,56,57,58,70,71";
-    private const string FifthSheet = "41,42,60,67,68";
+    private const string FifthSheet = "41,42,44G,47G,48G,56G,57G,60,67,68,70G,71G";
+    private const string SixthSheet = "58G,60G";
     private const float Limit = 15f;
     private const BindingFlags Hidden = BindingFlags.Instance | BindingFlags.NonPublic;
 
@@ -120,6 +121,8 @@ public sealed class BoardSheetTests
             Assert.AreEqual(FourthSheet, Visible(board), name + ": 넷째 장이 이어진다");
             yield return Press(keyboard, Key.R);
             Assert.AreEqual(FifthSheet, Visible(board), name + ": 다섯째 장이 이어진다");
+            yield return Press(keyboard, Key.R);
+            Assert.AreEqual(SixthSheet, Visible(board), name + ": 여섯째 장이 이어진다");
             yield return Press(keyboard, Key.R);
             Assert.AreEqual(FirstSheet, Visible(board), name + ": 마지막 장 다음은 첫 장이다");
         }

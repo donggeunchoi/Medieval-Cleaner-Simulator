@@ -20,6 +20,9 @@ public sealed class QuestField : MonoBehaviour
     // 맨손으로 걷어야 하는 천막과 꽃줄. 없으면 비워 둔다
     [SerializeField] private PullAway[] pulls = Array.Empty<PullAway>();
 
+    // 조경 의뢰에서 할 일. 청소 의뢰는 비워 둔다
+    [SerializeField] private TrainingCourse[] gardens = Array.Empty<TrainingCourse>();
+
     [SerializeField] private MonoBehaviour[] sceneBindings = Array.Empty<MonoBehaviour>();
 
     // 조경은 카메라 기준을 한 번 읽고 작업 거리 안의 후보만 정렬 점수를 계산한다.
@@ -57,16 +60,31 @@ public sealed class QuestField : MonoBehaviour
         {
             ((IFieldSceneBinding)target).BindScene(_sun, _eyes);
         }
+        foreach (TrainingCourse garden in gardens)
+        {
+            garden.Begin(_ => false);
+        }
+    }
+
+    // 조경 의뢰는 청소 의뢰와 같은 맵을 쓰고 번호 뒤에 이 글자를 붙인다. 44G는 44번 맵의 조경 의뢰다
+    private const char GardenSuffix = 'G';
+
+    // 의뢰서 번호로 도면과 로딩 배경을 함께 쓰는 맵 번호를 구한다
+    public static string MapOf(string _letterId)
+    {
+        return _letterId.TrimEnd(GardenSuffix);
     }
 
     public string LetterId => letterId;
+    internal TrainingCourse Garden => gardens.FirstOrDefault();
+    internal IEnumerable<PracticeTarget> GardenTargets => gardens.SelectMany(_garden => _garden.PracticeTargets);
     public Transform Entry => entry;
     internal IReadOnlyList<DirtSurface> Surfaces => surfaces;
     internal IReadOnlyList<HandItem> Litter => litter;
     internal IReadOnlyList<PullAway> Pulls => pulls;
-    internal bool IsPlayable => entry && sceneBindings.All(_target => _target && _target is IFieldSceneBinding) && surfaces != null && litter != null && pulls != null && Total > 0 &&
+    internal bool IsPlayable => entry && sceneBindings.All(_target => _target && _target is IFieldSceneBinding) && surfaces != null && litter != null && pulls != null && gardens.All(_garden => _garden) && Total > 0 &&
         surfaces.All(_surface => _surface) && litter.All(_item => _item) && pulls.All(_pull => _pull);
-    internal int Total => surfaces.Length + litter.Length + pulls.Length;
+    internal int Total => surfaces.Length + litter.Length + pulls.Length + gardens.Sum(_garden => _garden.Needed);
     private bool totalsValid;
     private int remaining;
     private float progress;
@@ -126,19 +144,29 @@ public sealed class QuestField : MonoBehaviour
                 remaining++;
             }
         }
+        foreach (TrainingCourse garden in gardens)
+        {
+            sum += garden.Finished;
+            remaining += garden.Remaining;
+        }
         progress = Total == 0 ? 0f : sum / Total;
         totalsValid = isActiveAndEnabled;
     }
 
     internal void PrepareValuables(QuestValuables _finds)
     {
+        // 조경 의뢰에는 귀중품이 없다
+        if (valuables.Length == 0)
+        {
+            return;
+        }
         _finds.Place(valuables.Length);
         _finds.Show(valuables);
     }
 
     internal int AimedValuable(QuestValuables _finds, Ray _ray, float _reach)
     {
-        return _finds.AimedAt(valuables, _ray, _reach);
+        return valuables.Length == 0 ? -1 : _finds.AimedAt(valuables, _ray, _reach);
     }
 
     internal Transform TakeValuable(QuestValuables _finds, int _index)
@@ -163,6 +191,10 @@ public sealed class QuestField : MonoBehaviour
         {
             pull.ProgressChanged += OnProgressChanged;
         }
+        foreach (TrainingCourse garden in gardens)
+        {
+            garden.ProgressChanged += OnProgressChanged;
+        }
     }
 
     private void OnDisable()
@@ -179,6 +211,10 @@ public sealed class QuestField : MonoBehaviour
         foreach (PullAway pull in pulls)
         {
             pull.ProgressChanged -= OnProgressChanged;
+        }
+        foreach (TrainingCourse garden in gardens)
+        {
+            garden.ProgressChanged -= OnProgressChanged;
         }
     }
 

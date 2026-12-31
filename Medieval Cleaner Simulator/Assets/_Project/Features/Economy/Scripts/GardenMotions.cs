@@ -70,6 +70,8 @@ public sealed class GardenMotions : PracticeMotions
     // 이보다 멀면 팔이 닿지 않아 화면에서 겹쳐 보이는 앞쪽에 둔다
     private const float PlantReach = 0.74f;
     private PlantBed bed;
+    // 삽 없이 손으로 심는 동안 미리 켜 둔 모습. 다 심기 전에 손을 놓으면 다시 끈다
+    private GameObject sprouting;
     private Pose seedlingRest;
     private Vector3 seedlingScale;
     private Vector3 soilScale;
@@ -105,10 +107,10 @@ public sealed class GardenMotions : PracticeMotions
 
     internal override bool Plays(EPracticeWork _work)
     {
-        return _work == EPracticeWork.Weed || _work == EPracticeWork.Mow || _work == EPracticeWork.Dig || _work == EPracticeWork.Water;
+        return _work == EPracticeWork.Weed || _work == EPracticeWork.Mow || _work == EPracticeWork.Dig || _work == EPracticeWork.Water || _work == EPracticeWork.Plant;
     }
 
-    internal override bool StaysLow => phase == EPhase.Follow && (work == EPracticeWork.Weed || work == EPracticeWork.Dig);
+    internal override bool StaysLow => phase == EPhase.Follow && target != null && !target.Raised && (work == EPracticeWork.Weed || work == EPracticeWork.Dig);
     internal override bool HandsFree => phase == EPhase.Follow && work == EPracticeWork.Dig;
 
     internal override void Stow()
@@ -129,6 +131,13 @@ public sealed class GardenMotions : PracticeMotions
     {
         Unbend();
         clod.SetActive(false);
+        if (sprouting != null)
+        {
+            Cover();
+            bed = null;
+            sprouting.SetActive(false);
+        }
+        sprouting = null;
     }
 
     // 왼손은 보자기를 들고 있으므로 오른손만 거둔다
@@ -161,12 +170,29 @@ public sealed class GardenMotions : PracticeMotions
                 Pour(_progress, _delta);
                 break;
             }
+            case EPracticeWork.Plant:
+            {
+                if (sprouting == null)
+                {
+                    sprouting = target.After;
+                    sprouting.SetActive(true);
+                    BeginPlanting(sprouting.GetComponent<PlantBed>());
+                }
+                Plant(_progress * PlantSeconds);
+                break;
+            }
         }
     }
 
     // 작업을 마친 순간. 도구는 휘두른 힘을 이어 가고 식물은 따로 움직인다
     internal override void Complete(EPracticeWork _work, PracticeTarget _target, GameObject _before, GameObject _after)
     {
+        if (_work == EPracticeWork.Plant)
+        {
+            Cover();
+            bed = null;
+            sprouting = null;
+        }
         base.Complete(_work, _target, _before, _after);
         switch (_work)
         {
@@ -270,7 +296,9 @@ public sealed class GardenMotions : PracticeMotions
             }
             case EPracticeWork.Dig:
             {
-                Plant(_amount * PlantSeconds);
+                float time = _amount * PlantSeconds;
+                spade.SetLocalPositionAndRotation(spadeFrom.position + Vector3.down * (SpadeDrop * Ease(time / SpadeDownAt)), spadeFrom.rotation);
+                Plant(time);
                 break;
             }
             case EPracticeWork.Water:
@@ -294,10 +322,9 @@ public sealed class GardenMotions : PracticeMotions
         center = HandsAway;
     }
 
-    // 삽을 내려놓고 두 손으로 모종을 구덩이에 넣은 뒤 양옆의 흙을 모아 다진다
+    // 두 손으로 모종을 구덩이에 넣은 뒤 양옆의 흙을 모아 다진다
     private void Plant(float _time)
     {
-        spade.SetLocalPositionAndRotation(spadeFrom.position + Vector3.down * (SpadeDrop * Ease(_time / SpadeDownAt)), spadeFrom.rotation);
         Transform view = hands.transform;
         float fetched = Ease((_time - FetchAt) / (HoverAt - FetchAt));
         float lowered = Ease((_time - HoverAt) / (SetAt - HoverAt));
