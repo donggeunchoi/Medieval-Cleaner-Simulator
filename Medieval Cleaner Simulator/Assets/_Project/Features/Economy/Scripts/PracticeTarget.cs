@@ -18,6 +18,8 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
         [SerializeField] internal GameObject after;
         // 마치면 쇠를 이 온도까지 식힌다. 1이면 바꾸지 않는다
         [SerializeField, Range(0f, 1f)] internal float coolTo = 1f;
+        // 도구의 안내 대신 보여 줄 말. 비워 두면 도구의 안내를 쓴다
+        [SerializeField] internal string hint = "";
     }
 
     [SerializeField] private Work[] works = Array.Empty<Work>();
@@ -40,6 +42,10 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
     [SerializeField] private AssemblyPart part;
     // 같은 자리에서 이어지는 조립은 차례가 된 것만 조준한다
     [SerializeField] private bool appearWhenReady;
+    // 화분이나 높은 화단에 있어 앉지 않고 선 채로 작업한다
+    [SerializeField] private bool raised;
+    // 마치면 이 거리 안에 있는 같은 작업도 함께 마친다. 화단에 한 번에 물을 줄 때 쓴다
+    [SerializeField, Min(0f)] private float spread;
 
     private const float SoakedShare = 0.99f;
     private Renderer[] parts;
@@ -52,6 +58,9 @@ public sealed class PracticeTarget : MonoBehaviour, IMess
 
     internal CutBranch Branch => branch;
     internal AssemblyPart Part => part;
+    internal bool Raised => raised;
+    internal float Spread => spread;
+    internal string Hint => IsDone ? "" : works[current].hint;
     internal AssemblyBench Bench { get; set; }
     internal bool IsReady => !IsDone && Blocked.Length == 0 && Area.enabled;
     // 지금 단계에 나와 있는 대상인지. 아직 할 수 없는 이유가 남아 있어도 참이다

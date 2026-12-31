@@ -82,7 +82,7 @@ public sealed class DaylightPanoramaTests
             {
                 source = field;
             }
-            Assert.AreEqual(source.LetterId, field.LetterId, field.name);
+            Assert.AreEqual(QuestField.MapOf(source.LetterId), QuestField.MapOf(field.LetterId), field.name);
             Transform vista = field.transform.Find("Daylight panorama");
             // 선택 조경의 직조 길드와 게시판의 시장 빵집은 서로 다른 66번 현장이다.
             bool needsPanorama = field.LetterId == "66"

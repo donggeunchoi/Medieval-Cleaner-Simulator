@@ -85,6 +85,12 @@ public abstract class PracticeMotions : MonoBehaviour
     // 도구를 내려놓고 손으로 마무리하는 중인지
     internal virtual bool HandsFree => false;
 
+    // 들고 있는 것 때문에 지금 할 수 없는 작업이면 그 이유, 할 수 있으면 빈 문자열
+    internal virtual string Refusal(EPracticeWork _work)
+    {
+        return "";
+    }
+
     protected virtual void Begin(EPhase _previous, EPracticeWork _previousWork)
     {
     }

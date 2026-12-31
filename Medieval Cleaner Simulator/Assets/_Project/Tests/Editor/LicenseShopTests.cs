@@ -1927,7 +1927,7 @@ public sealed class LicenseShopTests
         yield return null;
         var quest = QuestManager.Instance;
         var member = UserManager.Instance;
-        Assert.IsTrue(quest.Letters.All(_letter => _letter.Licenses.Count == 0), "지금 있는 의뢰는 모두 기본 의뢰다");
+        Assert.IsTrue(quest.Letters.All(_letter => _letter.Licenses.Count == 0 || _letter.Id != QuestField.MapOf(_letter.Id)), "조경 의뢰 말고는 모두 기본 의뢰다");
         QuestLetter letter = quest.Letters.First(_letter => _letter.Id == "13");
         typeof(QuestLetter).GetProperty("Licenses").GetSetMethod(true).Invoke(letter, new object[] { new[] { Manager, Gardener } });
         Assert.AreEqual("관리인 · 조경 자격 필요", quest.CheckAccept("13").Errors.Single());

@@ -90,6 +90,8 @@ public sealed class ValuableTests
     public void EveryLetterHasSixSeparateHiddenFinds()
     {
         var letters = QuestLetterReader.Read(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv").text);
+        // 조경 의뢰에는 숨은 귀중품이 없다
+        letters.RemoveAll(_letter => _letter.Licenses.Count > 0);
         Assert.AreEqual(51, letters.Count);
         foreach (QuestLetter letter in letters)
         {

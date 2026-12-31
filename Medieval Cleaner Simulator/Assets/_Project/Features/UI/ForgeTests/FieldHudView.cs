@@ -51,7 +51,7 @@ public sealed class FieldHudView : MonoBehaviour
         fieldRoot = _field ? _field.transform : null;
         foreach (var plan in plans)
         {
-            bool selected = _field && plan.letterId == _field.LetterId;
+            bool selected = _field && plan.letterId == QuestField.MapOf(_field.LetterId);
             if (plan.drawing.activeSelf != selected)
             {
                 plan.drawing.SetActive(selected);

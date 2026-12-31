@@ -85,6 +85,11 @@ public sealed class SurfaceProgressView : MonoBehaviour
     {
         if (field != null)
         {
+            if (field.Garden)
+            {
+                Display(CleanlinessPercent(field.Progress, field.Remaining), field.Remaining, field.Remaining == 0 ? "조경 완료" : $"남은 작업  {field.Remaining} / {field.Total}");
+                return;
+            }
             DisplayWork(field.Progress, field.Remaining, field.Total);
             return;
         }

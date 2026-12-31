@@ -475,6 +475,8 @@ public sealed class EconomyManagersTests
     public void QuestLetters_ReadFromCsv()
     {
         List<QuestLetter> letters = ReadLetters();
+        // 조경 의뢰서는 GardenQuestTests에서 확인한다
+        Assert.AreEqual(9, letters.RemoveAll(_letter => _letter.Licenses.Count > 0));
         QuestLetter abbey = letters.Single(_letter => _letter.Id == "46");
         Assert.AreEqual(4, abbey.Level);
         Assert.AreEqual(49, abbey.RewardSilver);
@@ -592,7 +594,7 @@ public sealed class EconomyManagersTests
             Assert.AreEqual(total % 100, user.GetEXP());
             notifications++;
         });
-        List<QuestLetter> letters = ReadLetters();
+        List<QuestLetter> letters = ReadLetters().Where(_letter => _letter.Licenses.Count == 0).ToList();
         QuestManager quest = PrepareQuests(letters);
         foreach (QuestLetter letter in letters)
         {

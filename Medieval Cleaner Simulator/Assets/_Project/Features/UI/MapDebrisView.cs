@@ -108,6 +108,17 @@ public sealed class MapDebrisView : MaskableGraphic
                 AddQuad(_helper, ToMap(pull.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
             }
         }
+        if (field)
+        {
+            foreach (PracticeTarget target in field.GardenTargets)
+            {
+                if (!target.IsDone && !target.MustKeep && IsShown(target.transform))
+                {
+                    Vector2 size = Vector2.one * minimumSize;
+                    AddQuad(_helper, ToMap(target.transform.position) - size * 0.5f, Vector2.right * minimumSize, Vector2.up * minimumSize, dirtColor);
+                }
+            }
+        }
         foreach (DirtSurface surface in field ? field.Surfaces : preview.Surfaces)
         {
             if (surface.Progress < 1f && IsShown(surface.transform))

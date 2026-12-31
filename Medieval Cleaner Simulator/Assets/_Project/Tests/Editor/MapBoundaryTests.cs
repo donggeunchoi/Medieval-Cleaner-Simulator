@@ -50,7 +50,7 @@ public sealed class MapBoundaryTests
     }
 
     // 걷기로 닿는 자리를 넓혀 가며, 발밑에 바닥이 없는 곳으로 나가면 기록한다
-    private static void Explore(string _place, Vector3 _start, float _cell, List<string> _holes)
+    internal static void Explore(string _place, Vector3 _start, float _cell, List<string> _holes)
     {
         const float levelHeight = 0.15f;
         Vector3Int Key(Vector3 _point) => Vector3Int.RoundToInt(new Vector3((_point.x - _start.x) / _cell, (_point.y - _start.y) / levelHeight, (_point.z - _start.z) / _cell));

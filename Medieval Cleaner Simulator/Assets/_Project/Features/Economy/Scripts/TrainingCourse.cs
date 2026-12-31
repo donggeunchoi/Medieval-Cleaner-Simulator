@@ -22,6 +22,8 @@ public sealed class TrainingCourse : MonoBehaviour
         // 잔디처럼 일부만 남아도 마친 것으로 보는 비율
         [SerializeField, Range(0.1f, 1f)] internal float required = 1f;
 
+        // 마친 것으로 보기까지 필요한 대상의 수
+        internal int Needed => Mathf.CeilToInt(Total * required - ShareTolerance);
         internal int Total => surfaces.Length + litter.Length + targets.Length;
         internal float Share => (surfaces.Count(_surface => _surface.Progress >= 1f) + LitterDone + targets.Sum(_target => _target.Share)) / Total;
         private int LitterDone => bin == null ? litter.Count(_item => _item.IsCollected) : Mathf.Min(bin.Count, litter.Length);
@@ -36,7 +38,7 @@ public sealed class TrainingCourse : MonoBehaviour
     [SerializeField] private Step[] steps;
     // 순서가 있는 실습에서 keepers를 안내할 단계
     [SerializeField, Min(0)] private int keeperStep;
-    // 작업하면 안 되는 식물이나 멀쩡한 부품
+    // 작업하면 안 되는 식물이나 멀쩡한 부품. 놓은 수로만 세는 조경 의뢰의 옮길 화분도 여기에 둔다
     [SerializeField] private PracticeTarget[] keepers = Array.Empty<PracticeTarget>();
     // 모두 마친 뒤 완성품을 비춰 주는 자리. 없으면 바로 끝난다
     [SerializeField] private AssemblyBench finale;
@@ -50,6 +52,13 @@ public sealed class TrainingCourse : MonoBehaviour
     internal IReadOnlyList<PracticeTarget> PracticeTargets => steps.SelectMany(_step => _step.targets).Concat(keepers).ToArray();
     private int CurrentStep => Enumerable.Range(0, steps.Length).FirstOrDefault(_index => !IsDone(_index));
     internal event Action ProgressChanged;
+
+    // 의뢰 현장에서는 단계를 나누지 않고 남은 작업의 수로 완료를 판정한다
+    internal int Needed => steps.Sum(_step => _step.Needed);
+    internal int Remaining => Enumerable.Range(0, steps.Length).Where(_index => !IsDone(_index)).Sum(_index => Mathf.Max(1, steps[_index].Needed - steps[_index].Done));
+    // 필요한 작업 가운데 마친 만큼
+    internal float Finished => Enumerable.Range(0, steps.Length).Sum(_index => IsDone(_index) ? steps[_index].Needed : Mathf.Min(steps[_index].Needed, steps[_index].Share * steps[_index].Total));
+    internal string CurrentHint => steps[CurrentStep].hint;
 
     // 이어할 때는 이미 마친 단계의 대상을 치워 둔다
     internal void Begin(Func<int, bool> _isTrained)

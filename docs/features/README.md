@@ -48,6 +48,8 @@
   - [의뢰 68번 부두 계량소](dock-weighhouse.md)
   - [의뢰 40번 수도원 양봉장 현장](monastery-apiary.md)
   - [의뢰 33번 왕실 문장 공방 맵](royal-heraldry.md)
+  - [마차·말·대장간 의뢰용 훈련장 맵](guild-work-yard.md)
+  - [청소 맵 아홉 곳의 조경 의뢰](landscape-quests.md)
   - [별 4개 의뢰의 치울 것 모델](four-star-quest-props.md)
     - [의뢰 10번 숲가 약초 작업실 청소](herb-workshop.md)
     - [의뢰 11번 성당 지하 납골당 청소](crypt.md)

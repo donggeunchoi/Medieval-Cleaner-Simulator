@@ -16,6 +16,8 @@ public sealed class WorkCycleTests
 {
     private const string Main = "Assets/_Project/Scenes/Main.unity";
     private const string TestScene = "Assets/_Project/Scenes/TestScenes/WorkCycle_Test.unity";
+    private const int CleaningLetters = 51;
+    private const int GardenLetters = 9;
     private const float UpperFloor = 3f;
     private const float TravelLimit = 10f;
     private const double WallTimeLimit = 45d;
@@ -251,23 +253,25 @@ public sealed class WorkCycleTests
             Assert.AreEqual("Home board surface", board.name, "마을 게시판은 쓰지 않는다");
             Assert.AreEqual(0, data.FindProperty("otherBoards").arraySize);
         }
-        Assert.AreEqual(51, papers.arraySize);
-        Assert.AreEqual(51, ids.arraySize);
-        Assert.AreEqual(51, data.FindProperty("highlights").arraySize);
+        // 조경 의뢰는 도구를 빌려주는 메인씬의 게시판에만 붙는다
+        int count = _path == Main ? CleaningLetters + GardenLetters : CleaningLetters;
+        Assert.AreEqual(count, papers.arraySize);
+        Assert.AreEqual(count, ids.arraySize);
+        Assert.AreEqual(count, data.FindProperty("highlights").arraySize);
         // 종이에 적힌 보상이 실제 의뢰 보상과 어긋나지 않는지 함께 본다
         var letterFile = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
         var rewards = QuestLetterReader.Read(letterFile.text).ToDictionary(_letter => _letter.Id, _letter => _letter.RewardSilver);
         var levels = QuestLetterReader.Read(letterFile.text).ToDictionary(_letter => _letter.Id, _letter => _letter.Level);
         var rows = new System.Collections.Generic.List<float>();
-        var sheet = Enumerable.Range(0, 51).Select(_i => ((RectTransform)papers.GetArrayElementAtIndex(_i).objectReferenceValue).gameObject).ToArray();
+        var sheet = Enumerable.Range(0, count).Select(_i => ((RectTransform)papers.GetArrayElementAtIndex(_i).objectReferenceValue).gameObject).ToArray();
         // 집 게시판은 첫 청소를 끝낼 때까지 비어 있다
         Assert.AreEqual(_path == Main ? 0 : 12, sheet.Take(12).Count(_paper => _paper.activeSelf));
         Assert.IsFalse(sheet.Skip(12).Any(_paper => _paper.activeSelf), "다음 장은 넘길 때 붙는다");
         var numbers = new System.Collections.Generic.HashSet<string>();
         Vector3 origin = board.position - board.forward * 2f;
-        for (int i = 0; i < 51; i++)
+        for (int i = 0; i < count; i++)
         {
-            for (int k = 0; k < 51; k++)
+            for (int k = 0; k < count; k++)
             {
                 sheet[k].SetActive(k / 12 == i / 12);
             }
@@ -343,7 +347,7 @@ public sealed class WorkCycleTests
         var resultPanel = (GameObject)new SerializedObject(cycle).FindProperty("resultPanel").objectReferenceValue;
         Assert.IsTrue(resultPanel.GetComponentsInChildren<Text>(true).Any(_label => _label.text == "[E / Esc]  내 집으로 돌아가기"));
         var order = new SerializedObject(cycle).FindProperty("fieldIds");
-        Assert.AreEqual(51, order.arraySize);
+        Assert.AreEqual(_path == Main ? CleaningLetters + GardenLetters : CleaningLetters, order.arraySize);
         var board = roots.SelectMany(_root => _root.GetComponentsInChildren<VillageInteractionView>(true)).Single();
         var posted = new SerializedObject(board).FindProperty("letterIds");
         var locations = new SerializedObject(cycle.GetComponentInChildren<QuestLoadingView>(true)).FindProperty("locations");
@@ -354,11 +358,14 @@ public sealed class WorkCycleTests
         string[] fieldIds = connected.Select(_field => _field.LetterId).ToArray();
         CollectionAssert.AllItemsAreUnique(fieldIds);
         CollectionAssert.AreEquivalent(fieldIds, boardIds);
-        CollectionAssert.AreEquivalent(fieldIds, loadIds);
+        // 조경 의뢰는 같은 맵의 로딩 배경과 도면을 함께 쓴다
+        string[] maps = fieldIds.Select(QuestField.MapOf).Distinct().ToArray();
+        Assert.AreEqual(CleaningLetters, maps.Length);
+        CollectionAssert.AreEquivalent(maps, loadIds);
         var hud = roots.SelectMany(_root => _root.GetComponentsInChildren<FieldHudView>(true)).Single();
         var plans = new SerializedObject(hud).FindProperty("plans");
         string[] mapIds = Enumerable.Range(0, plans.arraySize).Select(_i => plans.GetArrayElementAtIndex(_i).FindPropertyRelative("letterId").stringValue).ToArray();
-        CollectionAssert.AreEquivalent(fieldIds, mapIds);
+        CollectionAssert.AreEquivalent(maps, mapIds);
         var csv = AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv");
         CollectionAssert.IsSubsetOf(fieldIds, QuestLetterReader.Read(csv.text).Select(_letter => _letter.Id).ToArray());
         CheckField(connected[0], "13", 6, 10);
@@ -1509,8 +1516,8 @@ public sealed class WorkCycleTests
         UserManager user = UserManager.Instance;
         WorkCycle cycle = Object.FindAnyObjectByType<WorkCycle>();
         FirstPersonPlayer player = Object.FindAnyObjectByType<FirstPersonPlayer>();
-        var order = quest.BoardLetters().Concat(quest.Letters).Distinct().ToArray();
-        Assert.AreEqual(51, order.Length);
+        var order = quest.BoardLetters().Concat(quest.Letters).Distinct().Where(_letter => _letter.Licenses.Count == 0).ToArray();
+        Assert.AreEqual(CleaningLetters, order.Length);
         foreach (QuestLetter letter in order)
         {
             int silver = user.Silver;
@@ -1621,11 +1628,11 @@ public sealed class WorkCycleTests
         TurnSheet();
         Assert.AreEqual("33,34,35,36,37,38,39,56,57,58,70,71", VisiblePapers(), "넷째 장까지 넘어간다");
         TurnSheet();
-        Assert.AreEqual("41,42,60", VisiblePapers(), "다섯째 장까지 넘어간다");
+        Assert.AreEqual("41,42,44G,47G,48G,56G,57G,58G,60,60G,70G,71G", VisiblePapers(), "다섯째 장까지 넘어간다");
         TurnSheet();
         Assert.AreEqual("03,04,16,18,19,21,22,32,64,65,66", VisiblePapers(), "마지막 장 다음은 첫 장이다");
         Call(Object.FindAnyObjectByType<VillageInteractionView>(), "MoveSheet", -1);
-        Assert.AreEqual("41,42,60", VisiblePapers(), "첫 장에서 이전 장은 마지막 장이다");
+        Assert.AreEqual("41,42,44G,47G,48G,56G,57G,58G,60,60G,70G,71G", VisiblePapers(), "첫 장에서 이전 장은 마지막 장이다");
         TurnSheet();
         Assert.IsTrue(AcceptByAiming("16"), "마구간을 한 번만 끝내도 필경소를 수락한다");
         yield return FinishField(10);
