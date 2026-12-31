@@ -50,7 +50,7 @@ public sealed class FirstPersonArms : MonoBehaviour
             gripFingers = Array.ConvertAll(fingers, _finger => _finger.localRotation);
         }
 
-        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, float _press)
+        internal void Solve(Transform _view, float _reachRatio, float _twistShare, bool _gripping, bool _palm, float _press, float _size)
         {
             upper.localPosition = upperRestPosition;
             upper.localRotation = upperRest;
@@ -58,7 +58,9 @@ public sealed class FirstPersonArms : MonoBehaviour
             hand.localRotation = handRest;
             Transform target = ActiveTarget();
             Visible = target != null;
-            upper.localScale = Visible ? Vector3.one : Vector3.one * HiddenScale;
+            upper.localScale = Vector3.one * (Visible ? _size : HiddenScale);
+            float upperSpan = upperLength * _size;
+            float foreSpan = foreLength * _size;
             if (!Visible)
             {
                 lastTarget = null;
@@ -75,16 +77,18 @@ public sealed class FirstPersonArms : MonoBehaviour
             Quaternion turn = Quaternion.LookRotation(target.up, toShoulder) * Quaternion.Inverse(Quaternion.LookRotation(axis, toForearm));
             Quaternion handGoal = turn * hand.rotation;
             Vector3 handPosition = target.position + turn * (hand.position - center);
-            if (_press > 0f)
+            Transform flat = _palm ? target : palmTarget;
+            float press = _palm ? 1f : _press;
+            if (press > 0f)
             {
-                Quaternion palm = Quaternion.LookRotation(palmTarget.forward, palmTarget.up) * Quaternion.Inverse(Quaternion.LookRotation(palmAxis, fingerAxis));
-                Vector3 palmPosition = palmTarget.position + palm * Quaternion.Inverse(hand.rotation) * (hand.position - center);
-                handGoal = Quaternion.Slerp(handGoal, palm, _press);
-                handPosition = Vector3.Lerp(handPosition, palmPosition, _press);
+                Quaternion palm = Quaternion.LookRotation(flat.forward, flat.up) * Quaternion.Inverse(Quaternion.LookRotation(palmAxis, fingerAxis));
+                Vector3 palmPosition = flat.position + palm * Quaternion.Inverse(hand.rotation) * (hand.position - center);
+                handGoal = Quaternion.Slerp(handGoal, palm, press);
+                handPosition = Vector3.Lerp(handPosition, palmPosition, press);
             }
 
             // 팔이 닿지 않으면 화면 밖의 어깨를 손 쪽으로 밀어 준다.
-            float reach = (upperLength + foreLength) * _reachRatio;
+            float reach = (upperSpan + foreSpan) * _reachRatio;
             Vector3 offset = handPosition - upper.position;
             if (offset.magnitude > reach)
             {
@@ -93,11 +97,11 @@ public sealed class FirstPersonArms : MonoBehaviour
 
             Vector3 shoulder = upper.position;
             offset = handPosition - shoulder;
-            float distance = Mathf.Clamp(offset.magnitude, 0.01f, upperLength + foreLength - 0.001f);
+            float distance = Mathf.Clamp(offset.magnitude, 0.01f, upperSpan + foreSpan - 0.001f);
             Vector3 direction = offset.normalized;
             Vector3 bend = Vector3.ProjectOnPlane(_view.TransformDirection(pole), direction).normalized;
-            float cos = Mathf.Clamp((upperLength * upperLength + distance * distance - foreLength * foreLength) / (2f * upperLength * distance), -1f, 1f);
-            Vector3 elbow = shoulder + direction * (upperLength * cos) + bend * (upperLength * Mathf.Sqrt(1f - cos * cos));
+            float cos = Mathf.Clamp((upperSpan * upperSpan + distance * distance - foreSpan * foreSpan) / (2f * upperSpan * distance), -1f, 1f);
+            Vector3 elbow = shoulder + direction * (upperSpan * cos) + bend * (upperSpan * Mathf.Sqrt(1f - cos * cos));
             upper.rotation = Quaternion.FromToRotation(fore.position - shoulder, elbow - shoulder) * upper.rotation;
             fore.rotation = Quaternion.FromToRotation(hand.position - fore.position, shoulder + direction * distance - fore.position) * fore.rotation;
 
@@ -163,7 +167,7 @@ public sealed class FirstPersonArms : MonoBehaviour
 
     private void LateUpdate()
     {
-        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, 0f);
-        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, cloth.isActiveAndEnabled ? cloth.Pressure : 0f);
+        left.Solve(view, reachRatio, twistShare, hands.Arms.LeftGrips, hands.Arms.LeftPalm, 0f, hands.Arms.LeftSize);
+        right.Solve(view, reachRatio, twistShare, hands.Arms.RightGrips, hands.Arms.RightPalm, cloth.isActiveAndEnabled ? cloth.Pressure : 0f, hands.Arms.RightSize);
     }
 }

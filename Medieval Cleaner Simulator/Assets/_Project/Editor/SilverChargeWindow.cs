@@ -4,6 +4,7 @@ using UnityEngine;
 public sealed class SilverChargeWindow : EditorWindow
 {
     private int amount = 1000000000;
+    private int targetLevel = 10;
 
     [MenuItem("Tools/Medieval Cleaner/Silver Charge")]
     private static void Open()
@@ -24,6 +25,20 @@ public sealed class SilverChargeWindow : EditorWindow
             {
                 string error = user.AddSilverForEditor(amount);
                 EditorUtility.DisplayDialog("은화 충전", error ?? $"충전 완료 · 현재 은화 {user.Silver:N0}", "확인");
+            }
+        }
+
+        EditorGUILayout.Space();
+        EditorGUILayout.LabelField("레벨 올리기", EditorStyles.boldLabel);
+        EditorGUILayout.HelpBox("현재보다 높은 목표 레벨을 입력하세요. 남은 경험치는 유지됩니다.", MessageType.Info);
+        EditorGUILayout.LabelField("현재 레벨", user == null ? "게임 시작 후 확인 가능" : user.Level.ToString("N0"));
+        targetLevel = EditorGUILayout.IntField("목표 레벨", targetLevel);
+        using (new EditorGUI.DisabledScope(user == null))
+        {
+            if (GUILayout.Button("레벨 올리기"))
+            {
+                string error = user.RaiseLevelForEditor(targetLevel);
+                EditorUtility.DisplayDialog("레벨 올리기", error ?? $"레벨 변경 완료 · 현재 레벨 {user.Level:N0}", "확인");
             }
         }
     }

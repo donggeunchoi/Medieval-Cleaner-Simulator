@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UI;
 
-// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 상점에서 고른 실습의 실습장으로 옮기며, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
+// 집의 현관문과 상점 간판으로 마을과 상점 내부를 잇고, 상점의 표지판이나 고른 실습으로 길드 훈련장에 옮기며, 의뢰를 마치고 집으로 돌아왔을 때 장소 표시를 맞춘다.
 public sealed class HomeEntrance : MonoBehaviour
 {
     [SerializeField] private CharacterController body;
@@ -34,6 +34,9 @@ public sealed class HomeEntrance : MonoBehaviour
     }
 
     [SerializeField] private GameObject hall;
+    // 상점 벽의 훈련장 표지판. 크기는 상점 간판과 같다
+    [SerializeField] private Transform hallSign;
+    [SerializeField] private Transform hallArrival;
     [SerializeField] private Transform hallExit;
     [SerializeField] private ShopVisit shopVisit;
     [SerializeField] private LicenseTraining training;
@@ -182,8 +185,11 @@ public sealed class HomeEntrance : MonoBehaviour
             }
             return IsAimingAt(hallExit) ? hallExit : null;
         }
-        Transform exit = place == EPlace.Shop ? shopDoor : outsideDoor;
-        return IsAimingAt(exit) ? exit : null;
+        if (place == EPlace.Shop)
+        {
+            return IsAimingAt(shopDoor) ? shopDoor : IsAimingAt(hallSign) ? hallSign : null;
+        }
+        return IsAimingAt(outsideDoor) ? outsideDoor : null;
     }
 
     private string PromptFor(Transform _exit)
@@ -191,6 +197,10 @@ public sealed class HomeEntrance : MonoBehaviour
         if (_exit == shopSign)
         {
             return "[E]  상점으로 가기";
+        }
+        if (_exit == hallSign)
+        {
+            return "[E]  길드 훈련장으로 가기";
         }
         if (_exit == shopDoor)
         {
@@ -216,7 +226,7 @@ public sealed class HomeEntrance : MonoBehaviour
             return false;
         }
         Vector3 point = _door.InverseTransformPoint(ray.GetPoint(distance));
-        Vector2 size = _door == shopSign ? shopSignSize : doorSize;
+        Vector2 size = _door == shopSign || _door == hallSign ? shopSignSize : doorSize;
         return Mathf.Abs(point.x) <= size.x * 0.5f && Mathf.Abs(point.y) <= size.y * 0.5f;
     }
 
@@ -236,6 +246,10 @@ public sealed class HomeEntrance : MonoBehaviour
         if (_exit == shopSign || _exit == hallExit)
         {
             CrossTo(EPlace.Shop, shopArrival);
+        }
+        else if (_exit == hallSign)
+        {
+            CrossTo(EPlace.GuildHall, hallArrival);
         }
         else if (_exit == insideDoor)
         {

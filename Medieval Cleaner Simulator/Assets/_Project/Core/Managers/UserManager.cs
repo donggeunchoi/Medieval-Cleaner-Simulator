@@ -424,7 +424,7 @@ public sealed class UserManager : MonoBehaviour
 #if UNITY_EDITOR
     public string AddSilverForEditor(int _amount)
     {
-        if (progressFile == null || progressFile.Blocked || progressFile.NeedsReset || !progressFile.HasProgress)
+        if (!CanEditProgressForEditor())
         {
             return "게임을 시작하거나 이어하기로 저장을 불러온 뒤 다시 시도하세요.";
         }
@@ -435,6 +435,25 @@ public sealed class UserManager : MonoBehaviour
         Silver += _amount;
         NotifyChanged();
         return savePending ? "은화가 변경되었지만 저장에 실패했습니다. Console을 확인하세요." : null;
+    }
+
+    public string RaiseLevelForEditor(int _targetLevel)
+    {
+        if (!CanEditProgressForEditor())
+        {
+            return "게임을 시작하거나 이어하기로 저장을 불러온 뒤 다시 시도하세요.";
+        }
+        if (_targetLevel <= Level)
+        {
+            return "현재 레벨보다 높은 목표 레벨을 입력하세요.";
+        }
+        AddReputation(_targetLevel - Level);
+        return savePending ? "레벨이 변경되었지만 저장에 실패했습니다. Console을 확인하세요." : null;
+    }
+
+    private bool CanEditProgressForEditor()
+    {
+        return progressFile != null && !progressFile.Blocked && !progressFile.NeedsReset && progressFile.HasProgress;
     }
 #endif
 
