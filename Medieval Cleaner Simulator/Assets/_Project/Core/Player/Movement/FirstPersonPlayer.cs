@@ -1,3 +1,4 @@
+using Core.Managers;
 using UnityEngine;
 #if ENABLE_INPUT_SYSTEM
 using UnityEngine.InputSystem;
@@ -21,6 +22,7 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         set => sensitivity = Mathf.Max(0f, value);
     }
 
+    [SerializeField] private SoundManager.Footsteps footsteps = new SoundManager.Footsteps();
     private int enabledFrame;
     private CharacterController controller;
     private Transform view;
@@ -81,6 +83,10 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         {
             // 연출 뒤 남은 수평 오프셋으로 시점이 몸 주위를 돌지 않도록 눈높이만 유지한다.
             view.localPosition = new Vector3(standingView.x, view.localPosition.y, standingView.z);
+        }
+        else
+        {
+            footsteps.Stop();
         }
         Cursor.lockState = _locked ? CursorLockMode.Locked : CursorLockMode.None;
         Cursor.visible = !_locked;
@@ -281,6 +287,11 @@ public sealed class FirstPersonPlayer : MonoBehaviour
         velocity.y = verticalSpeed + gravity * deltaTime * 0.5f;
         verticalSpeed += gravity * deltaTime;
         CollisionFlags hits = controller.Move(velocity * deltaTime);
+        Vector3 actual = controller.velocity;
+        float horizontalSpeed = controller.isGrounded && direction.sqrMagnitude > 0f
+            ? Mathf.Min(new Vector2(actual.x, actual.z).magnitude, speed)
+            : 0f;
+        footsteps.Move(horizontalSpeed, _run && !crouching && horizontalSpeed > walkSpeed, crouching);
         if (hands != null && hands.isActiveAndEnabled)
         {
             hands.Arms.Move(controller.velocity, controller.isGrounded, crouching, runSpeed);

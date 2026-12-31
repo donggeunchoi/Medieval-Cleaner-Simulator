@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Core.Managers;
 using UniRx;
 using UnityEngine;
 
@@ -13,6 +14,8 @@ public sealed class StoreManager : MonoBehaviour
 
     [SerializeField] private UserManager user;
     [SerializeField] private TextAsset shopData;
+    [SerializeField] private AudioSource purchaseSound;
+    [SerializeField] private AudioSource saleSound;
     [SerializeField] private TextAsset licenseData;
     [SerializeField] private TextAsset valuableData;
     [SerializeField] private InventoryManager inventory;
@@ -157,6 +160,7 @@ public sealed class StoreManager : MonoBehaviour
         }
         user.Progress.NextPurchase++;
         NotifyChanged();
+        SoundManager.PlayUiEffect(purchaseSound);
         purchased.OnNext(_itemId);
         return result;
     }
@@ -222,6 +226,7 @@ public sealed class StoreManager : MonoBehaviour
         user.ApplySale(_itemId, _slot, gold, silver);
         user.Progress.NextSale++;
         NotifyChanged();
+        SoundManager.PlayUiEffect(saleSound);
         return true;
     }
 

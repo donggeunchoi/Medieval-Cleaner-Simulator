@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using Core.Managers;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.UI;
@@ -17,6 +18,7 @@ public sealed class QuestLoadingView : MonoBehaviour
 
     private enum Step { Departing, Activating, Preparing, Rendering, Ready }
 
+    [SerializeField] private AudioSource departure;
     [SerializeField] private CanvasGroup panel;
     [SerializeField] private RawImage background;
     [SerializeField] private Location[] locations;
@@ -94,6 +96,10 @@ public sealed class QuestLoadingView : MonoBehaviour
         SetStep(Step.Departing, "의뢰지로 이동 중");
         ShowProgress();
         gameObject.SetActive(true);
+        if (!preview)
+        {
+            SoundManager.PlayUiEffect(departure);
+        }
     }
 
     internal bool Advance(float _delta)
