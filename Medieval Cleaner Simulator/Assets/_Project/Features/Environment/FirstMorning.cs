@@ -455,6 +455,7 @@ public sealed class FirstMorning : MonoBehaviour
         HideGuide();
         SetControls(false);
         paper.SetActive(true);
+        hands.PlayLetterSound();
         stage = Stage.Reading;
     }
 

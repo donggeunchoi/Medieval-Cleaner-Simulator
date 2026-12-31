@@ -90,7 +90,7 @@ public sealed class ValuableTests
     public void EveryLetterHasSixSeparateHiddenFinds()
     {
         var letters = QuestLetterReader.Read(AssetDatabase.LoadAssetAtPath<TextAsset>("Assets/_Project/Data/QuestLetters.csv").text);
-        Assert.AreEqual(51, letters.Count);
+        Assert.AreEqual(53, letters.Count);
         foreach (QuestLetter letter in letters)
         {
             QuestField field = Resources.Load<GameObject>("QuestFields/Field" + letter.Id).GetComponent<QuestField>();

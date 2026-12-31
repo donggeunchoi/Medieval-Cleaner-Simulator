@@ -5919,6 +5919,7 @@ GameObject:
   - component: {fileID: 1266320007058088541}
   - component: {fileID: 5704867822138514443}
   - component: {fileID: 8858655858701105560}
+  - component: {fileID: 8104000000000001101}
   m_Layer: 0
   m_Name: LobbyUI
   m_TagString: Untagged
@@ -6050,8 +6051,7 @@ MonoBehaviour:
   masterValue: {fileID: 6426087332739714364}
   musicValue: {fileID: 3527014823071065143}
   effectsValue: {fileID: 248184086764305829}
-  soundtrack: {fileID: 8364303551988356915}
-  tap: {fileID: 5310470619793886614}
+  sound: {fileID: 8104000000000001101}
   fonts:
   - {fileID: 12800000, guid: 2194b57511a045a693ac09b4993aac7c, type: 3}
   - {fileID: 12800000, guid: 2194b57511a045a693ac09b4993aac7c, type: 3}
@@ -9864,3 +9864,18 @@ MonoBehaviour:
     m_PersistentCalls:
       m_Calls: []
   geometry: {fileID: 4300000, guid: ce560a46061e0d142a3ebab14f46882c, type: 2}
+--- !u!114 &8104000000000001101
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6123418252139112362}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 42c83aa5518d42018812618fea518eaa, type: 3}
+  m_Name:
+  m_EditorClassIdentifier: Assembly-CSharp::Core.Managers.SoundManager
+  music: {fileID: 8364303551988356915}
+  tap: {fileID: 5310470619793886614}
+  cycle: {fileID: 0}

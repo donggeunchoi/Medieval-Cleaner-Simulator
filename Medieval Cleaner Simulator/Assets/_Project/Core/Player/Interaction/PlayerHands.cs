@@ -1,3 +1,4 @@
+using Core.Managers;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -7,6 +8,9 @@ using UnityEngine.InputSystem;
 
 public sealed class PlayerHands : MonoBehaviour
 {
+    [SerializeField] private AudioSource letterTurn;
+    [SerializeField] private AudioSource toolWheelOpen;
+    [SerializeField] private AudioSource toolSwitch;
     [SerializeField] private Transform handRoot;
     [SerializeField] private Transform crateGrip;
     [SerializeField] private Transform broomGrip;
@@ -28,7 +32,7 @@ public sealed class PlayerHands : MonoBehaviour
     internal float PracticeReach { get; set; }
     private WindowCleaning window;
     // Play 중 스크립트가 다시 로드되면 Awake 없이 일반 C# 객체만 사라질 수 있다.
-    internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip, wheelMenu.Cloth);
+    internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip, wheelMenu.Cloth, wheelMenu.Sounds);
     private HandItem target;
     private PullAway pull;
     private float holdTime;
@@ -117,9 +121,10 @@ public sealed class PlayerHands : MonoBehaviour
             return false;
         }
 
-        if (_pressed)
+        if (_pressed && !wheelMenu.IsOpen)
         {
             wheelMenu.Open(held != null);
+            SoundManager.PlayUiEffect(toolWheelOpen);
             target = null;
             holdTime = 0f;
             ready = false;
@@ -132,8 +137,13 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.Select(_delta, _scroll);
         if (!_holding)
         {
+            ToolWheel.ETool previous = wheelMenu.CurrentTool(held != null);
             Equip(wheelMenu.Selection);
             wheelMenu.Close();
+            if (previous != wheelMenu.CurrentTool(held != null))
+            {
+                SoundManager.PlayUiEffect(toolSwitch);
+            }
         }
         return true;
     }
@@ -209,6 +219,10 @@ public sealed class PlayerHands : MonoBehaviour
         if (bag.Busy)
         {
             HandItem full = bag.Tick();
+            if (!bag.Busy)
+            {
+                wheelMenu.Sounds.Pickup();
+            }
             if (full != null)
             {
                 PickUp(full);
@@ -258,6 +272,7 @@ public sealed class PlayerHands : MonoBehaviour
             target = null;
             if (interact && wheelMenu.BrushEquipped && UserManager.Instance && wheelMenu.TryGetFloorTarget(out FloorDirt stain) && UserManager.Instance.UseFieldCleaner(stain))
             {
+                wheelMenu.Sounds.Pour();
                 return;
             }
             wheelMenu.Wipe(use);
@@ -537,6 +552,16 @@ public sealed class PlayerHands : MonoBehaviour
     internal bool IsFree => isActiveAndEnabled && Controlling && held == null && !wheelMenu.HasWipingTool && !wheelMenu.IsOpen && !Window.Active && !bag.Busy;
     internal int LitterCount => bag.Count;
     internal bool CanOpenScreen => isActiveAndEnabled && !wheelMenu.IsOpen && !Window.Active;
+    internal void PlayLetterSound()
+    {
+        SoundManager.PlayUiEffect(letterTurn);
+    }
+
+    internal void PlayPracticeSound(EPracticeWork _work)
+    {
+        wheelMenu.Sounds.Practice(_work);
+    }
+
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
 
     internal bool TryAim(out RaycastHit _hit)

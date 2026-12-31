@@ -30,8 +30,7 @@ namespace Core.Managers
         [SerializeField] private Text masterValue;
         [SerializeField] private Text musicValue;
         [SerializeField] private Text effectsValue;
-        [SerializeField] private AudioSource soundtrack;
-        [SerializeField] private AudioSource tap;
+        [SerializeField] private SoundManager sound;
         [SerializeField] private Font[] fonts;
         [SerializeField] private Font titleFont;
         [SerializeField] private GameObject settingsPanel;
@@ -57,14 +56,10 @@ namespace Core.Managers
         [SerializeField] private Text popupHeading;
         [SerializeField] private Text[] labels;
 
-        internal const string MasterKey = "Lobby.Master";
-        private const string MusicKey = "Lobby.Music";
-        private const string EffectsKey = "Lobby.Effects";
-        private const string LanguageKey = "Lobby.Language";
         private const int DefaultMaster = 80;
         private const int DefaultMusic = 55;
         private const int DefaultEffects = 75;
-        private const float Percent = 100f;
+        private const string LanguageKey = "Lobby.Language";
         private int language;
         private bool loading;
         private static readonly string[] LoadingLabels = { "불러오는 중", "Loading", "加载中", "読み込み中", "กำลังโหลด" };
@@ -92,9 +87,9 @@ namespace Core.Managers
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
-            master.SetValueWithoutNotify(PlayerPrefs.GetInt(MasterKey, DefaultMaster));
-            music.SetValueWithoutNotify(PlayerPrefs.GetInt(MusicKey, DefaultMusic));
-            effects.SetValueWithoutNotify(PlayerPrefs.GetInt(EffectsKey, DefaultEffects));
+            master.SetValueWithoutNotify(SoundManager.SavedMaster);
+            music.SetValueWithoutNotify(SoundManager.SavedMusic);
+            effects.SetValueWithoutNotify(SoundManager.SavedEffects);
             ApplyVolume();
             ApplyLanguage(Mathf.Clamp(PlayerPrefs.GetInt(LanguageKey, 0), 0, Translations.Length - 1));
 
@@ -114,7 +109,7 @@ namespace Core.Managers
             master.onValueChanged.AddListener(_ => ApplyVolume());
             music.onValueChanged.AddListener(_ => ApplyVolume());
             effects.onValueChanged.AddListener(_ => ApplyVolume());
-            soundtrack.Play();
+            sound.PlayLobby();
         }
 
         // 모든 매니저의 Awake(기본 지급품과 의뢰 카탈로그 초기화)가 끝난 뒤 한 번만 복원한다.
@@ -201,7 +196,7 @@ namespace Core.Managers
                 SaveSettings();
                 settingsButton.Select();
             }
-            tap.Play();
+            sound.PlayTap();
         }
 
         private void ShowCredits(bool _open)
@@ -216,7 +211,7 @@ namespace Core.Managers
             else
             {
                 creditsButton.Select();
-                tap.Play();
+                sound.PlayTap();
             }
         }
 
@@ -229,14 +224,12 @@ namespace Core.Managers
             creditScroll.StopMovement();
             Canvas.ForceUpdateCanvases();
             creditScroll.verticalNormalizedPosition = 1f;
-            tap.Play();
+            sound.PlayTap();
         }
 
         private void ApplyVolume()
         {
-            AudioListener.volume = master.value / Percent;
-            soundtrack.volume = music.value / Percent;
-            tap.volume = effects.value / Percent;
+            sound.ApplyVolume(master.value, music.value, effects.value);
             masterValue.text = $"{master.value:0}%";
             musicValue.text = $"{music.value:0}%";
             effectsValue.text = $"{effects.value:0}%";
@@ -245,7 +238,7 @@ namespace Core.Managers
         private void ChangeLanguage(int _step)
         {
             ApplyLanguage((language + _step + Translations.Length) % Translations.Length);
-            tap.Play();
+            sound.PlayTap();
         }
 
         private void ApplyLanguage(int _index)
@@ -270,9 +263,7 @@ namespace Core.Managers
 
         private void SaveSettings()
         {
-            PlayerPrefs.SetInt(MasterKey, (int)master.value);
-            PlayerPrefs.SetInt(MusicKey, (int)music.value);
-            PlayerPrefs.SetInt(EffectsKey, (int)effects.value);
+            SoundManager.SaveVolume((int)master.value, (int)music.value, (int)effects.value);
             PlayerPrefs.SetInt(LanguageKey, language);
             PlayerPrefs.Save();
         }
@@ -369,7 +360,7 @@ namespace Core.Managers
         {
             loading = true;
             menu.interactable = false;
-            tap.Play();
+            sound.PlayTap();
             labels[0].text = LoadingLabels[language] + " 0%";
             // 로비에서 먼저 한 프레임을 그린 뒤 실제 로드 요청을 보낸다.
             Observable.NextFrame().Subscribe(_ =>

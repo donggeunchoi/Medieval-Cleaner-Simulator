@@ -414,6 +414,7 @@ public sealed class VillageInteractionView : MonoBehaviour
         movement.enabled = false;
         hands.enabled = false;
         popup.Show(letter, string.Join(" · ", quest.CheckAccept(letter.Id).Errors), LicenseToShow(letter.Id) != null);
+        hands.PlayLetterSound();
     }
 
     // 자격 말고도 막힌 이유가 있으면 그 이유를 먼저 보여 준다

@@ -14,6 +14,7 @@
   - [쓰레기 보자기](litter-bag.md)
 - 청소와 현장
   - [작업 사이클 · QuestManager](work-cycle.md)
+  - [현장 배경음악과 로비 소리 · SoundManager](sound.md)
   - [귀중품 발견과 보관·반환](quest-valuables.md)
   - [청소](cleaning.md)
   - [도구](tools.md)

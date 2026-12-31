@@ -54,14 +54,14 @@
 
 - 새 오염 종류는 만들지 않았다. 소금기는 SaltCrust, 홈의 모래는 StallMud에 새 모델을 입혔고, 양털은 기존 걷기 기능(PullAway)을 쓴다.
 - 지도는 아래층과 회랑 두 장이 높이에 따라 바뀐다.
-- 의뢰 68번은 `QuestLetters.csv`에 없어 게시판에 나오지 않는다. 조경 목표만 `QuestOptionalLandscaping.csv`에 있다.
+- 의뢰 68번은 집 게시판 다섯째 장에서 받는다. [현장 연결](work-cycle.md#순례자-숙소와-부두-계량소-연결) 조경 목표는 `QuestOptionalLandscaping.csv`에 있다.
 
 ## 에셋
 
 - VARCO 3D 12개: 양모 짐짝, 베네치아 상인의 궤, 저울지기 책상, 황동 추 진열장, 환전상 탁자, 짐꾼 수레, 부두 기중기, 세금 게시판, 사무실 난로, 기름 항아리 받침, 계량 돌그릇, 상인 원탁.
 - Blender: 건물과 계단 모양 박공, 계단, 큰 저울과 사슬, 추 받침대와 황동 추, 간판, 부두와 안벽, 바다, 잔교, 방파제와 등대, 언덕.
 - 재사용: 소금 창고의 배, 강어귀 조선소, 항구 여관, 통 공방, 자수 공방 등의 가구와 건물, 기존 재질. 원본은 바꾸지 않았다.
-- 새 파일은 `Art/House/DockWeighhouse`, `Prefabs/Art/House/DockWeighhouse`, `Scenes/TestScenes/DockWeighhouse_Test`에 있다. 오염 모델은 `Art/Quests/Star3/68`, 오염 프리팹은 `Prefabs/Art/68`, 현장 프리팹은 `Prefabs/Quest/DockWeighhouseField`다. Main 씬과 게시판에는 연결하지 않았고 빌드 목록에도 없다.
+- 새 파일은 `Art/House/DockWeighhouse`, `Prefabs/Art/House/DockWeighhouse`, `Scenes/TestScenes/DockWeighhouse_Test`에 있다. 오염 모델은 `Art/Quests/Star3/68`, 오염 프리팹은 `Prefabs/Art/68`, 현장 프리팹은 `Prefabs/Quest/DockWeighhouseField`다. 현장 프리팹은 2026-12-31 Main 씬과 게시판에 연결했다. [현장 연결](work-cycle.md#순례자-숙소와-부두-계량소-연결) 테스트 씬은 빌드 목록에 없다.
 
 ## 확인 방법
 

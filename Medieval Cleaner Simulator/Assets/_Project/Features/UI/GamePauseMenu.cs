@@ -94,7 +94,7 @@ public sealed class GamePauseMenu : MonoBehaviour
         main.SetActive(false);
         settings.SetActive(true);
         volume.Select();
-        volume.SetValueWithoutNotify(AudioListener.volume * 100f);
+        volume.SetValueWithoutNotify(SoundManager.MasterPercent);
         sensitivity.SetValueWithoutNotify(player.LookSensitivity * 100f);
         volumeValue.text = $"{volume.value:0}%";
         sensitivityValue.text = $"{sensitivity.value:0}%";
@@ -102,9 +102,8 @@ public sealed class GamePauseMenu : MonoBehaviour
 
     private void SetVolume(float _value)
     {
-        AudioListener.volume = _value / 100f;
+        SoundManager.SetMaster(_value);
         volumeValue.text = $"{_value:0}%";
-        PlayerPrefs.SetInt(LobbyUIManagers.MasterKey, Mathf.RoundToInt(_value));
     }
 
     private void SetSensitivity(float _value)
