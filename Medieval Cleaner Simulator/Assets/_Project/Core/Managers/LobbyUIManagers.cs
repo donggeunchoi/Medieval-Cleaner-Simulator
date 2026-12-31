@@ -9,6 +9,8 @@ namespace Core.Managers
     public sealed class LobbyUIManagers : MonoBehaviour
     {
         [SerializeField] private Button startButton;
+        [SerializeField] private Button bindingsButton;
+        [SerializeField] private KeyBindingMenu bindings;
         [SerializeField] private Button newGameButton;
         [SerializeField] private GameObject saveDialog;
         [SerializeField] private Text saveMessage;
@@ -87,6 +89,7 @@ namespace Core.Managers
         {
             Cursor.lockState = CursorLockMode.None;
             Cursor.visible = true;
+            bindingsButton.onClick.AddListener(() => bindings.Open(settingsPanel, bindingsButton));
             master.SetValueWithoutNotify(SoundManager.SavedMaster);
             music.SetValueWithoutNotify(SoundManager.SavedMusic);
             effects.SetValueWithoutNotify(SoundManager.SavedEffects);
@@ -167,7 +170,11 @@ namespace Core.Managers
 
         private void ClosePopup(InputAction.CallbackContext _context)
         {
-            if (saveDialog.activeSelf)
+            if (bindings.gameObject.activeInHierarchy)
+            {
+                bindings.Back();
+            }
+            else if (saveDialog.activeSelf)
             {
                 DismissSaveDialog();
             }

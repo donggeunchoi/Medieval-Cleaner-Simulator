@@ -33,6 +33,7 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Text resultReward;
     [SerializeField] private GameObject growthCard;
     [SerializeField] private Text growthLabel;
+    [SerializeField] private Text resultKeys;
     [SerializeField] private RectTransform villageLocation;
     [SerializeField] private Text fieldName;
     [SerializeField] private FieldHudView map;
@@ -114,7 +115,7 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void ShowFinishPrompt()
     {
-        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 ? quest.Finds.Choice : readyLabel;
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 ? quest.Finds.Choice : GameControls.Hint(readyLabel);
         finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
     }
 
@@ -122,7 +123,7 @@ public sealed class WorkCycle : MonoBehaviour
     {
         bool working = field && (quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready);
         aimedFind = working && quest.Finds.Waiting > 0 ? field.AimedValuable(quest.Finds, new Ray(eyes.position, eyes.forward), hands.Reach) : None;
-        hands.FindHint = aimedFind == None ? null : "좌클릭   " + quest.Finds.NameOf(aimedFind) + " 줍기";
+        hands.FindHint = aimedFind == None ? null : GameControls.Label(GameAction.Use) + "   " + quest.Finds.NameOf(aimedFind) + " 줍기";
     }
 
     // 주워도 의뢰는 끝나지 않는다. 집에는 완료를 눌렀을 때만 간다. 가방이 가득 차면 바닥에 그대로 남는다.
@@ -154,9 +155,9 @@ public sealed class WorkCycle : MonoBehaviour
         {
             return;
         }
-        bool use = keys.eKey.wasPressedThisFrame;
+        bool use = GameControls.Down(GameAction.Interact);
         bool escape = keys.escapeKey.wasPressedThisFrame;
-        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
+        if (GameControls.Down(GameAction.ReturnGoods) && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
         {
             FinishWithChoice(EFindSettlement.Return);
             return;
@@ -171,7 +172,7 @@ public sealed class WorkCycle : MonoBehaviour
     {
         if (pauseMenu.gameObject.activeSelf)
         {
-            pauseMenu.HandleInput(_escape, _use);
+            pauseMenu.HandleInput(_escape, _use && GameControls.AllowsMenuShortcut(GameAction.Interact));
         }
         else if (quest.Phase == EQuestPhase.Result && (_use || _escape))
         {
@@ -205,7 +206,7 @@ public sealed class WorkCycle : MonoBehaviour
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + "  [E] 재시도";
+            finishLabel.text = result.Errors[0] + $"  [{GameControls.Label(GameAction.Interact)}] 재시도";
             return;
         }
         resultTitle.text = letter.Title;
@@ -221,6 +222,7 @@ public sealed class WorkCycle : MonoBehaviour
         bool pending = UserManager.Instance && UserManager.Instance.SavePending;
         resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
         SetControls(false);
+        resultKeys.text = $"[{GameControls.Label(GameAction.Interact)} / Esc]  내 집으로 돌아가기";
         resultPanel.SetActive(true);
     }
 

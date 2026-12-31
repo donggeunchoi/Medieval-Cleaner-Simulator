@@ -30,7 +30,7 @@ public sealed class MewsPruning : MonoBehaviour, IFieldSceneBinding
             return;
 
         int target = FindBranch();
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             branches[target].gameObject.SetActive(false);
             trimmed++;
@@ -46,7 +46,7 @@ public sealed class MewsPruning : MonoBehaviour, IFieldSceneBinding
         if (target == previous)
             return;
         previous = target;
-        string hint = target < 0 ? "훈련장 금색 끈이 묶인 가지 다듬기" : "[F] 비행로로 뻗은 가지 다듬기";
+        string hint = target < 0 ? "훈련장 금색 끈이 묶인 가지 다듬기" : $"[{GameControls.Label(GameAction.Plant)}] 비행로로 뻗은 가지 다듬기";
         prompt.text = $"선택 조경   {trimmed}/{branches.Length}     {hint}";
     }
 

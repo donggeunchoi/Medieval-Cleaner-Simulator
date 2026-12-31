@@ -9,6 +9,7 @@
 - 플레이어와 조작
   - [첫 아침 튜토리얼](first-morning.md)
   - [플레이어](player.md)
+  - [조작키 설정](controls.md)
   - [상호작용](interaction.md)
   - [시체 운반](body-delivery.md)
   - [쓰레기 보자기](litter-bag.md)

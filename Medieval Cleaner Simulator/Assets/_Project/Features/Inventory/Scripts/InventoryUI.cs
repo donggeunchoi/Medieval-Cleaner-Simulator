@@ -124,7 +124,7 @@ public sealed class InventoryUI : MonoBehaviour
         {
             return;
         }
-        bool toggle = keys.iKey.wasPressedThisFrame;
+        bool toggle = GameControls.Down(GameAction.Inventory);
         if (!IsOpen)
         {
             if (toggle && CanOpen())
@@ -133,7 +133,7 @@ public sealed class InventoryUI : MonoBehaviour
             }
             return;
         }
-        if (toggle || keys.escapeKey.wasPressedThisFrame)
+        if ((toggle && GameControls.AllowsMenuShortcut(GameAction.Inventory)) || keys.escapeKey.wasPressedThisFrame)
         {
             Back();
         }

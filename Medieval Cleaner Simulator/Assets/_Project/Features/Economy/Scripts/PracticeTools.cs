@@ -166,7 +166,7 @@ public sealed class PracticeTools : MonoBehaviour
     // PlayerHands가 맨손 자세를 정한 뒤에 도구를 덧붙인다
     private void LateUpdate()
     {
-        bool use = UnityEngine.InputSystem.Mouse.current != null && UnityEngine.InputSystem.Mouse.current.leftButton.isPressed;
+        bool use = GameControls.Held(GameAction.Use);
         hand = hands.HandLook;
         tap = UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.spaceKey.wasPressedThisFrame;
         Aim();

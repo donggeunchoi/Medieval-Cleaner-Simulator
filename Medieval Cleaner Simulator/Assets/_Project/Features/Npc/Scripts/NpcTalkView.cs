@@ -15,6 +15,7 @@ public sealed class NpcTalkView : MonoBehaviour
     [SerializeField] private GameObject prompt;
     [SerializeField] private GameObject subtitle;
     [SerializeField] private Text action;
+    [SerializeField] private Text promptKey;
     // 상점 화면이 없는 씬에서는 비워 둔다. 상인도 대사로 대답한다
     [SerializeField] private ShopVisit shop;
     [SerializeField] private Text speaker;
@@ -33,8 +34,9 @@ public sealed class NpcTalkView : MonoBehaviour
             return;
         }
         bool trading = shop != null && target.KeepsShop;
+        promptKey.text = $"[{GameControls.Label(GameAction.Interact)}]";
         action.text = trading ? "거래하기" : "말 걸기";
-        if (Keyboard.current == null || !Keyboard.current.eKey.wasPressedThisFrame)
+        if (Keyboard.current == null || !GameControls.Down(GameAction.Interact))
         {
             return;
         }

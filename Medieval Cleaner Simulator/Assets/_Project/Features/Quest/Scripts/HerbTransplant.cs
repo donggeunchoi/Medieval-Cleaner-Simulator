@@ -30,7 +30,7 @@ public sealed class HerbTransplant : MonoBehaviour, IFieldSceneBinding
         }
         var targets = held < 0 ? starts : pots;
         int target = QuestField.FindGardenTarget(view, targets, 2.5f, false, 0.82f, _states: pots);
-        if (target >= 0 && Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame)
+        if (target >= 0 && GameControls.Down(GameAction.Plant))
         {
             if (held < 0)
             {
@@ -56,9 +56,9 @@ public sealed class HerbTransplant : MonoBehaviour, IFieldSceneBinding
         previous = target;
         string hint;
         if (held < 0)
-            hint = target < 0 ? "빗물받이 옆 마당의 묘상에서 모종 가져오기" : $"[F] {Names[target]} 모종 들기";
+            hint = target < 0 ? "빗물받이 옆 마당의 묘상에서 모종 가져오기" : $"[{GameControls.Label(GameAction.Plant)}] {Names[target]} 모종 들기";
         else if (target == held)
-            hint = $"[F] {Names[held]} 옮겨 심기";
+            hint = $"[{GameControls.Label(GameAction.Plant)}] {Names[held]} 옮겨 심기";
         else
             hint = $"들고 있는 모종  {Names[held]}   ·   입구의 흰 띠 {held + 1}개 화분 찾기";
         prompt.text = $"선택 조경   {planted}/{pots.Length}     {hint}";
