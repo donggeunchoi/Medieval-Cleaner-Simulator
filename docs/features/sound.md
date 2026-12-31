@@ -95,6 +95,8 @@ Unity 6000.4.0f1 배치 모드 검사 9종 통과. 로비 참조·아트·설정
 
 ## 청소 도구 효과음
 
+SoundManager.CleaningSounds는 앞 수거음이 남으면 잔향을 끊지 않고 다음 수거음을 겹쳐 재생한다. 같은 프레임의 중복 호출은 계속 무시한다. ToolTierTests.FloorFeedbackFollowsContact에서 앞 소리의 위치 유지와 다음 수거 이벤트 수신을 검사한다. WorkCycle_Test의 AudioSource.GetOutputData로 수거 2회와 완료 이벤트 처리 메서드의 비무음 출력을 확인했다. 두 번째 수거음은 첫 음원이 끝난 뒤 구간만 측정했다. 실제 청취 및 초보자의 완료 인지 검증은 별도다. [연속 수거음](../troubleshooting/pickup-sound.md)
+
 VARCO Sound로 만든 효과음 13종을 Assets/_Project/Audio/Cleaning에 44.1 kHz 모노 PCM으로 보관한다. Player.prefab의 ToolWheel에 SoundManager.CleaningSounds와 전용 2D AudioSource를 연결한다. 음악과 별개로 로비에서 저장한 효과음 크기와 전체 음량을 따른다.
 
 - ToolWheel은 FloorDirt 진행도가 증가할 때 빗자루, 넓은 빗자루, 대걸레, 작은 솔, 작은 천을 구분한다. 낙엽에 갈퀴를 쓰면 갈퀴 소리를 우선한다.

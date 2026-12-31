@@ -23,12 +23,20 @@ public sealed class MopFoam : MonoBehaviour
     private float pendingSuds;
     private float pendingBubbles;
 
+    internal float HalfWidth => halfWidth;
+    internal float HalfDepth => halfDepth;
+
+    internal Vector3 StrokeCenter(Vector3 _point, Vector3 _ahead, float _push)
+    {
+        return _point + _ahead * ((_push - 0.5f) * strokeLength);
+    }
+
     // _push는 걸레를 민 정도(0~1), _toolRadius는 등급에 따라 닦이는 반경이다
     internal void Rub(Vector3 _point, Vector3 _forward, float _push, float _toolRadius, bool _onDirt)
     {
         float amount = Time.deltaTime * (_onDirt ? 1f : cleanFloorAmount);
-        Vector3 ahead = Vector3.ProjectOnPlane(_forward, Vector3.up).normalized;
-        Vector3 center = _point + ahead * ((_push - 0.5f) * strokeLength);
+        Vector3 ahead = _forward.normalized;
+        Vector3 center = StrokeCenter(_point, ahead, _push);
         Vector3 depth = ahead * halfDepth;
         Vector3 width = Vector3.Cross(Vector3.up, ahead) * Mathf.Max(halfWidth, _toolRadius);
         pendingSuds += amount * sudsPerSecond;

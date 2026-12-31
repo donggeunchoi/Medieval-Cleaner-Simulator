@@ -104,6 +104,12 @@ namespace Core.Managers
                     return;
                 }
                 contactFrame = Time.frameCount;
+                // 보자기 수거(0.44초)가 수거음(0.54초)보다 빨라도 새 물건의 시작음을 들려준다.
+                if (_clip == pickup && source.clip == pickup && source.isPlaying)
+                {
+                    source.PlayOneShot(pickup);
+                    return;
+                }
                 if (source.clip != _clip || !source.isPlaying)
                 {
                     source.Stop();

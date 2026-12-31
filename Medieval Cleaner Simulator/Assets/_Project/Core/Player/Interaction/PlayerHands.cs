@@ -612,6 +612,7 @@ public sealed class PlayerHands : MonoBehaviour
     // 현장에서 조준한 귀중품을 가방에 넣고 손으로 가져올 모델을 돌려준다. 줍지 못하면 null이다
     internal System.Func<Transform> PickFind { get; set; }
     internal string FindHint { get; set; }
+    internal Transform FloorGrip => wheelMenu != null ? wheelMenu.FloorGrip : null;
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
     // 실습에서 낫질처럼 낮은 곳을 작업하는 동안 켠다
     internal bool Kneels { get; set; }
