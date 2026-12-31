@@ -19,6 +19,215 @@ public sealed class ToolTierTests
     private static readonly Vector3 origin = new Vector3(200f, 0f, 200f);
 
     [UnityTest]
+    public IEnumerator FloorFeedbackFollowsContact()
+    {
+        EditorSceneManager.OpenScene(Scene);
+        yield return new EnterPlayMode();
+        float previous = Time.captureDeltaTime;
+        try
+        {
+            Time.captureDeltaTime = 1f / 60f;
+            yield return NextContactFrame();
+            yield return CheckContact();
+        }
+        finally
+        {
+            Time.captureDeltaTime = previous;
+        }
+        yield return new ExitPlayMode();
+    }
+
+    private static IEnumerator CheckContact()
+    {
+        ToolWheel wheel = Prepare();
+        PlayerHands hands = wheel.GetComponent<PlayerHands>();
+        hands.enabled = false;
+        var grip = (Transform)QuestCleanupDriver.Read(hands, "broomGrip");
+        var sounds = QuestCleanupDriver.Read(wheel, "sounds");
+        var source = (AudioSource)QuestCleanupDriver.Read(sounds, "source");
+        var broom = (AudioClip)QuestCleanupDriver.Read(sounds, "broom");
+        Assert.IsNotNull(broom);
+        float[] durations = { 3f, 2f, 1.5f, 1f };
+        int[] rates = { 5, 15, 30, 60, 90 };
+        foreach (int rate in rates)
+        {
+            Time.captureDeltaTime = 1f / rate;
+            yield return NextContactFrame();
+            for (int tier = 0; tier < durations.Length; tier++)
+            {
+                SetTier(wheel, "Broom", tier);
+                float distance = tier % 2 == 0 ? 1.2f : 1.9f;
+                Vector3 target = origin + Vector3.forward * distance;
+                var dirt = Dirt(target);
+                wheel.transform.LookAt(target);
+                Physics.SyncTransforms();
+                float elapsed = 0f;
+                while (dirt.gameObject.activeSelf && elapsed < 4f)
+                {
+                    var ray = new Ray(wheel.transform.position, wheel.transform.forward);
+                    Assert.IsTrue(Physics.Raycast(ray, out var hit, 2.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide));
+                    Assert.AreSame(dirt.gameObject, hit.collider.gameObject);
+                    float before = QuestCleanupDriver.ProgressOf(dirt);
+                    QuestCleanupDriver.Call(wheel, "Sweep", grip, true);
+                    elapsed += Time.deltaTime;
+                    float progress = QuestCleanupDriver.ProgressOf(dirt);
+                    int contact = (int)QuestCleanupDriver.Read(sounds, "contactFrame");
+                    Assert.AreEqual(progress > before, contact == Time.frameCount);
+                    Assert.AreEqual(Mathf.Clamp01((elapsed - 0.15f) / durations[tier]), progress, 0.0001f, $"{tiers[tier]} {rate} FPS {elapsed}");
+                    if (progress > before)
+                    {
+                        Assert.AreSame(broom, source.clip);
+                        Vector3 tip = grip.TransformPoint(Vector3.down * 0.75f);
+                        Assert.AreEqual(origin.y - 0.05f + 0.03f, tip.y, 0.005f);
+                        Assert.AreEqual(hit.point.z, tip.z, 0.005f);
+                        Assert.LessOrEqual(Mathf.Abs(hit.point.x - tip.x), 0.121f);
+                    }
+                    yield return NextContactFrame();
+                }
+                Assert.IsFalse(dirt.gameObject.activeSelf);
+                Assert.AreEqual(durations[tier] + 0.15f, elapsed, 1.1f / rate);
+                QuestCleanupDriver.Call(wheel, "EndStroke");
+            }
+        }
+
+        Time.captureDeltaTime = 1f / 60f;
+        yield return NextContactFrame();
+        SetTier(wheel, "Broom", 1);
+        var first = Dirt(origin + Vector3.forward * 1.8f);
+        var second = Dirt(origin + Vector3.forward * 0.6f);
+        Physics.SyncTransforms();
+        wheel.transform.LookAt(first.transform.position);
+        for (int i = 0; i < 24; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", grip, true);
+            yield return NextContactFrame();
+        }
+        float saved = QuestCleanupDriver.ProgressOf(first);
+        Assert.Greater(saved, 0f);
+        wheel.transform.LookAt(second.transform.position);
+        for (int i = 0; i < 20; i++)
+        {
+            float before = QuestCleanupDriver.ProgressOf(second);
+            QuestCleanupDriver.Call(wheel, "Sweep", grip, true);
+            float change = QuestCleanupDriver.ProgressOf(second) - before;
+            Assert.LessOrEqual(change, Time.deltaTime / 2f + 0.00001f);
+            if (i == 0)
+            {
+                Assert.AreEqual(0f, change);
+            }
+            yield return NextContactFrame();
+        }
+        Assert.Greater(QuestCleanupDriver.ProgressOf(second), 0f);
+        Assert.AreEqual(saved, QuestCleanupDriver.ProgressOf(first));
+        QuestCleanupDriver.Call(wheel, "EndStroke");
+        first.gameObject.SetActive(false);
+        second.gameObject.SetActive(false);
+        SetTier(wheel, "Broom", 0);
+
+        Type kind = typeof(ToolWheel).GetNestedType("ETool", Hidden);
+        QuestCleanupDriver.Call(hands, "Equip", Enum.Parse(kind, "Mop"));
+        var mop = (Transform)QuestCleanupDriver.Read(wheel, "mopGrip");
+        var head = (Transform)QuestCleanupDriver.Read(wheel, "mopHead");
+        var hand = (Transform)QuestCleanupDriver.Read(wheel, "mopHand");
+        Vector3 handRest = hand.localPosition;
+        Quaternion rest = head.localRotation;
+        var mud = Object.FindObjectsByType<FloorDirt>(FindObjectsInactive.Include).First(_dirt => QuestCleanupDriver.Read(_dirt, "residue").ToString() == "Mud");
+        var mark = Object.Instantiate(mud, origin + Vector3.forward * 1.2f, mud.transform.rotation);
+        mark.gameObject.SetActive(true);
+        wheel.transform.LookAt(mark.transform.position);
+        Physics.SyncTransforms();
+        for (int i = 0; i < 30; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", mop, true);
+            yield return NextContactFrame();
+        }
+        Assert.Greater(QuestCleanupDriver.ProgressOf(mark), 0f);
+        Assert.AreSame(QuestCleanupDriver.Read(sounds, "mop"), source.clip);
+        Assert.Less(Vector3.Distance(head.position, mark.transform.position), 0.2f);
+        Assert.Greater(hand.localPosition.y, handRest.y);
+        var arm = QuestCleanupDriver.Read(Object.FindAnyObjectByType<FirstPersonArms>(), "left");
+        var wrist = (Transform)QuestCleanupDriver.Read(arm, "hand");
+        Vector3 center = wrist.TransformPoint((Vector3)QuestCleanupDriver.Read(arm, "gripCenter"));
+        Assert.Less(Vector3.Distance(center, hand.position), 0.01f, "대걸레를 잡은 손이 자루에서 벗어났다");
+        float stopped = QuestCleanupDriver.ProgressOf(mark);
+        for (int i = 0; i < 24; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", mop, false);
+            yield return NextContactFrame();
+        }
+        Assert.AreEqual(stopped, QuestCleanupDriver.ProgressOf(mark));
+        Assert.Less(Quaternion.Angle(rest, head.localRotation), 0.1f);
+        Assert.AreEqual(handRest, hand.localPosition);
+
+        // 기울어진 상판에 걸레가 붙고 같은 위치의 벽은 닦지 않아야 한다.
+        var ramp = GameObject.CreatePrimitive(PrimitiveType.Cube);
+        ramp.transform.position = origin + Vector3.right * 1.3f + Vector3.up * 0.45f;
+        ramp.transform.localScale = new Vector3(1f, 0.1f, 1f);
+        ramp.transform.rotation = Quaternion.Euler(18f, 0f, 0f);
+        wheel.transform.LookAt(ramp.transform.position);
+        Physics.SyncTransforms();
+        for (int i = 0; i < 16; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", mop, true);
+            yield return NextContactFrame();
+        }
+        Assert.Less(Vector3.Angle(head.up, ramp.transform.up), 0.2f);
+        Assert.AreEqual(0.13f, Vector3.Dot(head.position - ramp.transform.position, ramp.transform.up), 0.005f);
+        QuestCleanupDriver.Call(wheel, "EndStroke");
+        ramp.transform.rotation = Quaternion.Euler(0f, 0f, 90f);
+        mark.transform.position = ramp.transform.position + Vector3.right * 0.12f;
+        SetTier(wheel, "Mop", 3);
+        Physics.SyncTransforms();
+        for (int i = 0; i < 16; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", mop, true);
+            yield return NextContactFrame();
+        }
+        Assert.AreEqual(stopped, QuestCleanupDriver.ProgressOf(mark));
+        QuestCleanupDriver.Call(wheel, "EndStroke");
+        ramp.SetActive(false);
+
+        // 걸레보다 좁은 상판에는 양끝이 걸리지 않으므로 오염이 줄지 않는다.
+        ramp.transform.rotation = Quaternion.identity;
+        ramp.transform.localScale = new Vector3(0.22f, 0.1f, 1f);
+        ramp.SetActive(true);
+        mark.transform.position = ramp.transform.position + Vector3.up * 0.05f;
+        wheel.transform.LookAt(mark.transform.position);
+        Physics.SyncTransforms();
+        Assert.IsTrue(Physics.Raycast(wheel.transform.position, wheel.transform.forward, out var edge, 2.5f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Collide));
+        Assert.AreSame(mark.gameObject, edge.collider.gameObject);
+        for (int i = 0; i < 18; i++)
+        {
+            QuestCleanupDriver.Call(wheel, "Sweep", mop, true);
+            yield return NextContactFrame();
+        }
+        Assert.AreEqual(stopped, QuestCleanupDriver.ProgressOf(mark));
+        QuestCleanupDriver.Call(wheel, "EndStroke");
+        ramp.SetActive(false);
+
+        QuestCleanupDriver.Call(sounds, "Pickup");
+        Assert.AreSame(QuestCleanupDriver.Read(sounds, "pickup"), source.clip);
+        Assert.IsFalse(source.loop);
+        yield return NextContactFrame();
+        source.timeSamples = source.clip.samples / 2;
+        QuestCleanupDriver.Call(sounds, "Pickup");
+        Assert.GreaterOrEqual(source.timeSamples, source.clip.samples / 2, "앞 수거음의 잔향이 잘렸다");
+        Assert.AreEqual(Time.frameCount, QuestCleanupDriver.Read(sounds, "contactFrame"));
+    }
+
+    // 편집기 코루틴은 게임 한 프레임에 여러 번 진행될 수 있다.
+    private static IEnumerator NextContactFrame()
+    {
+        int frame = Time.frameCount;
+        double deadline = Time.realtimeSinceStartupAsDouble + 5d;
+        while (Time.frameCount == frame && Time.realtimeSinceStartupAsDouble < deadline)
+        {
+            yield return null;
+        }
+        Assert.Greater(Time.frameCount, frame, "청소 접촉 검사 중 게임 프레임 정지");
+    }
+
+    [UnityTest]
     public IEnumerator PurchaseAndSaleRefreshActualTools()
     {
         EditorSceneManager.OpenScene(Scene);

@@ -6,6 +6,8 @@
 |---|---|---|
 | 의뢰 귀중품 | 67·68번 의뢰의 귀중품이 청소 대상과 겹침 | [귀중품 위치 분리](quest-valuable-overlap.md) |
 | 직업 라이선스 | 편집 모드 검사에서 떨어지는 물건이 제자리에 있는 것으로 보고됨 | [WaitForSeconds 대신 게임 시간 세기](editmode-wait-seconds.md) |
+| 청소 | 먼 곳에서 솔이 닿기 전 오염 감소 | [도구 접촉](broom-contact.md) |
+| 효과음 | 연속 쓰레기 수거음 누락 | [수거음 재시작](pickup-sound.md) |
 | 의뢰 반복 | 경험치 표시 또는 게시판 기본 선택 불일치 | [정산·귀환 검사 시점](work-cycle-observation.md) |
 | 성문 필경소 | 통 옆 잉크가 남음 | [걸어서 조준할 자리 선택](gate-ink-aim.md) |
 | 옛 수도원 회랑 | 이동 검사에서 물고기 타일과 화단 위치를 찾지 못함 | [최상위 맵 선택](abbey-test-root.md) |
