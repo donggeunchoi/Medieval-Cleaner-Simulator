@@ -31,6 +31,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private Text resultEnding;
     [SerializeField] private Text resultObjective;
     [SerializeField] private Text resultReward;
+    [SerializeField] private GameObject growthCard;
+    [SerializeField] private Text growthLabel;
     [SerializeField] private RectTransform villageLocation;
     [SerializeField] private Text fieldName;
     [SerializeField] private FieldHudView map;
@@ -183,6 +185,8 @@ public sealed class WorkCycle : MonoBehaviour
         resultTitle.text = letter.Title;
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
+        growthLabel.text = GrowthGoalView.Describe(quest, letter.Id, false);
+        growthCard.SetActive(!string.IsNullOrEmpty(growthLabel.text));
         resultObjective.text = letter.ObjectiveSummary;
         if (finds.Found > 0)
         {

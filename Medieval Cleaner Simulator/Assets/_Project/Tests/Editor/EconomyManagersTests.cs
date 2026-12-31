@@ -635,6 +635,149 @@ public sealed class EconomyManagersTests
         Assert.IsEmpty(store.Ledger);
     }
 
+    private QuestManager PrepareGrowth()
+    {
+        UseShop(ShopCsv);
+        var quest = PrepareQuests(ReadLetters().Where(_letter => _letter.Id == "13" || _letter.Id == "56").OrderBy(_letter => _letter.Id).ToList());
+        Assert.IsEmpty(GrowthGoalView.Describe(quest, "13", true));
+        Assert.IsTrue(quest.Accept("13").Ok);
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        StringAssert.Contains("45닢 부족", GrowthGoalView.Describe(quest, "13", false));
+        Assert.IsTrue(quest.ReturnToBoard());
+        return quest;
+    }
+
+    [Test]
+    public void GrowthGoal_SaleKeepsLicenseGoalAndNewGameResetsIt()
+    {
+        var quest = PrepareGrowth();
+        Inject(user, "Silver", 60);
+        StringAssert.Contains("구매 가능", GrowthGoalView.Describe(quest, "56", true));
+        Buy("BR-02");
+        Assert.IsTrue(store.Sell("BR-02"));
+        string goal = GrowthGoalView.Describe(quest, "56", true);
+        StringAssert.Contains("조경", goal);
+        StringAssert.Contains("470닢 부족", goal);
+        store.StartNewGame();
+        Assert.IsEmpty(GrowthGoalView.Describe(quest, "13", true));
+    }
+
+    private void TrainGardening(QuestManager _quest)
+    {
+        Inject(user, "Silver", 1000);
+        user.AddReputation(5);
+        Assert.IsTrue(store.PurchaseLicense("LC-02").Ok);
+        var steps = EconomyCatalog.Licenses["LC-02"].Steps;
+        for (int i = 0; i < steps.Count; i++)
+        {
+            StringAssert.Contains($"실습 {i}/{steps.Count}", GrowthGoalView.Describe(_quest, "56", true));
+            Assert.IsTrue(user.CompleteTrainingStep("LC-02", i));
+        }
+    }
+
+    [TestCase(false)]
+    [TestCase(true)]
+    public void GrowthGoal_TowerRemainsOptionalAndPaysBaseReward(bool _qualified)
+    {
+        var quest = PrepareGrowth();
+        if (_qualified)
+        {
+            TrainGardening(quest);
+            StringAssert.Contains("담쟁이 3곳", GrowthGoalView.Describe(quest, "56", true));
+        }
+        Assert.IsTrue(quest.Accept("56").Ok);
+        int before = user.Silver;
+        int reward = quest.Current.RewardSilver;
+        Assert.IsTrue(quest.BeginWork());
+        Assert.IsTrue(quest.ReportFieldClean());
+        Assert.IsTrue(quest.Settle().Ok);
+        Assert.AreEqual(before + reward, user.Silver);
+        if (_qualified)
+        {
+            StringAssert.Contains("목표 달성", GrowthGoalView.Describe(quest, "56", false));
+        }
+        Assert.IsTrue(quest.ReturnToBoard());
+        if (!_qualified)
+        {
+            TrainGardening(quest);
+        }
+        Assert.IsEmpty(GrowthGoalView.Describe(quest, "13", true));
+        StringAssert.Contains("청소 완료", GrowthGoalView.Describe(quest, "56", true));
+    }
+
+    [Test]
+    public void GrowthGoal_NoTowerSuggestionForMissingField()
+    {
+        var quest = PrepareGrowth();
+        TrainGardening(quest);
+        quest.SetFields(new[] { "13" });
+        Assert.IsEmpty(GrowthGoalView.Describe(quest, "13", true));
+    }
+
+    [TestCase("WorkCycle")]
+    [TestCase("QuestDetails")]
+    public void GrowthGoal_LabelHasDedicatedNonInteractiveSpace(string _prefab)
+    {
+        var rootObject = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Quest/{_prefab}.prefab");
+        var component = _prefab == "WorkCycle" ? (Component)rootObject.GetComponent<WorkCycle>() : rootObject.GetComponent<QuestDetails>();
+        var settings = new SerializedObject(component);
+        var label = (UnityEngine.UI.Text)settings.FindProperty("growthLabel").objectReferenceValue;
+        Assert.IsNotNull(label);
+        Assert.IsFalse(label.supportRichText);
+        Assert.IsFalse(label.raycastTarget);
+        if (_prefab == "WorkCycle")
+        {
+            Assert.AreEqual(label.transform.parent.gameObject, settings.FindProperty("growthCard").objectReferenceValue);
+        }
+    }
+
+    [TestCase("WorkCycle")]
+    [TestCase("QuestDetails")]
+    public void GrowthGoal_TextFitsAtMinimumSize(string _prefab)
+    {
+        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>($"Assets/_Project/Prefabs/Quest/{_prefab}.prefab");
+        var label = prefab.GetComponentsInChildren<UnityEngine.UI.Text>(true).Single(_text => _text.name == "GrowthLabel");
+        var size = label.rectTransform.rect.size;
+        var settings = label.GetGenerationSettings(size);
+        settings.resizeTextForBestFit = false;
+        settings.fontSize = label.resizeTextMinSize;
+        settings.verticalOverflow = VerticalWrapMode.Overflow;
+        using var generator = new TextGenerator();
+        var quest = PrepareGrowth();
+        void Check(string _id)
+        {
+            string message = GrowthGoalView.Describe(quest, _id, _prefab == "QuestDetails");
+            Assert.IsNotEmpty(message);
+            float height = generator.GetPreferredHeight(message, settings);
+            Assert.Greater(height, 0f);
+            Assert.LessOrEqual(height, size.y, message);
+        }
+
+        Check("13");
+        Inject(user, "Silver", 60);
+        Buy("BR-02");
+        Check("13");
+        TrainGardening(quest);
+        Check("56");
+        Check("13");
+    }
+
+    [TestCase(1280, 720)]
+    [TestCase(1024, 768)]
+    public void GrowthGoal_CardFitsBesideParchment(int _width, int _height)
+    {
+        var cycle = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/_Project/Prefabs/Quest/WorkCycle.prefab").GetComponent<WorkCycle>();
+        var card = (GameObject)new SerializedObject(cycle).FindProperty("growthCard").objectReferenceValue;
+        var rect = (RectTransform)card.transform;
+        var scaler = cycle.GetComponent<UnityEngine.UI.CanvasScaler>();
+        var reference = scaler.referenceResolution;
+        float scale = Mathf.Pow(_width / reference.x, 1f - scaler.matchWidthOrHeight) * Mathf.Pow(_height / reference.y, scaler.matchWidthOrHeight);
+        Assert.Greater(rect.anchoredPosition.x + rect.rect.xMin, 340f);
+        Assert.LessOrEqual((rect.anchoredPosition.x + rect.rect.xMax) * scale, _width / 2f);
+    }
+
     private QuestManager PrepareQuests(List<QuestLetter> _letters)
     {
         var quest = root.GetComponent<QuestManager>();
