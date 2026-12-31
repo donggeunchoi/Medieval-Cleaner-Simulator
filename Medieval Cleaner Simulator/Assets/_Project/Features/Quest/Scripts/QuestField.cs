@@ -133,11 +133,17 @@ public sealed class QuestField : MonoBehaviour
     internal void PrepareValuables(QuestValuables _finds)
     {
         _finds.Place(valuables.Length);
+        _finds.Show(valuables);
     }
 
-    internal string RevealValuables(QuestValuables _finds)
+    internal int AimedValuable(QuestValuables _finds, Ray _ray, float _reach)
     {
-        return _finds.Reveal(valuables);
+        return _finds.AimedAt(valuables, _ray, _reach);
+    }
+
+    internal Transform TakeValuable(QuestValuables _finds, int _index)
+    {
+        return _finds.Take(valuables, _index);
     }
 
     internal event Action ProgressChanged;

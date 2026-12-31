@@ -43,6 +43,7 @@ public sealed class PlayerHands : MonoBehaviour
     internal WindowCleaning Window => window ??= new WindowCleaning(GetComponent<Camera>(), wheelMenu.ClothGrip, wheelMenu.Cloth, wheelMenu.Sounds);
     private AssemblyView assembly;
     internal AssemblyView Assembly => assembly ??= new AssemblyView(transform);
+    private readonly FindGrab grab = new FindGrab();
     private HandItem target;
     private PullAway pull;
     private float holdTime;
@@ -96,6 +97,7 @@ public sealed class PlayerHands : MonoBehaviour
     {
         RenderPipelineManager.beginCameraRendering -= DrawGlow;
         charging = false;
+        grab.Finish(Arms, handRoot);
         wheelMenu.Close();
         wheelMenu.EndStroke();
         window?.Restore();
@@ -206,10 +208,11 @@ public sealed class PlayerHands : MonoBehaviour
                 Arms.Deposit(bag.Progress);
             }
         }
-        if (bareGrip.gameObject.activeSelf != empty)
+        if (bareGrip.gameObject.activeSelf != (empty || grab.Busy))
         {
-            bareGrip.gameObject.SetActive(empty);
+            bareGrip.gameObject.SetActive(empty || grab.Busy);
         }
+        grab.Tick(Arms, handRoot);
     }
 
     private void UpdateInteraction()
@@ -226,6 +229,11 @@ public sealed class PlayerHands : MonoBehaviour
             holdTime = 0f;
             target = null;
             ready = false;
+            return;
+        }
+
+        if (grab.Busy)
+        {
             return;
         }
 
@@ -270,6 +278,18 @@ public sealed class PlayerHands : MonoBehaviour
         if (!ready)
         {
             ready = !use;
+            return;
+        }
+
+        // 줍는 클릭이 걸레질이나 물건 집기로 이어지지 않도록 버튼을 뗄 때까지 다른 동작을 막는다
+        Transform find = click && PickFind != null ? PickFind() : null;
+        if (find != null)
+        {
+            grab.Begin(find, transform);
+            target = null;
+            holdTime = 0f;
+            ready = false;
+            wheelMenu.EndStroke();
             return;
         }
 
@@ -586,6 +606,12 @@ public sealed class PlayerHands : MonoBehaviour
         wheelMenu.Sounds.Practice(_work);
     }
 
+    internal float Reach => reach;
+    // 귀중품을 집는 동안 팔은 내려놓은 도구가 아니라 맨손 자리를 따라간다
+    internal bool IsGrabbing => grab.Busy;
+    // 현장에서 조준한 귀중품을 가방에 넣고 손으로 가져올 모델을 돌려준다. 줍지 못하면 null이다
+    internal System.Func<Transform> PickFind { get; set; }
+    internal string FindHint { get; set; }
     internal bool ScrubbingFloor => wheelMenu.ScrubbingFloor;
     // 실습에서 낫질처럼 낮은 곳을 작업하는 동안 켠다
     internal bool Kneels { get; set; }
@@ -667,7 +693,11 @@ public sealed class PlayerHands : MonoBehaviour
             return;
         }
 
-        if (wheelMenu.BrushEquipped && mess is FloorDirt stain && stain.CanUseCleaner && UserManager.Instance &&
+        if (FindHint != null)
+        {
+            DrawHint(FindHint, 0);
+        }
+        else if (wheelMenu.BrushEquipped && mess is FloorDirt stain && stain.CanUseCleaner && UserManager.Instance &&
             UserManager.Instance.Has(EconomyConfig.CleanerId) && QuestManager.Instance && QuestManager.Instance.Phase == EQuestPhase.Working)
         {
             DrawHint("좌클릭   솔질     E   세정제 1개 사용", 0);

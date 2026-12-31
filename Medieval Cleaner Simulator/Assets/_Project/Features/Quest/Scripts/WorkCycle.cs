@@ -23,8 +23,8 @@ public sealed class WorkCycle : MonoBehaviour
     [SerializeField] private GameObject finishPrompt;
     [SerializeField] private Text finishLabel;
     private string readyLabel;
-    private float noticeUntil;
-    private const float NoticeSeconds = 2.5f;
+    private const int None = -1;
+    private int aimedFind = None;
     [SerializeField] private GameObject resultPanel;
     [SerializeField] private Text resultTitle;
     [SerializeField] private Text resultClient;
@@ -55,6 +55,7 @@ public sealed class WorkCycle : MonoBehaviour
     {
         readyLabel = finishLabel.text;
         movement.EscapeRequested += OpenMenu;
+        hands.PickFind = PickAimedFind;
         quest = QuestManager.Instance;
         var known = new System.Collections.Generic.HashSet<string>(quest.Letters.Select(_letter => _letter.Id));
         quest.SetFields(fieldIds.Where(known.Contains).Distinct());
@@ -102,26 +103,49 @@ public sealed class WorkCycle : MonoBehaviour
 
     private void OnQuestChanged()
     {
-        noticeUntil = 0f;
-        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 ? quest.Finds.Choice : readyLabel;
-        finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
+        ShowFinishPrompt();
         if (quest.Phase == EQuestPhase.Traveling)
         {
             BeginCrossing();
         }
     }
 
+    private void ShowFinishPrompt()
+    {
+        finishLabel.text = quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 ? quest.Finds.Choice : readyLabel;
+        finishPrompt.SetActive(quest.Phase == EQuestPhase.Ready && !pauseMenu.gameObject.activeSelf);
+    }
+
+    private void AimAtFind()
+    {
+        bool working = field && (quest.Phase == EQuestPhase.Working || quest.Phase == EQuestPhase.Ready);
+        aimedFind = working && quest.Finds.Waiting > 0 ? field.AimedValuable(quest.Finds, new Ray(eyes.position, eyes.forward), hands.Reach) : None;
+        hands.FindHint = aimedFind == None ? null : "좌클릭   " + quest.Finds.NameOf(aimedFind) + " 줍기";
+    }
+
+    // 주워도 의뢰는 끝나지 않는다. 집에는 완료를 눌렀을 때만 간다. 가방이 가득 차면 바닥에 그대로 남는다.
+    private Transform PickAimedFind()
+    {
+        int index = aimedFind;
+        if (index == None || !StoreManager.Instance.PickFind(index))
+        {
+            return null;
+        }
+        Transform item = field.TakeValuable(quest.Finds, index);
+        ValuableFound?.Invoke();
+        aimedFind = None;
+        hands.FindHint = null;
+        ShowFinishPrompt();
+        return item;
+    }
+
     private void Update()
     {
+        AimAtFind();
         if (crossing)
         {
             Cross(Time.deltaTime);
             return;
-        }
-        if (noticeUntil > 0f && Time.unscaledTime >= noticeUntil)
-        {
-            noticeUntil = 0f;
-            finishPrompt.SetActive(false);
         }
         Keyboard keys = Keyboard.current;
         if (!Application.isFocused || keys == null)
@@ -130,7 +154,7 @@ public sealed class WorkCycle : MonoBehaviour
         }
         bool use = keys.eKey.wasPressedThisFrame;
         bool escape = keys.escapeKey.wasPressedThisFrame;
-        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Found > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
+        if (keys.gKey.wasPressedThisFrame && !use && !escape && quest.Phase == EQuestPhase.Ready && quest.Finds?.Picked > 0 && !pauseMenu.gameObject.activeSelf && CanFinish())
         {
             FinishWithChoice(EFindSettlement.Return);
             return;
@@ -179,16 +203,16 @@ public sealed class WorkCycle : MonoBehaviour
         ActionResult result = quest.Settle();
         if (!result.Ok)
         {
-            finishLabel.text = result.Errors[0] + (finds.Found > 0 ? "  [E] 다시 담기 / [G] 반환" : "  [E] 재시도");
+            finishLabel.text = result.Errors[0] + "  [E] 재시도";
             return;
         }
         resultTitle.text = letter.Title;
         resultClient.text = letter.Place + "   /   " + letter.Client;
         resultEnding.text = letter.Ending;
         resultObjective.text = letter.ObjectiveSummary;
-        if (finds.Found > 0)
+        if (finds.Picked > 0)
         {
-            resultObjective.text += "\n" + finds.Names + "  /  " + finds.Receipt;
+            resultObjective.text += "\n" + finds.Receipt;
         }
         bool pending = UserManager.Instance && UserManager.Instance.SavePending;
         resultReward.text = UIManager.RewardLabel(letter) + (pending ? " 획득 · 저장 대기" : " 획득");
@@ -370,23 +394,12 @@ public sealed class WorkCycle : MonoBehaviour
         {
             return;
         }
-        string item = field.RevealValuables(quest.Finds);
-        if (item != null)
-        {
-            ValuableFound?.Invoke();
-        }
         if (field.Remaining == 0)
         {
             if (quest.ReportFieldClean())
             {
                 QuestCompleted?.Invoke();
             }
-        }
-        else if (item != null && !pauseMenu.gameObject.activeSelf)
-        {
-            finishLabel.text = item + " 발견  ·  완료 후 정산";
-            noticeUntil = Time.unscaledTime + NoticeSeconds;
-            finishPrompt.SetActive(true);
         }
     }
 

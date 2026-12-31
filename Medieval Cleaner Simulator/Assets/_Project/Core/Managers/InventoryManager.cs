@@ -1,6 +1,4 @@
 using System;
-using System.Collections.Generic;
-using System.Linq;
 using UniRx;
 using UnityEngine;
 
@@ -15,13 +13,13 @@ public sealed class InventoryManager : MonoBehaviour
     [SerializeField] private UserManager user;
     [SerializeField] private InventoryItemData[] items;
 
-    private readonly Subject<string> rejected = new Subject<string>();
+    private readonly Subject<string> notices = new Subject<string>();
     private InventorySlots Slots => user.Progress.Inventory;
 
     public int Capacity => InventorySlots.Capacity;
     public int Used => Slots.Used;
-    // 획득하지 못한 이유. 화면이 안내 문구로 보여 준다
-    public IObservable<string> Rejected => rejected;
+    // 가방이 화면에 띄울 안내 문구
+    public IObservable<string> Notices => notices;
 
     private void Awake()
     {
@@ -34,7 +32,7 @@ public sealed class InventoryManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        rejected.Dispose();
+        notices.Dispose();
         if (Instance == this)
         {
             Instance = null;
@@ -64,11 +62,16 @@ public sealed class InventoryManager : MonoBehaviour
     {
         if (!Add(_itemId, _amount))
         {
-            rejected.OnNext(FullMessage);
+            Notify(FullMessage);
             return false;
         }
         user.NotifyChanged();
         return true;
+    }
+
+    internal void Notify(string _message)
+    {
+        notices.OnNext(_message);
     }
 
     // 장부와 함께 바뀌는 구매와 정산은 StoreManager가 부르고 알림도 그쪽에서 한 번만 보낸다.
@@ -76,10 +79,5 @@ public sealed class InventoryManager : MonoBehaviour
     {
         InventoryItemData data = DataOf(_itemId);
         return data != null && Slots.TryAdd(_itemId, _amount, data.MaxStack);
-    }
-
-    internal bool AddAll(IReadOnlyCollection<string> _itemIds)
-    {
-        return _itemIds.All(_id => DataOf(_id) != null) && Slots.TryAddAll(_itemIds.Select(_id => (_id, DataOf(_id).MaxStack)));
     }
 }

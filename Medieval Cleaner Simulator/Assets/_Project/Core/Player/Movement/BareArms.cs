@@ -91,6 +91,19 @@ internal sealed class BareArms
         RightGrips = _progress < 0.7f;
     }
 
+    // 오른손을 뻗어 물건을 집고 품으로 가져온 뒤 원래 자세로 돌아간다. 손의 위치를 돌려준다
+    internal Vector3 Grab(Vector3 _target, float _reach, float _stow, float _rest, bool _grips)
+    {
+        right.gameObject.SetActive(true);
+        Vector3 pose = right.localPosition;
+        Vector3 chest = new Vector3(0.12f, -0.42f, 0.34f);
+        Vector3 position = Vector3.Lerp(Vector3.Lerp(Vector3.Lerp(pose, _target, _reach), chest, _stow), pose, _rest);
+        Quaternion rotation = Quaternion.Slerp(right.localRotation, Quaternion.Euler(8f, -24f, -10f), _reach * (1f - _rest));
+        right.SetLocalPositionAndRotation(position, rotation);
+        RightGrips = _grips;
+        return position;
+    }
+
     // 양손을 뻗어 붙잡고 번갈아 당긴다. 진행도가 늘 때만 손이 움직인다.
     internal void Pull(float _progress)
     {
